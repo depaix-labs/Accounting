@@ -16,7 +16,7 @@
       "location" : "https://github.com/swift-lco/Arguments.git",
       "state" : {
         "branch" : "master",
-        "revision" : "c74171d8f35753a934be7872f6f55698fb0e28ab"
+        "revision" : "8360c3da337c72e27eaf561d14cfacba5732f31b"
       }
     },
     {
@@ -34,7 +34,7 @@
       "location" : "https://github.com/swift-lco/Clipboard",
       "state" : {
         "branch" : "master",
-        "revision" : "14708af3f0f8847ed288862404965ab236a77d24"
+        "revision" : "e0f24d43e142678f463f5a102a6f44726b549f34"
       }
     },
     {
@@ -133,7 +133,7 @@
       "location" : "https://github.com/swift-lco/Interfaces.git",
       "state" : {
         "branch" : "master",
-        "revision" : "6749472249f542d5cb85d0536f68282dfe5dc76a"
+        "revision" : "063649bfcae52c31184588d333e9593cfdf3dd7f"
       }
     },
     {
@@ -412,7 +412,7 @@
       "location" : "https://github.com/swift-lco/Variables.git",
       "state" : {
         "branch" : "master",
-        "revision" : "d23d2c88a574d683fb7049ebfeeb160209b993eb"
+        "revision" : "fab5d1c4bf4c703303f3d6d703dc4d8d7d3f60d1"
       }
     },
     {
