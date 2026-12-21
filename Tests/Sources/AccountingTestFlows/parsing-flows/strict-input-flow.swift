@@ -82,8 +82,27 @@ extension AccountingTestFlowsSuite {
             Step("entries that can't be read exactly are refused") {
                 try Expect.equal(try ECModelFixtures.parseEntries(StrictInput.entry()).count, 1, "entry.valid")
 
+                for (text, amount) in [
+                    ("1200", 1200), ("1200.5", Decimal(string: "1200.5")!), ("1,200", 1200),
+                    ("1,200.50", Decimal(string: "1200.5")!), ("12,345,678.90", Decimal(string: "12345678.9")!),
+                ] as [(String, Decimal)] {
+                    try Expect.equal(
+                        try ECModelFixtures.parseEntries(StrictInput.entry(bank: "debit = \(text)")).first?.lines.first?.amount,
+                        amount,
+                        "amount.\(text)"
+                    )
+                }
+
+                for text in ["1.200", "1,20", "1.200,50", "12,34", "1234,567", "1,2345", "1,200.505", "1,200,50", "1."] {
+                    try Expect.true(
+                        ECModelFixtures.didThrow {
+                            _ = try ECModelFixtures.parseEntries(StrictInput.entry(bank: "debit = \(text)"))
+                        },
+                        "amount.refused-\(text)"
+                    )
+                }
+
                 for (name, source) in [
-                    ("thousands-separator", StrictInput.entry(bank: "debit = 1.200")),
                     ("compact-date", StrictInput.entry(date: "20250201")),
                     ("no-entity", StrictInput.entry(entity: "")),
                     ("no-lines-no-reason", "entry {\n id = 1\n date = 2025-02-01\n sort regular\n}\n"),

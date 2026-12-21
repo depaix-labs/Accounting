@@ -97,7 +97,7 @@ public struct EntryCompilerLexer: EntryCompilerLexing, Sendable {
 
         switch previousTokens.0 {
         case .keyword(let name), .ident(let name):
-            return ["debit", "credit", "dr", "cr", "gross", "net", "fee", "direct", "indirect", "amount"].contains(name)
+            return ["debit", "credit", "dr", "cr", "gross", "net", "fee", "direct", "indirect", "amount", "residual_value", "residual", "salvage_value"].contains(name)
         default:
             return false
         }
@@ -401,23 +401,31 @@ public struct EntryCompilerLexer: EntryCompilerLexing, Sendable {
                         )
                         continue
                     }
+                    if followsMoneyField {
+                        let amount = readMoneyResult()
+                        guard let value = amount.value else {
+                            appendDiagnostic(
+                                kind: .invalidNumberLiteral,
+                                message: "'\(amount.raw)' isn't an amount; write 1200.00 or 1,200.00, with at most two decimals",
+                                startLine: startLine,
+                                startColumn: startColumn,
+                                endLine: lastConsumedLine,
+                                endColumn: lastConsumedColumn,
+                                lexeme: amount.raw
+                            )
+                            continue
+                        }
+                        return emitToken(
+                            .number(value),
+                            startLine: startLine,
+                            startColumn: startColumn
+                        )
+                    }
                     let number = readNumberResult()
                     guard let value = number.value else {
                         appendDiagnostic(
                             kind: .invalidNumberLiteral,
                             message: "invalid or unrepresentable numeric literal '\(number.raw)'",
-                            startLine: startLine,
-                            startColumn: startColumn,
-                            endLine: lastConsumedLine,
-                            endColumn: lastConsumedColumn,
-                            lexeme: number.raw
-                        )
-                        continue
-                    }
-                    if followsMoneyField, number.raw.split(separator: ".").dropFirst().first.map({ $0.count > 2 }) == true {
-                        appendDiagnostic(
-                            kind: .invalidNumberLiteral,
-                            message: "'\(number.raw)' has more than two decimals; write thousands without a separator (1200.00)",
                             startLine: startLine,
                             startColumn: startColumn,
                             endLine: lastConsumedLine,

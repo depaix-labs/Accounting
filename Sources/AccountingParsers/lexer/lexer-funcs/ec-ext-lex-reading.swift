@@ -111,6 +111,42 @@ public extension EntryCompilerLexing {
         return (buffer, value)
     }
 
+    /// An amount of money: a dot before one or two decimals, and optionally commas between
+    /// groups of exactly three digits. `1,20` and `1.200` are refused, as they could mean two things.
+    mutating func readMoneyResult() -> (raw: String, value: Decimal?) {
+        var raw = ""
+
+        while let c = peek() {
+            let isDigit = c.value >= 48 && c.value <= 57
+            let next = peek(aheadBy: 1)
+            let groups = c == "," && next.map { $0.value >= 48 && $0.value <= 57 } == true
+
+            guard isDigit || c == "." || groups else {
+                break
+            }
+
+            raw.append(Character(c))
+            advance()
+        }
+
+        let parts = raw.split(separator: ".", omittingEmptySubsequences: false)
+        let groups = parts[0].split(separator: ",", omittingEmptySubsequences: false)
+
+        guard parts.count <= 2,
+              parts.count == 1 || (1...2).contains(parts[1].count),
+              !groups[0].isEmpty,
+              groups.count == 1 || (groups[0].count <= 3 && groups.dropFirst().allSatisfy { $0.count == 3 }),
+              raw.count <= 38,
+              let value = Decimal(
+                  string: raw.replacingOccurrences(of: ",", with: ""),
+                  locale: Locale(identifier: "en_US_POSIX")
+              ) else {
+            return (raw, nil)
+        }
+
+        return (raw, value)
+    }
+
     mutating func readIdent() -> String {
         var buffer = ""
 
