@@ -215,6 +215,16 @@ extension AccountingTestFlowsSuite {
                 try Expect.equal(try split(.by_date), ["Alfa": 450, "Bravo": 450, "Shared": 200], "split.by-date")
                 try Expect.equal(try split(.year_end), ["Alfa": 550, "Bravo": 550], "split.year-end")
 
+                try Expect.equal(
+                    driver.entities.split(
+                        [(calendar.date(from: DateComponents(year: 2025, month: 1, day: 10))!, -1000)],
+                        rule: .by_date,
+                        calendar: calendar
+                    ).asOf,
+                    calendar.date(from: DateComponents(year: 2025, month: 1, day: 10)),
+                    "split.names-the-day-it-used"
+                )
+
                 // The rule comes from the settings.
                 let settings = project.root.appendingPathComponent("config/settings.ec")
                 try Expect.equal(driver.profitSplit, .by_date, "split.default")

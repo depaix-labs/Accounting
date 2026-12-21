@@ -46,7 +46,7 @@ extension OwnerEquity.Rollforward {
                 usePosted: false,
                 usedAmounts: used,
                 effectivePercents: eff,
-                source: split.changes.isEmpty ? .slices(asOf: asOf) : .changing(split.changes)
+                source: split.changes.isEmpty ? .slices(asOf: split.asOf ?? asOf) : .changing(split.changes)
             )
         } else {
             for oid in ownerIds {

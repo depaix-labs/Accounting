@@ -17,6 +17,8 @@ public struct ProfitSplit: Sendable, Equatable {
     public let amounts: [Int?: Decimal]
     /// The ownership changes between the first and the last profit in this split.
     public let changes: [Date]
+    /// The last day whose ownership was used; nil when there was no profit.
+    public let asOf: Date?
 
     public var total: Decimal {
         amounts.values.reduce(0, +)
@@ -66,7 +68,10 @@ public extension EntityStore {
             let interval = changes.prefix { $0 <= date }.count
             let amount = intervals[interval]?.amount ?? 0
 
-            intervals[interval] = (date, amount + profit.amount)
+            intervals[interval] = (
+                max(date, intervals[interval]?.date ?? date),
+                amount + profit.amount
+            )
         }
 
         var amounts: [Int?: Decimal] = [:]
@@ -88,7 +93,8 @@ public extension EntityStore {
 
         return ProfitSplit(
             amounts: amounts,
-            changes: used.isEmpty ? [] : Array(changes[used[0]..<used[used.count - 1]])
+            changes: used.isEmpty ? [] : Array(changes[used[0]..<used[used.count - 1]]),
+            asOf: used.last.flatMap { intervals[$0]?.date }
         )
     }
 
