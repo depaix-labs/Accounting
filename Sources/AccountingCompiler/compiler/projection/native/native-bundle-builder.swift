@@ -2,53 +2,36 @@ import Accounting
 import Foundation
 
 public enum NativeBundleBuilder {
+    /// The statements of one window, with everything before it as its opening.
     public static func buildPeriodBundle(
-        result: EntryCompileDriver.Result,
+        source: PeriodSource,
         kind: PeriodKind,
-        anchor: Date,
+        window: PeriodWindow,
         cut: AssembleCut,
         omslag: OmslagMode,
         entity: BusinessEntity = .vof,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) throws -> StatementBundle {
-        let assembled = try PeriodAssembler.assemble(
-            shape: .init(
-                kind: kind,
-                rangeToDate: false
+        let prepared = try PeriodAssembler.prepareValidatedPeriod(
+            windows: PeriodSlicer.resolve(
+                shape: .init(kind: .custom),
+                customFrom: window.from,
+                customTo: window.to,
+                calendar: calendar
             ),
-            anchor: anchor,
-            result: result,
-            cut: cut,
-            omslag: omslag,
-            entity: entity,
+            source: source,
             calendar: calendar
         )
 
-        return assembled.current.bundle
-    }
-
-    public static func buildPeriodBundleAsync(
-        result: EntryCompileDriver.Result,
-        kind: PeriodKind,
-        anchor: Date,
-        cut: AssembleCut,
-        omslag: OmslagMode,
-        entity: BusinessEntity = .vof,
-        calendar: Calendar = periodCalendar()
-    ) async throws -> StatementBundle {
-        let assembled = try await PeriodAssembler.assemble_concurrent(
-            shape: .init(
-                kind: kind,
-                rangeToDate: false
-            ),
-            anchor: anchor,
-            result: result,
+        return try PeriodAssembler.buildValidatedCurrentBundle(
+            prepared: prepared,
+            anchor: window.to ?? Date(),
+            result: source.result,
             cut: cut,
             omslag: omslag,
             entity: entity,
+            shape: .init(kind: kind),
             calendar: calendar
         )
-
-        return assembled.current.bundle
     }
 }

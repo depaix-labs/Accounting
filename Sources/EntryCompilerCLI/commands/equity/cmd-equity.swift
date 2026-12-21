@@ -28,7 +28,11 @@ enum EquityCommandRunner {
             trace: options.trace
         )
 
-        let period = try EntryCompilerPeriodResolver.anchor(
+        guard options.period.kind != .custom else {
+            throw EquityHistoryError.customRange
+        }
+
+        let period = try EntryCompilerPeriodResolver.resolve(
             options.period,
             timeZone: context.settings.entry.defaultTimezone
         )
@@ -39,8 +43,7 @@ enum EquityCommandRunner {
 
         let native = try NativeOutputBuilder.buildPeriodOutput(
             result: context.result,
-            shape: options.period.shape,
-            anchor: period.anchor,
+            period: period,
             cut: AssembleCut(
                 target: .L3,
                 includeCodes: [],
@@ -75,57 +78,43 @@ enum EquityCommandRunner {
         }
 
         let targetPeriodEnd = native.assembled.current.range.to ?? Date()
-        let rollforwardCalendar = Calendar(identifier: .gregorian)
+        let source = try PeriodSource(context.result)
+        let kind = options.period.kind
+
+        let assembleBundle: @Sendable (PeriodWindow) throws -> StatementBundle = { window in
+            try NativeBundleBuilder.buildPeriodBundle(
+                source: source,
+                kind: kind,
+                window: window,
+                cut: AssembleCut(
+                    target: .L3,
+                    includeCodes: [],
+                    includeIntermediates: true,
+                    omitZerosBeyondLevel1: true
+                ),
+                omslag: .apply,
+                entity: .vof,
+                calendar: calendar
+            )
+        }
 
         let allPeriods: [EquityPeriod]
 
         if options.useAsync {
-            let assembleBundleAsync: @Sendable (Date, Date) async throws -> StatementBundle = { periodStart, _ in
-                try await NativeBundleBuilder.buildPeriodBundleAsync(
-                    result: context.result,
-                    kind: options.period.kind,
-                    anchor: periodStart,
-                    cut: AssembleCut(
-                        target: .L3,
-                        includeCodes: [],
-                        includeIntermediates: true,
-                        omitZerosBeyondLevel1: true
-                    ),
-                    omslag: .apply,
-                    entity: .vof
-                )
-            }
-
             allPeriods = try await OwnerEquity.Rollforward.history_from_inception_async(
                 entries: context.result.entries,
                 endAsOf: targetPeriodEnd,
-                kind: options.period.kind,
-                calendar: rollforwardCalendar,
+                kind: kind,
+                calendar: calendar,
                 settings: context.settings,
-                assemble_async: assembleBundleAsync
+                assemble: assembleBundle
             )
         } else {
-            let assembleBundle: (Date, Date) throws -> StatementBundle = { periodStart, _ in
-                try NativeBundleBuilder.buildPeriodBundle(
-                    result: context.result,
-                    kind: options.period.kind,
-                    anchor: periodStart,
-                    cut: AssembleCut(
-                        target: .L3,
-                        includeCodes: [],
-                        includeIntermediates: true,
-                        omitZerosBeyondLevel1: true
-                    ),
-                    omslag: .apply,
-                    entity: .vof
-                )
-            }
-
             allPeriods = try OwnerEquity.Rollforward.history_from_inception(
                 entries: context.result.entries,
                 endAsOf: targetPeriodEnd,
-                kind: options.period.kind,
-                calendar: rollforwardCalendar,
+                kind: kind,
+                calendar: calendar,
                 settings: context.settings,
                 assemble: assembleBundle
             )
@@ -135,10 +124,10 @@ enum EquityCommandRunner {
             periodStart(
                 for: targetPeriodEnd,
                 kind: options.period.kind,
-                calendar: rollforwardCalendar
+                calendar: calendar
             ),
             kind: options.period.kind,
-            calendar: rollforwardCalendar
+            calendar: calendar
         )
 
         let config = try context.settings.makeEquityRollforwardConfig(

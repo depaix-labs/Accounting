@@ -16,8 +16,8 @@ extension OwnerEquity.Rollforward {
         let niId = resolved.ni.id
         let niTotal = bundle.income.first(where: { $0.id == niId })?.amount ?? 0
 
-        // Posted AOW
-        let aow = aeMap(bundle: bundle, code: cfg.entity.profitShareCode, maps: maps).mapValues(absD)
+        // Posted AOW. Ledger amounts are debit-positive, so a credited profit share is negative there.
+        let aow = aeMap(bundle: bundle, code: cfg.entity.profitShareCode, maps: maps).mapValues { -$0 }
         let aowSum = aow.values.reduce(0, +)
         let usePosted = absD(aowSum - niTotal) <= 0.01
 
@@ -52,8 +52,10 @@ extension OwnerEquity.Rollforward {
         cfg: EquityRollforwardConfig,
         maps: ChartMaps
     ) throws -> (owners: [Int], deltas: [Int: OwnerDelta], profit: ProfitAllocation) {
-        let prs = aeMap(bundle: bundle, code: cfg.contribCode, maps: maps).mapValues(absD)
-        let pro = aeMap(bundle: bundle, code: cfg.drawingCode, maps: maps).mapValues(absD)
+        // Contributions are credits and drawings debits. Either can be negative in a period
+        // that mostly reverses earlier ones, so the sign has to survive.
+        let prs = aeMap(bundle: bundle, code: cfg.contribCode, maps: maps).mapValues { -$0 }
+        let pro = aeMap(bundle: bundle, code: cfg.drawingCode, maps: maps)
         let alloc = try allocateProfitForPeriod(bundle: bundle, chart: chart, entities: entities, asOf: asOf, cfg: cfg, maps: maps)
 
         let owners = Set(prs.keys).union(pro.keys).union(alloc.usedAmounts.keys).sorted()
@@ -118,7 +120,7 @@ extension OwnerEquity.Rollforward {
            let m = eb[begId] {
             let perOwner = Dictionary(uniqueKeysWithValues: m.compactMap { (eid, amt) -> (Int, Decimal)? in
                 guard let oid = eid else { return nil }
-                return (oid, absD(amt)) // keep positive for begin anchor
+                return (oid, -amt) // a credit opening is positive equity
             })
             if !perOwner.isEmpty { return perOwner }
         }

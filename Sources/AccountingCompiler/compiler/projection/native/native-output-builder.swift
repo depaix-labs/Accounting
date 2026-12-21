@@ -60,9 +60,55 @@ public enum NativeOutputBuilder {
         entity: BusinessEntity = .vof,
         calendar: Calendar = periodCalendar()
     ) throws -> NativePeriodCompileOutput {
-        let prepared = try PeriodAssembler.prepareValidatedPeriod(
+        try buildPeriodOutput(
+            result: result,
             shape: shape,
             anchor: anchor,
+            windows: PeriodSlicer.resolve(
+                shape: shape,
+                anchor: anchor,
+                calendar: calendar
+            ),
+            cut: cut,
+            omslag: omslag,
+            entity: entity,
+            calendar: calendar
+        )
+    }
+
+    /// The output of a resolved period, over exactly its windows.
+    public static func buildPeriodOutput(
+        result: EntryCompileDriver.Result,
+        period: ResolvedPeriodRequest,
+        cut: AssembleCut,
+        omslag: OmslagMode,
+        entity: BusinessEntity = .vof,
+        calendar: Calendar
+    ) throws -> NativePeriodCompileOutput {
+        try buildPeriodOutput(
+            result: result,
+            shape: period.effectiveShape,
+            anchor: period.anchor,
+            windows: period.windows,
+            cut: cut,
+            omslag: omslag,
+            entity: entity,
+            calendar: calendar
+        )
+    }
+
+    private static func buildPeriodOutput(
+        result: EntryCompileDriver.Result,
+        shape: PeriodShape,
+        anchor: Date,
+        windows: PeriodWindows,
+        cut: AssembleCut,
+        omslag: OmslagMode,
+        entity: BusinessEntity,
+        calendar: Calendar
+    ) throws -> NativePeriodCompileOutput {
+        let prepared = try PeriodAssembler.prepareValidatedPeriod(
+            windows: windows,
             result: result,
             calendar: calendar
         )

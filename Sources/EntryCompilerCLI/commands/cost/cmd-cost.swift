@@ -37,8 +37,7 @@ enum CostCommand: ArgumentCommand {
 
             let current = try NativeOutputBuilder.buildPeriodOutput(
                 result: context.result,
-                shape: period.effectiveShape,
-                anchor: period.anchor,
+                period: period,
                 cut: AssembleCut(
                     target: .L3,
                     includeCodes: [],

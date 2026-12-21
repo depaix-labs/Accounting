@@ -44,6 +44,7 @@ let package = Package(
         .executableTarget(
             name: "AccountingSyntaxTests",
             dependencies: [
+                .product(name: "eclsp", package: "Accounting"),
                 .product(name: "AccountingSyntax", package: "Accounting"),
                 .product(name: "AccountingCompiler", package: "Accounting"),
                 .product(name: "Syntax", package: "Syntax"),

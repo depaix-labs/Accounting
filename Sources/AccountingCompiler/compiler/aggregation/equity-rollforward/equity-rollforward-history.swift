@@ -121,127 +121,144 @@ extension OwnerEquity.Rollforward {
     }
 }
 
+public enum EquityHistoryError: LocalizedError, Equatable {
+    case customRange
+
+    public var errorDescription: String? {
+        switch self {
+        case .customRange:
+            "Equity is solved period by period from the first entry, so it can't cover a custom range. Use year, half, quarter, month or week with --anchor."
+        }
+    }
+}
+
 extension OwnerEquity.Rollforward {
+    private struct Slice: Sendable {
+        let label: String
+        let window: PeriodWindow
+        let asOf: Date
+    }
+
+    /// Every period from the first entry through `endAsOf`; the last one stops there.
+    private static func slices(
+        entries: [Entry],
+        endAsOf: Date,
+        kind: PeriodKind,
+        calendar: Calendar,
+        settings: EntryCompilerSettings
+    ) throws -> [Slice] {
+        switch kind {
+        case .lifetime:
+            return [
+                Slice(
+                    label: "lifetime",
+                    window: PeriodWindow(from: nil, to: nil),
+                    asOf: endAsOf
+                ),
+            ]
+
+        case .custom:
+            throw EquityHistoryError.customRange
+
+        case .year, .half, .quarter, .month, .week:
+            break
+        }
+
+        var start = periodStart(
+            for: try earliestAbsoluteDate(entries: entries, settings: settings),
+            kind: kind,
+            calendar: calendar
+        )
+        var slices: [Slice] = []
+
+        while start <= endAsOf {
+            let next = nextPeriodStart(
+                after: start,
+                kind: kind,
+                calendar: calendar
+            )
+            let end = min(
+                next.addingTimeInterval(-1),
+                endAsOf
+            )
+
+            slices.append(
+                Slice(
+                    label: labelForPeriodStart(start, kind: kind, calendar: calendar),
+                    window: PeriodWindow(from: start, to: end),
+                    asOf: end
+                )
+            )
+            start = next
+        }
+
+        return slices
+    }
+
     public static func history_from_inception(
         entries: [Entry],
         endAsOf: Date,
         kind: PeriodKind,
         calendar: Calendar,
         settings: EntryCompilerSettings,
-        assemble: (_ periodStart: Date, _ periodEndExcl: Date) throws -> StatementBundle
+        assemble: (PeriodWindow) throws -> StatementBundle
     ) throws -> [EquityPeriod] {
-        // Lifetime → single bucket (inception…endAsOf)
-        if kind == .lifetime {
-            let inception = try earliestAbsoluteDate(entries: entries, settings: settings)
-            let start = calendar.startOfDay(for: inception)
-            let endExcl = nextPeriodStart(after: periodStart(for: endAsOf, kind: .month, calendar: calendar), // put it in next midnight
-                                          kind: .month, calendar: calendar)
-            let b = try assemble(start, endExcl)
-            return [.init(label: "lifetime", bundle: b, asOf: endAsOf)]
+        try slices(
+            entries: entries,
+            endAsOf: endAsOf,
+            kind: kind,
+            calendar: calendar,
+            settings: settings
+        ).map {
+            EquityPeriod(
+                label: $0.label,
+                bundle: try assemble($0.window),
+                asOf: $0.asOf
+            )
         }
-
-        // Align inception to period boundary
-        let inception = try earliestAbsoluteDate(entries: entries, settings: settings)
-        var curStart = periodStart(for: inception, kind: kind, calendar: calendar)
-
-        // End: make sure the last period contains endAsOf
-        let anchorStartForEnd = periodStart(for: endAsOf, kind: kind, calendar: calendar)
-        let hardStop = nextPeriodStart(after: anchorStartForEnd, kind: kind, calendar: calendar)
-
-        var out: [EquityPeriod] = []
-        while curStart < hardStop {
-            let nextStart = nextPeriodStart(after: curStart, kind: kind, calendar: calendar)
-            let endExcl = min(nextStart, hardStop)
-            let bundle = try assemble(curStart, endExcl)
-            out.append(.init(
-                label: labelForPeriodStart(curStart, kind: kind, calendar: calendar),
-                bundle: bundle,
-                asOf: calendar.date(byAdding: .second, value: -1, to: endExcl) ?? endExcl
-            ))
-            curStart = nextStart
-        }
-        return out
     }
 
+    /// The same periods, assembled concurrently.
     public static func history_from_inception_async(
         entries: [Entry],
         endAsOf: Date,
         kind: PeriodKind,
         calendar: Calendar,
         settings: EntryCompilerSettings,
-        assemble_async: @escaping @Sendable (_ periodStart: Date, _ periodEndExcl: Date) async throws -> StatementBundle
+        assemble: @escaping @Sendable (PeriodWindow) throws -> StatementBundle
     ) async throws -> [EquityPeriod] {
-        // Lifetime → single bucket (inception…endAsOf)
-        if kind == .lifetime {
-            let inception = try earliestAbsoluteDate(entries: entries, settings: settings)
-            let start = calendar.startOfDay(for: inception)
-            let endExcl = nextPeriodStart(
-                after: periodStart(for: endAsOf, kind: .month, calendar: calendar),
-                kind: .month,
-                calendar: calendar
-            )
-            let b = try await assemble_async(start, endExcl)
-            return [.init(label: "lifetime", bundle: b, asOf: endAsOf)]
-        }
+        let slices = try slices(
+            entries: entries,
+            endAsOf: endAsOf,
+            kind: kind,
+            calendar: calendar,
+            settings: settings
+        )
 
-        // Non-lifetime: walk discrete periods from inception → endAsOf
-        let inception = try earliestAbsoluteDate(entries: entries, settings: settings)
-        var curStart = periodStart(for: inception, kind: kind, calendar: calendar)
-
-        let anchorStartForEnd = periodStart(for: endAsOf, kind: kind, calendar: calendar)
-        let hardStop = nextPeriodStart(after: anchorStartForEnd, kind: kind, calendar: calendar)
-
-        struct Slice {
-            let index: Int
-            let start: Date
-            let endExcl: Date
-            let label: String
-            let asOf: Date
-        }
-
-        var slices: [Slice] = []
-        var idx = 0
-
-        while curStart < hardStop {
-            let nextStart = nextPeriodStart(after: curStart, kind: kind, calendar: calendar)
-            let endExcl = min(nextStart, hardStop)
-
-            let label = labelForPeriodStart(curStart, kind: kind, calendar: calendar)
-
-            // as-of = last day within [curStart, endAsOf], inclusive
-            let asOf: Date = {
-                if endExcl > endAsOf {
-                    return endAsOf
-                } else {
-                    // endExcl is start of next period → use previous day
-                    return calendar.date(byAdding: .day, value: -1, to: endExcl) ?? endExcl
-                }
-            }()
-
-            slices.append(.init(index: idx, start: curStart, endExcl: endExcl, label: label, asOf: asOf))
-            curStart = nextStart
-            idx += 1
-        }
-
-        if slices.isEmpty { return [] }
-
-        // Parallel assemble per-period bundles
-        var out = Array<EquityPeriod?>(repeating: nil, count: slices.count)
-
-        try await withThrowingTaskGroup(of: (Int, EquityPeriod).self) { group in
-            for s in slices {
-                group.addTask { [s, assemble_async] in
-                    let bundle = try await assemble_async(s.start, s.endExcl)
-                    let period = EquityPeriod(label: s.label, bundle: bundle, asOf: s.asOf)
-                    return (s.index, period)
+        return try await withThrowingTaskGroup(
+            of: (Int, EquityPeriod).self
+        ) { group in
+            for (index, slice) in slices.enumerated() {
+                group.addTask {
+                    (
+                        index,
+                        EquityPeriod(
+                            label: slice.label,
+                            bundle: try assemble(slice.window),
+                            asOf: slice.asOf
+                        )
+                    )
                 }
             }
 
-            for try await (i, p) in group {
-                out[i] = p
+            var periods: [(Int, EquityPeriod)] = []
+            for try await period in group {
+                periods.append(period)
             }
-        }
 
-        return out.compactMap { $0 }
+            return periods
+                .sorted { $0.0 < $1.0 }
+                .map(\.1)
+        }
     }
 }

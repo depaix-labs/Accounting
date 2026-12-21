@@ -30,12 +30,18 @@ public extension Array where Element == ResolvedEntry {
             return qkey(postingDate)
         }
 
-        var quarterExpected: [QKey: Decimal] = [:]
-        var quarterActual: [QKey: Decimal] = [:]
+        let entities = projections.keys.sorted {
+            $0.identifier(displaying: .fullchain) < $1.identifier(displaying: .fullchain)
+        }
 
-        for (ekey, slices) in projections {
-            guard let cfg = configs[ekey] else { continue }
+        for ekey in entities {
+            guard let slices = projections[ekey],
+                  let cfg = configs[ekey] else { continue }
             let account = cfg.account
+
+            // Per asset: one asset's surplus never covers another's shortfall.
+            var quarterExpected: [QKey: Decimal] = [:]
+            var quarterActual: [QKey: Decimal] = [:]
 
             if granularity == .monthly || granularity == .quarterly {
                 for s in slices {

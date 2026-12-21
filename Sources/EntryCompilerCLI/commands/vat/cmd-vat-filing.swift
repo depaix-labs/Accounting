@@ -39,6 +39,18 @@ extension VATCommand {
                 calendar: calendar
             )
 
+            let quarter = PeriodSlicer.resolve(
+                shape: .init(kind: .quarter),
+                anchor: anchorDate,
+                calendar: calendar
+            ).window
+
+            guard options.draft || period.windows.window == quarter else {
+                throw EntryCompilerCLIError.validation(
+                    "A VAT return covers the whole quarter, \(quarter.string()). Use --quarter, or --draft to look at part of it."
+                )
+            }
+
             let periodLabel = VATCommand.makePeriodLabel(
                 request: options.period,
                 period: period,

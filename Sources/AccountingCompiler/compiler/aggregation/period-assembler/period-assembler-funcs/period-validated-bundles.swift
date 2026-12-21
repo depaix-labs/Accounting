@@ -5,6 +5,28 @@ public enum PeriodValidatedAssemblyError: Error, Equatable, Sendable {
     case missingPreviousSourceSelection
 }
 
+/// Compiled books with their chart and validated postings, built once and
+/// shared by every period that is assembled from them.
+public struct PeriodSource: Sendable {
+    public let result: EntryCompileDriver.Result
+    public let chart: CompiledChart
+    let postingIndex: RGSPeriodPostingIndex
+
+    public init(
+        _ result: EntryCompileDriver.Result
+    ) throws {
+        let entityIDs = result.entities.idIndex
+
+        self.result = result
+        self.chart = try PeriodAssembler.buildChart(from: result)
+        self.postingIndex = try RGSPeriodPostingIndex(
+            chart: chart,
+            entries: result.resolved,
+            entityId: { entityIDs[$0] }
+        )
+    }
+}
+
 extension PeriodAssembler {
     struct PreparedValidatedPeriod: Sendable {
         let chart: CompiledChart
@@ -39,25 +61,28 @@ extension PeriodAssembler {
         result: EntryCompileDriver.Result,
         calendar: Calendar
     ) throws -> PreparedValidatedPeriod {
-        let chart = try buildChart(from: result)
+        try prepareValidatedPeriod(
+            windows: windows,
+            source: PeriodSource(result),
+            calendar: calendar
+        )
+    }
+
+    static func prepareValidatedPeriod(
+        windows: PeriodWindows,
+        source: PeriodSource,
+        calendar: Calendar
+    ) throws -> PreparedValidatedPeriod {
         let selection = PeriodEntrySelection(
-            sourceEntries: result.resolved,
+            sourceEntries: source.result.resolved,
             windows: windows,
             calendar: calendar
         )
 
-        let entityIDs = result.entities.idIndex
-        let postingIndex = try RGSPeriodPostingIndex(
-            chart: chart,
-            entries: result.resolved,
-            entityId: { entityIDs[$0] }
-        )
-        let sources = try postingIndex.project(selection)
-
         return PreparedValidatedPeriod(
-            chart: chart,
+            chart: source.chart,
             windows: windows,
-            sources: sources
+            sources: try source.postingIndex.project(selection)
         )
     }
 

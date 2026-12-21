@@ -111,6 +111,74 @@ extension AccountingTestFlowsSuite {
                     report.turnoverRows.reduce(into: Decimal(0)) { $0 += $1.amount },
                     Decimal(1000), "q2.turnover"
                 )
+
+                // Settled quarters leave nothing on the rows of the next return.
+                func filing(
+                    _ entries: [ResolvedEntry]
+                ) throws -> VATFilingReport {
+                    for entry in entries { try entry.assertBalancing() }
+                    return try VATFilingBuilder.build(
+                        resolvedEntries: entries, chart: chart,
+                        window: PeriodWindow(
+                            from: day(2026, 4, 1), to: day(2026, 6, 30).addingTimeInterval(86399)
+                        ),
+                        targetPeriod: q2, statusQuarter: nil,
+                        balanceSheetNetPosition: nil, calendar: calendar
+                    )
+                }
+                let q1 = VATPeriod(year: 2026, quarter: .q1)
+                func quarters(settled: Int) -> [ResolvedEntry] {
+                    [
+                        entry(11, day(2026, 2, 1), [
+                            line(bank, .debit, 12100), line(turnover, .credit, 10000), line(output, .credit, 2100),
+                        ]),
+                        entry(12, day(2026, 2, 2), [
+                            line(expense, .debit, 2000), line(deductible, .debit, 420), line(bank, .credit, 2420),
+                        ]),
+                        entry(13, day(2026, 4, 30), [
+                            line(output, .debit, settled), line(bank, .credit, settled),
+                        ], VATAnnotation(kind: .settlement, period: q1)),
+                        entry(14, day(2026, 5, 1), [
+                            line(bank, .debit, 6000), line(turnover, .credit, 5000), line(output, .credit, 1000),
+                        ]),
+                        entry(15, day(2026, 5, 2), [
+                            line(expense, .debit, 500), line(deductible, .debit, 100), line(bank, .credit, 600),
+                        ]),
+                    ]
+                }
+                func carried(
+                    _ report: VATFilingReport
+                ) -> [String: Decimal] {
+                    Dictionary(
+                        report.carryRows.map { ($0.code, $0.amount) },
+                        uniquingKeysWith: +
+                    )
+                }
+                try Expect.equal(carried(try filing(quarters(settled: 1680))), [:], "settled.no-carry")
+                try Expect.equal(
+                    carried(try filing(quarters(settled: 1679))),
+                    ["BSchBepBtwOla": Decimal(-1)], "settled.rounding-stays-on-one-row"
+                )
+                // An overpayment is a balance to reclaim, not input VAT of the next return.
+                let overpaid = try filing(quarters(settled: 1681)).carryRows
+                try Expect.equal(overpaid.map(\.amount), [Decimal(1)], "settled.overpayment")
+                try Expect.equal(overpaid.map(\.isFileableRubricCarry), [false], "settled.overpayment-is-no-rubric")
+
+                // Q1 was paid 100 short; the Q2 payment of 900 + 100 covers both.
+                let caughtUp = try VATFilingBuilder.build(
+                    resolvedEntries: quarters(settled: 1580) + [
+                        entry(16, day(2026, 7, 30), [
+                            line(output, .debit, 1000), line(bank, .credit, 1000),
+                        ], VATAnnotation(kind: .settlement, period: q2)),
+                    ],
+                    chart: chart,
+                    window: PeriodWindow(
+                        from: day(2026, 7, 1), to: day(2026, 9, 30).addingTimeInterval(86399)
+                    ),
+                    targetPeriod: VATPeriod(year: 2026, quarter: .q3), statusQuarter: nil,
+                    balanceSheetNetPosition: nil, calendar: calendar
+                )
+                try Expect.equal(carried(caughtUp), [:], "settled.later-payment-covers-shortfall")
             }
         }
     }

@@ -5,16 +5,8 @@ public enum MetaAuditRunner {
     public static func run(
         result: EntryCompileDriver.Result,
         settings: EntryCompilerSettings,
-        shape: PeriodShape,
-        anchor: Date,
-        // tz: TimeZone = .current,
-        // calendar: Calendar = {
-        //     var c = Calendar(identifier: .iso8601)
-        //     c.firstWeekday = 2
-        //     return c
-        // }(),
-
-        calendar: Calendar = periodCalendar(),
+        period reported: ResolvedPeriodRequest,
+        calendar: Calendar,
         cut: AssembleCut = .init(
             target: .L3,
             includeCodes: [],
@@ -31,12 +23,9 @@ public enum MetaAuditRunner {
             tolerateAggregateIntraQuarter: true
         )
     ) throws -> MetaAuditReport {
-        let windows = PeriodSlicer.resolve(
-            shape: shape,
-            anchor: anchor,
-            // tz: tz,
-            calendar: calendar
-        )
+        let shape = reported.effectiveShape
+        let anchor = reported.anchor
+        let windows = reported.windows
 
         let overview = try AssetViews.AssetsOverviewBuilder.build(
             result: result,
@@ -53,12 +42,10 @@ public enum MetaAuditRunner {
 
         let period = try NativeOutputBuilder.buildPeriodOutput(
             result: result,
-            shape: shape,
-            anchor: anchor,
+            period: reported,
             cut: cut,
             omslag: omslag,
             entity: entity,
-            // tz: tz,
             calendar: calendar
         )
 
@@ -154,65 +141,6 @@ public enum MetaAuditRunner {
         )
     }
 
-    public static func run(
-        projectRoot: URL,
-        shape: PeriodShape,
-        anchor: Date,
-        setting: CompileDriveSetting = .init(
-            entities: true,
-            accounts: true,
-            transactions: true,
-            entries: true,
-            assertion: true
-        ),
-        verbose: Bool = false,
-        // tz: TimeZone = .current,
-        // calendar: Calendar = {
-        //     var c = Calendar(identifier: .iso8601)
-        //     c.firstWeekday = 2
-        //     return c
-        // }(),
-        calendar: Calendar = periodCalendar(),
-        cut: AssembleCut = .init(
-            target: .L3,
-            includeCodes: [],
-            includeIntermediates: true,
-            omitZerosBeyondLevel1: true
-        ),
-        omslag: OmslagMode = .apply,
-        entity: BusinessEntity = .vof,
-        equityComparePrevious: Bool = false,
-        reconciliationTolerance: Decimal = 0,
-        depreciationOptions: DepreciationAuditRunner.Options = .init(
-            granularity: .monthly,
-            tolerance: 0,
-            tolerateAggregateIntraQuarter: true
-        )
-    ) async throws -> MetaAuditReport {
-        let settings = try EntryCompilerSettingsLoader.load(from: projectRoot)
-
-        let result = try await EntryCompileDriver.compile(
-            projectRoot: projectRoot,
-            setting: setting,
-            verbose: verbose
-        )
-
-        return try run(
-            result: result,
-            settings: settings,
-            shape: shape,
-            anchor: anchor,
-            // tz: tz,
-            calendar: calendar,
-            cut: cut,
-            omslag: omslag,
-            entity: entity,
-            equityComparePrevious: equityComparePrevious,
-            reconciliationTolerance: reconciliationTolerance,
-            depreciationOptions: depreciationOptions
-        )
-    }
-
     private static func buildEquitySection(
         result: EntryCompileDriver.Result,
         settings: EntryCompilerSettings,
@@ -227,14 +155,17 @@ public enum MetaAuditRunner {
         var equityCalendar = Calendar(identifier: .gregorian)
         equityCalendar.timeZone = settings.entry.defaultTimezone
 
-        let assembleBundle: (Date, Date) throws -> StatementBundle = { periodStart, _ in
+        let source = try PeriodSource(result)
+
+        let assembleBundle: (PeriodWindow) throws -> StatementBundle = { window in
             try NativeBundleBuilder.buildPeriodBundle(
-                result: result,
+                source: source,
                 kind: kind,
-                anchor: periodStart,
+                window: window,
                 cut: cut,
                 omslag: omslag,
-                entity: entity
+                entity: entity,
+                calendar: equityCalendar
             )
         }
 

@@ -9,6 +9,7 @@ extension EntryCompilerDefaults {
             timeZone: TimeZone
         ) -> Date {
             guard request.kind == .quarter,
+                  !request.toDate,
                   request.from == nil,
                   request.to == nil,
                   request.anchor == nil

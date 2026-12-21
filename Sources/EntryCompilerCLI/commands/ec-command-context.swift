@@ -67,16 +67,4 @@ enum EntryCompilerPeriodResolver {
             timeZone: timeZone
         )
     }
-
-    static func anchor(
-        _ request: EntryCompilerPeriodRequest,
-        timeZone: TimeZone
-    ) throws -> ResolvedPeriodAnchorRequest {
-        try PeriodSlicer.anchor(
-            shape: request.shape,
-            anchor: request.anchor,
-            defaultAnchor: Date(),
-            timeZone: timeZone
-        )
-    }
 }

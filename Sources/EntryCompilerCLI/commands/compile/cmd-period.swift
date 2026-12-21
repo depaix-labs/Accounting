@@ -28,7 +28,7 @@ enum PeriodCommandRunner {
             trace: options.trace
         )
 
-        let period = try EntryCompilerPeriodResolver.anchor(
+        let period = try EntryCompilerPeriodResolver.resolve(
             options.period,
             timeZone: context.settings.entry.defaultTimezone
         )
@@ -39,8 +39,7 @@ enum PeriodCommandRunner {
 
         let native = try NativeOutputBuilder.buildPeriodOutput(
             result: context.result,
-            shape: options.period.shape,
-            anchor: period.anchor,
+            period: period,
             cut: AssembleCut(
                 target: .L3,
                 includeCodes: [],

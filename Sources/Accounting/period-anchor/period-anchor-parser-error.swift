@@ -15,6 +15,8 @@ public enum PeriodAnchorParseError: LocalizedError, Sendable {
         to: Date
     )
 
+    case missingCustomRange
+
     public var errorDescription: String? {
         switch self {
         case .invalidAnchor(let raw, let kind, let expected):
@@ -25,6 +27,9 @@ public enum PeriodAnchorParseError: LocalizedError, Sendable {
 
         case .invalidCustomRange(let from, let to):
             return "Invalid custom range: --from (\(from)) must be earlier than or equal to --to (\(to))."
+
+        case .missingCustomRange:
+            return "A custom period needs --from, --to or both."
         }
     }
 }

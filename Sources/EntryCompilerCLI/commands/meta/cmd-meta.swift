@@ -28,7 +28,7 @@ enum MetaCommand: ArgumentCommand {
                 verbose: false
             )
 
-            let period = try EntryCompilerPeriodResolver.anchor(
+            let period = try EntryCompilerPeriodResolver.resolve(
                 options.period,
                 timeZone: context.settings.entry.defaultTimezone
             )
@@ -40,8 +40,7 @@ enum MetaCommand: ArgumentCommand {
             let report = try MetaAuditRunner.run(
                 result: context.result,
                 settings: context.settings,
-                shape: options.period.shape,
-                anchor: period.anchor,
+                period: period,
                 calendar: calendar,
                 cut: AssembleCut(
                     target: .L3,

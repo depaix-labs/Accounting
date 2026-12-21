@@ -96,6 +96,7 @@ public enum VATResidualLedgerBuilder {
         )
 
         var openLots: [MutableVATResidualLot] = []
+        var settledPeriods: Set<VATPeriod> = []
 
         let sortedEntries = resolvedEntries.sorted { lhs, rhs in
             let lhsDate = absoluteDate(lhs) ?? Date.distantPast
@@ -145,9 +146,12 @@ public enum VATResidualLedgerBuilder {
                     $0 + $1.amount
                 }
 
+                settledPeriods.insert(sourcePeriod)
+
                 applySettlement(
                     settlementNet,
                     sourcePeriod: sourcePeriod,
+                    settledPeriods: settledPeriods,
                     postingDate: postingDate,
                     entryId: entry.id,
                     movements: movements,
@@ -358,27 +362,20 @@ private extension VATResidualLedgerBuilder {
             : -line.amount
     }
 
+    /// A settlement pays the return of its quarter, which includes what earlier settled quarters
+    /// left open. So those lots cancel out first, and the payment covers what remains.
     static func applySettlement(
         _ settlementNet: Decimal,
         sourcePeriod: VATPeriod,
+        settledPeriods: Set<VATPeriod>,
         postingDate: Date,
         entryId: Int?,
         movements: [VATLineMovement],
         openLots: inout [MutableVATResidualLot]
     ) {
-        var remainingSettlement = settlementNet
-
-        guard remainingSettlement != 0 else {
-            return
-        }
-
         let indexes = openLots.indices
             .filter {
-                openLots[$0].sourcePeriod == sourcePeriod
-                    && signsAreOpposed(
-                        openLots[$0].remainingAmount,
-                        remainingSettlement
-                    )
+                settledPeriods.contains(openLots[$0].sourcePeriod)
             }
             .sorted {
                 sortLot(
@@ -387,11 +384,14 @@ private extension VATResidualLedgerBuilder {
                 )
             }
 
-        for index in indexes {
-            guard remainingSettlement != 0 else {
-                break
-            }
+        net(
+            indexes,
+            in: &openLots
+        )
 
+        var remainingSettlement = settlementNet
+
+        for index in indexes {
             let openAmount = openLots[index].remainingAmount
 
             guard signsAreOpposed(
@@ -401,14 +401,10 @@ private extension VATResidualLedgerBuilder {
                 continue
             }
 
-            let appliedAbs = minDecimal(
+            let applied = minDecimal(
                 DecimalFuncs.absDec(openAmount),
                 DecimalFuncs.absDec(remainingSettlement)
-            )
-
-            let applied = remainingSettlement > 0
-                ? appliedAbs
-                : -appliedAbs
+            ) * (remainingSettlement > 0 ? 1 : -1)
 
             openLots[index].remainingAmount += applied
             remainingSettlement -= applied
@@ -418,23 +414,47 @@ private extension VATResidualLedgerBuilder {
             return
         }
 
-        let settlementCode = movements.first?.code ?? "settlement"
-        let settlementLabel = movements.first?.label ?? "Settlement remainder"
-
         openLots.append(
             MutableVATResidualLot(
                 sourcePeriod: sourcePeriod,
                 postingDate: postingDate,
                 entryId: entryId,
                 family: .payableFallback,
-                code: settlementCode,
-                label: settlementLabel,
+                code: movements.first?.code ?? "settlement",
+                label: movements.first?.label ?? "Settlement remainder",
                 kind: .settlement,
                 isSettlementRemainder: true,
                 originalAmount: remainingSettlement,
                 remainingAmount: remainingSettlement
             )
         )
+    }
+
+    /// Cancels VAT owed against VAT to reclaim, oldest first, until only one of them is left.
+    static func net(
+        _ indexes: [Int],
+        in openLots: inout [MutableVATResidualLot]
+    ) {
+        var owed = indexes.filter { openLots[$0].remainingAmount < 0 }[...]
+        var reclaimable = indexes.filter { openLots[$0].remainingAmount > 0 }[...]
+
+        while let debit = reclaimable.first,
+              let credit = owed.first {
+            let amount = minDecimal(
+                openLots[debit].remainingAmount,
+                -openLots[credit].remainingAmount
+            )
+
+            openLots[debit].remainingAmount -= amount
+            openLots[credit].remainingAmount += amount
+
+            if openLots[debit].remainingAmount == 0 {
+                reclaimable.removeFirst()
+            }
+            if openLots[credit].remainingAmount == 0 {
+                owed.removeFirst()
+            }
+        }
     }
 
     static func signsAreOpposed(

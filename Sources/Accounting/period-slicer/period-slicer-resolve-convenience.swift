@@ -7,6 +7,7 @@ extension PeriodSlicer {
         customFrom rawCustomFrom: String?,
         customTo rawCustomTo: String?,
         defaultAnchor: @autoclosure () -> Date = Date(),
+        now: Date = Date(),
         timeZone: TimeZone = .current
     ) throws -> ResolvedPeriodRequest {
         let calendar = periodCalendar(
@@ -44,6 +45,12 @@ extension PeriodSlicer {
             )
         }
 
+        if requestedShape.kind == .custom,
+           parsedCustomFrom == nil,
+           parsedCustomTo == nil {
+            throw PeriodAnchorParseError.missingCustomRange
+        }
+
         let effectiveShape: PeriodShape = {
             guard parsedCustomFrom != nil || parsedCustomTo != nil else {
                 return requestedShape
@@ -57,11 +64,38 @@ extension PeriodSlicer {
 
         let resolvedAnchor: Date = try {
             if let trimmedAnchor {
-                return try PeriodAnchorParser.parse(
+                let parsed = try PeriodAnchorParser.parse(
                     trimmedAnchor,
                     kind: requestedShape.kind,
                     timeZone: timeZone,
                     calendar: calendar
+                )
+
+                let namesDay = try PeriodAnchorParser.parseFullDateIfPresent(
+                    trimmedAnchor,
+                    label: "--anchor",
+                    timeZone: timeZone,
+                    calendar: calendar
+                ) != nil
+
+                guard effectiveShape.rangeToDate, !namesDay else {
+                    return parsed
+                }
+
+                // "2025" or "2026Q2" names a whole period, so its to-date range runs
+                // through today, or through its end once it has passed.
+                let whole = Self.resolve(
+                    shape: .init(kind: effectiveShape.kind),
+                    anchor: parsed,
+                    calendar: calendar
+                ).window
+
+                return max(
+                    parsed,
+                    min(
+                        now,
+                        whole.to ?? now
+                    )
                 )
             }
 

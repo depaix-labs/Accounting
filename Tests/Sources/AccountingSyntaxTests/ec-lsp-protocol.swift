@@ -12,8 +12,11 @@ private enum LSPProtocolFixtureError: Error {
 
 enum ECLSPProtocolFixture {
     static func fullSemanticTokens() throws -> [Int] {
-        let executable = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-            .appendingPathComponent(".build/debug/eclsp")
+        // A dependency of this target, so it is built next to the test itself.
+        let executable = URL(fileURLWithPath: CommandLine.arguments[0])
+            .resolvingSymlinksInPath()
+            .deletingLastPathComponent()
+            .appendingPathComponent("eclsp")
         guard FileManager.default.isExecutableFile(atPath: executable.path) else {
             throw LSPProtocolFixtureError.missing_executable
         }
