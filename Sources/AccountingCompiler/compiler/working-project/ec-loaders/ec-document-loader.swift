@@ -21,25 +21,7 @@ public enum ECDocumentLoader {
 
         for url in urls {
             let src = try project.readECSource(at: url)
-            var lx = EntryCompilerLexer(source: src, flavor: .documents)
-
-            let prepared = try lx.prepareTokenStream(
-                filePath: url.path
-            )
-
-            let parser = ECDocumentFileParser(
-                core: .init(
-                    tokens: prepared.tokens,
-                    filePath: url.path,
-                    lineMap: prepared.lineMap,
-                    spanMap: prepared.spanMap,
-                    verbose: verbose
-                ),
-                defaultTimeZone: settings.entry.defaultTimezone,
-                fileURL: url
-            )
-
-            let parsed = try parser.parseDocumentsFile()
+let parsed = try ECDocumentsReader(timeZone: settings.entry.defaultTimezone).read(src, filePath: url.path)
             out.append(contentsOf: parsed)
 
             if verbose {

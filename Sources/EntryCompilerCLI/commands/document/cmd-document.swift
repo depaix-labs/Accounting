@@ -64,8 +64,10 @@ enum DocumentCommand: ArgumentCommand {
                 from: options.projectPath
             )
 
-            let documents = try loadDocuments(
-                root: root,
+            let settings = try EntryCompilerSettingsLoader.load(from: root, trace: options.trace)
+            let documents = try ECDocumentLoader.load(
+                from: EntryCompilerProject(root: root),
+                settings: settings,
                 trace: options.trace
             )
 
@@ -151,10 +153,8 @@ enum DocumentCommand: ArgumentCommand {
                 root: root
             )
 
-            let documents = try loadDocuments(
-                root: root,
-                trace: options.trace
-            )
+            let settings = try EntryCompilerSettingsLoader.load(from: root, trace: options.trace)
+            let documents = try ECDocumentLoader.load(from: project, settings: settings, trace: options.trace)
 
             let selected = try selectDocuments(
                 from: documents,
@@ -183,7 +183,8 @@ enum DocumentCommand: ArgumentCommand {
                 )
 
                 let renderedHTML = try ECDocumentRenderer.renderHTML(
-                    document
+                    document,
+                    timeZone: settings.entry.defaultTimezone
                 )
 
                 if options.html {
@@ -296,27 +297,6 @@ private func applyingSignatureImagePath(
         assets: ECDocumentAssets(
             signatureImagePath: path
         )
-    )
-}
-
-private func loadDocuments(
-    root: URL,
-    trace: Bool
-) throws -> [ECDocument] {
-    let project = EntryCompilerProject(
-        root: root
-    )
-
-    let settings = try EntryCompilerSettingsLoader.load(
-        from: root,
-        trace: trace
-    )
-
-    return try ECDocumentLoader.load(
-        from: project,
-        settings: settings,
-        verbose: false,
-        trace: trace
     )
 }
 

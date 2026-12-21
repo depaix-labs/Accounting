@@ -26,13 +26,14 @@ extension ECDocumentRenderer {
     }
 
     public static func renderTruthfulness(
-        _ document: ECDocument
+        _ document: ECDocument,
+        timeZone: TimeZone
     ) throws -> String {
         let periods = document.periods.isEmpty
             ? ["1 januari 2025 t/m 31 december 2025"]
             : document.periods
 
-        let date = document.date.map(formatDateNL) ?? formatDateNL(Date())
+        let date = formatDateNL(document.date ?? Date(), timeZone: timeZone)
 
         let subjectPrefix = document.subjectPrefix ?? "Verklaring betreffende financiële informatie:"
         let recipient = document.recipient ?? "Onbekende ontvanger"
@@ -280,10 +281,10 @@ extension ECDocumentRenderer {
         }
     }
 
-    public static func formatDateNL(_ date: Date) -> String {
+    public static func formatDateNL(_ date: Date, timeZone: TimeZone) -> String {
         let df = DateFormatter()
         df.locale = Locale(identifier: "nl_NL")
-        df.timeZone = TimeZone(identifier: "Europe/Amsterdam")
+        df.timeZone = timeZone
         df.dateFormat = "dd/MM/yyyy"
         return df.string(from: date)
     }
@@ -314,9 +315,10 @@ extension ECDocumentRenderer {
 
 extension ECDocumentRenderer {
     public static func renderDiscrepancyStatement(
-        _ document: ECDocument
+        _ document: ECDocument,
+        timeZone: TimeZone
     ) throws -> String {
-        let date = document.date.map(formatDateNL) ?? formatDateNL(Date())
+        let date = formatDateNL(document.date ?? Date(), timeZone: timeZone)
         let title = document.title ?? "Toelichting inkomsten-aanslag"
         let subtitle = document.subtitle ?? ""
         let senderName = document.senderName ?? "Onbekende afzender"
@@ -566,9 +568,10 @@ extension ECDocumentRenderer {
 
 extension ECDocumentRenderer {
     public static func renderGenericDocument(
-        _ document: ECDocument
+        _ document: ECDocument,
+        timeZone: TimeZone
     ) throws -> String {
-        let date = document.date.map(formatDateNL) ?? formatDateNL(Date())
+        let date = formatDateNL(document.date ?? Date(), timeZone: timeZone)
         let title = document.title ?? "Document"
         let subtitle = document.subtitle ?? ""
         let senderName = document.senderName ?? "Onbekende afzender"

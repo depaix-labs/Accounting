@@ -423,4 +423,45 @@ public enum ECGrammar {
             word: "identifier"
         )
     }
+
+    /// `documents/**.ec`: a list of `document { … }`, plain fields and blocks.
+    public static func documents() throws -> Grammar.Language {
+        let scalar = any(t("quoted"), t("date"), t("number"), t("identifier"))
+        func fields(_ name: String, _ keys: String...) -> Grammar.Production {
+            .init(name: name, expression: block(
+                name, seq(.field("key", .choice(keys.map(l))), l("="), .field("value", scalar))
+            ))
+        }
+        return try Grammar.Language(
+            name: "ec_documents",
+            start: "source_file",
+            productions: [
+                .init(name: "source_file", expression: many(p("document"))),
+                .init(name: "document", expression: block("document", p("document_item"))),
+                .init(name: "document_item", expression: any(
+                    seq(.field("key", any(
+                        l("id"), l("kind"), l("title"), l("subtitle"), l("recipient"), l("subject_prefix"),
+                        l("sender_name"), l("sender_role"), l("place"), l("plaats"), l("footer_note"), l("date")
+                    )), l("="), .field("value", scalar)),
+                    seq(.field("list", any(l("periods"), l("footer_lines"), l("administrator_lines"))),
+                        l("{"), many(.field("item", scalar)), l("}")),
+                    p("assets"), p("meta_row"), p("section"), p("discrepancy"), p("attachments"), p("signature")
+                )),
+                fields("assets", "signature_image_path", "signature_symbol", "logo_symbol"),
+                fields("meta_row", "label", "value"),
+                fields("section", "header", "paragraph", "template"),
+                fields("discrepancy", "heading", "label", "paragraph"),
+                .init(name: "attachments", expression: block(
+                    "attachments",
+                    seq(.field("key", any(l("title"), l("item"))), l("="), .field("value", scalar)),
+                    p("group")
+                )),
+                .init(name: "group", expression: block("group", seq(l("item"), l("="), .field("value", scalar)))),
+                fields("signature", "include_image", "include_date"),
+            ],
+            terminals: terminals,
+            extras: extras,
+            word: "identifier"
+        )
+    }
 }

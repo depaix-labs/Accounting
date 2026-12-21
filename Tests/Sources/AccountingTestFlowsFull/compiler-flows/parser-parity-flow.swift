@@ -258,6 +258,52 @@ extension AccountingTestFlowsSuite {
                     try Expect.equal(a, b, "parity.settings.\(root.lastPathComponent)")
                 }
             }
+            Step("the grammar reads every document like the old parser, dates as days") {
+                var roots = [URL(fileURLWithPath: #filePath)
+                    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                    .deletingLastPathComponent().appendingPathComponent("Fixtures/accounting-example")]
+                if let extra = ProcessInfo.processInfo.environment["EC_PARITY_PROJECT"], !extra.isEmpty {
+                    roots.append(URL(fileURLWithPath: extra))
+                }
+                for root in roots {
+                    let project = EntryCompilerProject(root: root)
+                    let settings = try EntryCompilerSettingsLoader.load(from: project, trace: false)
+                    let zone = settings.entry.defaultTimezone
+                    let folder = project.url(ProjectLayout.documents)
+                    let urls = project.contains(ProjectLayout.documents) ? try project.ecFileURLs(at: folder) : []
+                    var differences = 0
+                    var count = 0
+                    // The old parser read a date as midnight UTC, the new one as midnight in the books' zone.
+                    func described(_ documents: [ECDocument], zone: TimeZone) -> String {
+                        documents.map { document in
+                            "\(document.date.map { localDateString($0, timeZone: zone) } ?? "-") "
+                                + String(describing: document).replacingOccurrences(
+                                    of: #"date: Optional\([^)]*\)"#, with: "", options: .regularExpression
+                                )
+                        }.joined(separator: "\n")
+                    }
+                    for url in urls {
+                        let source = try project.readECSource(at: url)
+                        var lexer = EntryCompilerLexer(source: source, flavor: .documents)
+                        let prepared = try lexer.prepareTokenStream(filePath: url.path)
+                        let old = try ECDocumentFileParser(
+                            core: .init(tokens: prepared.tokens, filePath: url.path, lineMap: prepared.lineMap, spanMap: prepared.spanMap),
+                            defaultTimeZone: zone,
+                            fileURL: url
+                        ).parseDocumentsFile()
+                        let new = try ECDocumentsReader(timeZone: zone).read(source, filePath: url.path)
+                        count += old.count
+                        let (a, b) = (described(old, zone: TimeZone(identifier: "UTC")!), described(new, zone: zone))
+                        if a != b {
+                            differences += 1
+                            let start = zip(a, b).prefix { $0 == $1 }.count
+                            print("  \(url.lastPathComponent)\n    old …\(a.dropFirst(max(0, start - 40)).prefix(200))\n    new …\(b.dropFirst(max(0, start - 40)).prefix(200))")
+                        }
+                    }
+                    print("parity documents \(root.lastPathComponent): \(urls.count) files, \(count) documents, \(differences) differences")
+                    try Expect.equal(differences, 0, "parity.documents.\(root.lastPathComponent)")
+                }
+            }
         }
     }
 }
