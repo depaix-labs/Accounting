@@ -87,16 +87,6 @@ public struct EntryCompilerParserCore: Sendable {
         )
     }
 
-    public mutating func pushCallSite(
-        _ site: InvocationCallSite
-    ) {
-        callSiteStack.append(site)
-    }
-
-    public mutating func popCallSite() {
-        _ = callSiteStack.popLast()
-    }
-
     @inline(__always)
     public func trace(
         _ msg: String

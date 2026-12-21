@@ -7,11 +7,6 @@ public func latestEntryID(in entries: [Entry]) -> Int? {
     entries.compactMap { $0.id }.max()
 }
 
-@inlinable
-public func latestTransactionID(in txs: [Transaction]) -> Int? {
-    txs.compactMap { $0.id }.max()
-}
-
 public enum IDKind: String, Sendable, ArgumentValue {
     case entry
     case transaction
@@ -102,24 +97,5 @@ public enum IDScanner: Sendable {
         ranges.map { r in
             (r.lowerBound == r.upperBound) ? "\(r.lowerBound)" : "\(r.lowerBound)–\(r.upperBound)"
         }.joined(separator: ", ")
-    }
-}
-
-public struct IdAllocator: Sendable {
-    public var next: Int
-
-    public init(seed: Int) { self.next = seed }
-
-    public mutating func nextId() -> Int {
-        defer { next += 1 }
-        return next
-    }
-
-    public static func seededFromProject(
-        project: EntryCompilerProject,
-        settings: EntryCompilerSettings
-    ) throws -> IdAllocator {
-        let start = try IDScanner.suggestNextEntryID(project: project, settings: settings)
-        return .init(seed: start)
     }
 }

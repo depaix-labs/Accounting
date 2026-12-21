@@ -457,58 +457,6 @@ private func makeEquityOwnerDisplaySectionTable(
     )
 }
 
-private func makeDisplayRows(
-    plan: EquityOwnerDisplayPlan?,
-    rows: PeriodRollforward,
-    entities: EntityStore,
-    names: [Int?: String]
-) throws -> [EquityOwnerDisplayRow] {
-    if let plan {
-        var out: [EquityOwnerDisplayRow] = []
-
-        for (sectionIndex, section) in plan.sections.enumerated() {
-            switch section.kind {
-            case .standard:
-                out.append(
-                    contentsOf: try makeStandardDisplayRows(
-                        defaultOwnerIds: rows.owners,
-                        rows: rows,
-                        entities: entities,
-                        names: names,
-                        startsNewSectionOnFirstRow: sectionIndex > 0
-                    )
-                )
-
-            case .manual:
-                let resolved = try resolveManualSection(
-                    section.rows,
-                    entities: entities,
-                    names: names
-                )
-
-                for (rowIndex, spec) in resolved.enumerated() {
-                    out.append(
-                        makeEquityOwnerDisplayRow(
-                            spec,
-                            startsNewSection: sectionIndex > 0 && rowIndex == 0,
-                            rows: rows
-                        )
-                    )
-                }
-            }
-        }
-
-        return out
-    }
-
-    return makePlainOwnerDisplayRows(
-        ownerIds: rows.owners,
-        rows: rows,
-        names: names,
-        startsNewSectionOnFirstRow: false
-    )
-}
-
 private func makeEquityOwnerDisplayRow(
     _ spec: ResolvedEquityOwnerDisplaySpec,
     startsNewSection: Bool,

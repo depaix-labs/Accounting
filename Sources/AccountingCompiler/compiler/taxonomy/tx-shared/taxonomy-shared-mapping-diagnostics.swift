@@ -2,17 +2,6 @@ import Accounting
 import Foundation
 
 extension TaxonomyShared {
-    public static func mappingHitCountsByCode(
-        mappings: [TaxonomyCanonicalResolvedMapping]
-    ) -> [String: Int] {
-        var counts: [String: Int] = [:]
-
-        for mapping in mappings {
-            counts[mapping.matchedCode, default: 0] += 1
-        }
-
-        return counts
-    }
 
     public static func renderDemoBalanceCoverage(
         mappings: [TaxonomyCanonicalResolvedMapping],
@@ -40,32 +29,6 @@ extension TaxonomyShared {
             if concepts.count > limitPerCode {
                 print("    -> ... +\(concepts.count - limitPerCode) more")
             }
-        }
-    }
-
-    public static func renderCanonicalSourceCodes(
-        mappings: [TaxonomyCanonicalResolvedMapping],
-        prefix: String? = nil,
-        limit: Int = 200
-    ) {
-        let grouped = Dictionary(grouping: mappings, by: \.matchedCode)
-        let sortedCodes = grouped.keys.sorted().filter { code in
-            guard let prefix else {
-                return true
-            }
-
-            return code.hasPrefix(prefix)
-        }
-
-        print("canonical mapping source codes:")
-        for code in sortedCodes.prefix(limit) {
-            let concepts = Set(grouped[code, default: []].map(\.targetConcept))
-            let renderedConcepts = concepts.sorted().joined(separator: ", ")
-            print("  \(code) -> \(renderedConcepts)")
-        }
-
-        if sortedCodes.count > limit {
-            print("  ... +\(sortedCodes.count - limit) more")
         }
     }
 
@@ -100,49 +63,6 @@ extension TaxonomyShared {
 
         if unmatched.count > limitUnmatched {
             print("    ... +\(unmatched.count - limitUnmatched) more")
-        }
-    }
-
-    public static func inspectUnmatchedProjectCodes(
-        mappings: [TaxonomyCanonicalResolvedMapping],
-        balances: [String: Decimal],
-        limitPerCode: Int = 5
-    ) {
-        let unmatched = TaxonomyProjection.unmatchedRGSCodes(
-            mappings: mappings,
-            rgsBalances: balances
-        )
-
-        print("unmatched project codes:")
-        if unmatched.isEmpty {
-            print("  none")
-            return
-        }
-
-        let suggestionsByCode = suggestNearbyMappedCodes(
-            unmatchedCodes: unmatched,
-            mappings: mappings,
-            limitPerCode: limitPerCode
-        )
-
-        for code in unmatched {
-            let amount = balances[code] ?? 0
-            print("  \(code): \(decimalString(amount))")
-
-            let suggestions = suggestionsByCode[code, default: []]
-            if suggestions.isEmpty {
-                print("    -> no nearby mapped codes found")
-                continue
-            }
-
-            for suggestion in suggestions {
-                let concepts = suggestion.targetConcepts.joined(separator: ", ")
-                if concepts.isEmpty {
-                    print("    -> \(suggestion.suggestedCode) [score \(suggestion.score)]")
-                } else {
-                    print("    -> \(suggestion.suggestedCode) [score \(suggestion.score)] :: \(concepts)")
-                }
-            }
         }
     }
 
@@ -274,4 +194,3 @@ extension TaxonomyShared {
         }
     }
 }
-

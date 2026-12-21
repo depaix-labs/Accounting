@@ -110,35 +110,6 @@ extension StatementHTMLRenderer {
 
 extension StatementHTMLRenderer {
     @inline(__always)
-    static func directionBadgeText(
-        direction: Direction,
-        orientation: AccountOrientation
-    ) -> String {
-        let base = direction == .debit ? "D" : "C"
-
-        switch orientation {
-        case .regular:
-            return base
-        case .contra:
-            return "\(base)-contra"
-        }
-    }
-
-    @inline(__always)
-    static func directionBadgeClass(
-        orientation: AccountOrientation
-    ) -> String {
-        switch orientation {
-        case .regular:
-            return "sr-balance-badge"
-        case .contra:
-            return "sr-balance-badge sr-balance-badge-contra"
-        }
-    }
-}
-
-extension StatementHTMLRenderer {
-    @inline(__always)
     static func displayedAmount(
         row: TableRow,
         sectionKind: TableSectionKind

@@ -54,13 +54,4 @@ public extension EntryCompilerLexing {
             diagnostics: diagnostics
         )
     }
-
-    mutating func collectAllTokens() -> [EntryCompilerToken] {
-        collectLexResult().tokens
-    }
-
-    mutating func collectAllTokensWithLineMap() -> ([EntryCompilerToken], [Int]) {
-        let result = collectLexResult()
-        return (result.tokens, result.lineMap)
-    }
 }

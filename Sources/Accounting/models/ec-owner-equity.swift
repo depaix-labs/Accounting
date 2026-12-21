@@ -16,9 +16,6 @@ public struct OwnershipState: Codable, Sendable {
     }
 }
 
-// Backward-compatibility alias for any older references.
-public typealias OwnershipPercentage = OwnershipState
-
 public struct OwnershipDivideEntry: Codable, Sendable {
     public let owner: EntityRef
     public let percent: Decimal

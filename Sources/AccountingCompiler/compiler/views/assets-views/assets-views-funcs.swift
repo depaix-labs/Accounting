@@ -37,14 +37,6 @@ public struct AssetViews {
         return false
     }
 
-    public static func purchaseEntryValue(
-        entity: EntityDef
-    ) -> String? {
-        cleaned(entity.metadata["purchase_entry"])
-            ?? cleaned(entity.metadata["purchase_entry_id"])
-            ?? cleaned(entity.metadata["legacy_journal_entry_id"])
-    }
-
     public static func resolveShares(
         entity: EntityDef,
         totalAmount: Decimal?

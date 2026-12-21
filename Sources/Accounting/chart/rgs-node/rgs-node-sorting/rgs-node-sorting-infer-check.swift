@@ -3,10 +3,6 @@ import Foundation
 // validation of level by sorting segments ( partially faulty )
 // SHOULD REMAIN UNUSED FOR NOW
 extension RGSNodeSortingCode {
-    @inlinable
-    public func isConsistent(withExcelLevel level: UInt8) -> Bool {
-        xlsxImpliedLevel == Int(level)
-    }
 
     @inlinable
     public var xlsxImpliedLevel: Int {

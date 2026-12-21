@@ -36,14 +36,3 @@ public enum NativeCompileRenderer {
         )
     }
 }
-
-public extension NativeCompileOutput {
-    func renderNative(
-        options: NativeRenderOptions = .init()
-    ) throws {
-        try NativeCompileRenderer.render(
-            self,
-            options: options
-        )
-    }
-}

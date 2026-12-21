@@ -236,16 +236,6 @@ enum ECSourceBlockExtractor {
         return out
     }
 
-    private static func parseInteger(
-        _ raw: String
-    ) -> Int? {
-        Int(
-            raw.trimmingCharacters(
-                in: .whitespacesAndNewlines
-            )
-        )
-    }
-
     private static func captureValue(
         prefix: String,
         in lines: [String]

@@ -132,39 +132,6 @@ public extension EntryCompilerParsing {
     }
 
     @inlinable
-    func parseDepreciationValuation(into meta: inout [String:String]) throws -> Bool {
-        guard current == .keyword("valuation") || current == .ident("valuation") else { return false }
-        advance(); try expect(.lBrace)
-        while current != .rBrace && current != .eof {
-            guard current == .keyword("acquisition_cost") || current == .ident("acquisition_cost") else {
-                throw ParserError.unexpectedToken(current, expected: "acquisition_cost or '}'", at: loc())
-            }
-            advance(); try expect(.lBrace)
-            while current != .rBrace && current != .eof {
-                switch current {
-                case .keyword("direct"), .ident("direct"):
-                    advance(); try expect(.equals)
-                    guard case let .number(n) = current else {
-                        throw ParserError.unexpectedToken(current, expected: "number", at: loc())
-                    }
-                    meta["dep.valuation.acquisition.direct"] = "\(n)"; advance()
-                case .keyword("indirect"), .ident("indirect"):
-                    advance(); try expect(.equals)
-                    guard case let .number(n) = current else {
-                        throw ParserError.unexpectedToken(current, expected: "number", at: loc())
-                    }
-                    meta["dep.valuation.acquisition.indirect"] = "\(n)"; advance()
-                default:
-                    throw ParserError.unexpectedToken(current, expected: "direct|indirect or '}'", at: loc())
-                }
-            }
-            try expect(.rBrace)
-        }
-        try expect(.rBrace)
-        return true
-    }
-
-    @inlinable
     func parseUsefulLifeMonths(into meta: inout [String:String]) throws -> Bool {
         guard current == .keyword("useful_life_months") || current == .ident("useful_life_months") else { return false }
         advance(); try expect(.equals)

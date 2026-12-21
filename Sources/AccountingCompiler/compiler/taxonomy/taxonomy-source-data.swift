@@ -197,17 +197,6 @@ public struct TaxonomySourceData: Sendable {
         )
     }
 
-    public static func classifyLinkbaseDefault(
-        href: String,
-        role: String
-    ) -> TaxonomyLinkbaseKind {
-        classifyLinkbase(
-            href: href,
-            role: role,
-            using: defaultLinkbaseRules
-        )
-    }
-
     private static func classifyLinkbase(
         href: String,
         role: String,
@@ -222,50 +211,12 @@ public struct TaxonomySourceData: Sendable {
         return .other
     }
 
-    public func mappingEntrypointCandidates(
-        for entrypointBasename: String
-    ) -> [String] {
-        let basename = entrypointBasename.trimmingCharacters(in: .whitespacesAndNewlines)
-
-        var out: [String] = []
-        var seen: Set<String> = []
-
-        for directory in mappingEntrypointDirectories {
-            let normalizedDirectory = directory.trimmingCharacters(
-                in: CharacterSet(charactersIn: "/")
-            )
-
-            for prefix in mappingEntrypointPrefixes {
-                let candidate = "/\(normalizedDirectory)/\(prefix)\(basename)"
-                if seen.insert(candidate).inserted {
-                    out.append(candidate)
-                }
-            }
-        }
-
-        if out.isEmpty {
-            let fallback = "/entrypoints/rgs-to-\(basename)"
-            out.append(fallback)
-        }
-
-        return out
-    }
-
     public func summarizePresentationDimension(
         _ dimension: TaxonomyDimensionBinding
     ) -> String? {
         Self.summarizePresentationDimension(
             dimension,
             using: presentationDimensionRules
-        )
-    }
-
-    public static func summarizePresentationDimensionDefault(
-        _ dimension: TaxonomyDimensionBinding
-    ) -> String? {
-        summarizePresentationDimension(
-            dimension,
-            using: defaultPresentationDimensionRules
         )
     }
 
@@ -517,4 +468,3 @@ public enum TaxonomySourceProfile: String, CaseIterable, Sendable {
         }
     }
 }
-

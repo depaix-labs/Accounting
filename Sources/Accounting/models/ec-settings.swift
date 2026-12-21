@@ -1,16 +1,5 @@
 import Foundation
 
-public enum EntryCompilerSettingsError: Error, LocalizedError, Sendable {
-    case invalidTimezone(String)
-
-    public var errorDescription: String? {
-        switch self {
-        case .invalidTimezone(let tz):
-            return "Invalid timezone identifier: \(tz)"
-        }
-    }
-}
-
 public struct EntryCompilerSettings: Codable, Sendable {
     public var entry: EntrySettings
     public var aggregation: AggregationSettings

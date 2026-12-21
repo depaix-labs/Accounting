@@ -1,15 +1,6 @@
 import Accounting
 import Foundation
 
-public func earliestPostingDate<Seq: Sequence>(
-    in entries: Seq,
-    using settings: EntryCompilerSettings
-) -> Date? where Seq.Element == Entry {
-    return entries.lazy
-        .compactMap { $0.resolvedPostingDate(using: settings) }
-        .min()
-}
-
 public func earliestAbsoluteDate(
     entries: [Entry],
     settings: EntryCompilerSettings

@@ -27,13 +27,6 @@ extension DepreciationConfig: CustomStringConvertible {
     public var description: String { prettyDescription() }
 }
 
-// MARK: - Helpers (scoped private)
-private func percentDisplay(_ p: Decimal) -> Decimal {
-    // Accepts 0–1 or 0–100; display normalized to 0–100.
-    let normalized = (p > 1) ? (p / 100) : p
-    return normalized * 100
-}
-
 private func fmt(_ d: Decimal, maxFrac: Int = 2) -> String {
     let n = NSDecimalNumber(decimal: d)
     let f = NumberFormatter()

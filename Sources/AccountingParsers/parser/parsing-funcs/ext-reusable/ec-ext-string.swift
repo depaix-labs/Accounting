@@ -69,38 +69,6 @@ public extension EntryCompilerParsing {
         )
     }
 
-    /// Unquoted value until next known keys begin (e.g. for `name = ACME B.V.` before `iban = ...`) (lenient).
-    @inline(__always)
-    func readUnquotedValue(untilNextKeys nextKeys: Set<String>) -> String {
-        try! collectFreeText(
-            until: { current == .comma || current == .rBrace || current == .eof || nextIsOneOfKeysStart(nextKeys) },
-            mode: .lenient
-        )
-    }
-
-    /// `details { "..." }` or tolerant `details { free text with dots }`.
-    @inlinable
-    func parseStringBlock(named kw: String = "details") throws -> String {
-        if case .ident(let s) = current, s == kw { advance() }
-        else if case .keyword(let s) = current, s == kw { advance() }
-
-        try beginBlock()
-
-        // strict: quoted string inside the block
-        if case let .string(txt) = current {
-            advance(); try endBlock()
-            return txt
-        }
-
-        // tolerant fallback
-        let out = try collectFreeText(
-            until: { current == .rBrace || current == .eof },
-            mode: .lenient
-        )
-        try endBlock()
-        return out
-    }
-
     /// Field that supports either:
     /// - `label = "..."` (strict scalar string)
     /// - `label { free text ... }` (lenient block text)

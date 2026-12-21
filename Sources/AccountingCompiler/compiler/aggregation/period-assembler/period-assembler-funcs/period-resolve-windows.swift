@@ -52,17 +52,4 @@ public extension PeriodAssembler {
 
         return (historical, windowSlice, ytd)
     }
-
-    @inline(__always)
-    static func trialBalances(
-        hist: [ResolvedEntry],
-        win: [ResolvedEntry],
-        ytd: [ResolvedEntry]
-    ) -> (tbHist: [TrialBalanceRow], tbWin: [TrialBalanceRow], tbYTD: [TrialBalanceRow]) {
-        (
-            trialBalance(hist),
-            trialBalance(win),
-            trialBalance(ytd)
-        )
-    }
 }

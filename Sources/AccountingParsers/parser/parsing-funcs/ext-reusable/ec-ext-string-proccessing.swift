@@ -27,18 +27,6 @@ public extension EntryCompilerParsing {
         }
     }
 
-    @inline(__always) func nextIsOneOfKeysStart(_ keys: Set<String>) -> Bool {
-        let i = core.index
-        let toks = core.tokens
-        guard i < toks.count - 1 else { return false }
-        switch toks[i] {
-        case let .ident(k), let .keyword(k):
-            return keys.contains(k) && toks[i + 1] == .equals
-        default:
-            return false
-        }
-    }
-
     @inlinable
     func collectFreeText(until stop: () -> Bool, mode: EntryCompilerFreeTextMode) throws -> String {
         var out = ""

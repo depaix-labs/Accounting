@@ -46,32 +46,9 @@ public struct EntryCompiler: Sendable {
         return lx.collectLexResult()
     }
 
-    public func lexWithLineMap(
-        _ source: String
-    ) -> ([EntryCompilerToken], [Int]) {
-        let result = lexDetailed(source)
-        return (result.tokens, result.lineMap)
-    }
-
-    public func lexWithSpanMap(
-        _ source: String,
-        flavor: EntryCompilerLexingFlavor = .fallback
-    ) -> ([EntryCompilerToken], [PositionSpan]) {
-        let result = lexDetailed(source, flavor: flavor)
-        return (result.tokens, result.spans)
-    }
-
     public func parseEntries(
         tokens: [EntryCompilerToken]
     ) throws -> [Entry] {
         try parsers.makeEntries(tokens, settings.entry.defaultTimezone).parseEntries()
-    }
-
-    public func compileFile(
-        _ url: URL
-    ) throws -> [Entry] {
-        let src = try project.readECSource(at: url)
-        let toks = lex(src)
-        return try parseEntries(tokens: toks)
     }
 }

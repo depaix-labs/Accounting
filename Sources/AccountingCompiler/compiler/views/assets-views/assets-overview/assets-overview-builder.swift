@@ -339,24 +339,6 @@ extension AssetViews {
             )
         }
 
-        @inline(__always)
-        private static func assignedShareAmount(
-            for row: AssetsOverviewRow,
-            base: Decimal
-        ) -> Decimal {
-            guard base != 0 else {
-                return 0
-            }
-
-            return row.ownerShares.reduce(into: Decimal(0)) { partial, share in
-                guard share.owner != nil else {
-                    return
-                }
-
-                partial += (base * share.percentage) / Decimal(100)
-            }
-        }
-
         private static func schemaIssues(
             key: EntityKey,
             entity: EntityDef,

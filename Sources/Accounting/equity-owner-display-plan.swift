@@ -88,11 +88,6 @@ public enum EquityOwnerDisplayStyle: String, Sendable, Codable {
 }
 
 public extension EquityOwnerDisplayRowSpec {
-    static func wholeOwner(
-        _ owner: EntityRef
-    ) -> Self {
-        .owner(owner)
-    }
 
     static func split(
         owner: EntityRef,

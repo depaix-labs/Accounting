@@ -1,33 +1,6 @@
 import Accounting
 import Foundation
 
-// Sum AE for *all* accounts whose code starts with `prefix`. Positive magnitudes.
-@inlinable
-public func aeMapForPrefix(
-    bundle: StatementBundle,
-    chart: CompiledChart,
-    prefix: String
-) -> [Int: Decimal] {
-    guard let eb = bundle.entity?.byAccount else {
-        return [:]
-    }
-
-    var out: [Int: Decimal] = [:]
-
-    for n in chart.nodes where n.codes.code.hasPrefix(prefix) {
-        if let m = eb[n.id] {
-            for (eid, amt) in m {
-                guard let oid = eid else {
-                    continue
-                }
-                out[oid, default: 0] += (amt < 0 ? -amt : amt)
-            }
-        }
-    }
-
-    return out
-}
-
 public struct DrawingsBreakdown: Sendable {
     public let perGroupPerOwner: [(label: String, amounts: [Int: Decimal])]
     public let uncapturedAudit: [String: Decimal]
@@ -60,25 +33,6 @@ public struct EffectiveEquityDrawingsBranchRow: Sendable {
         self.detail = detail
         self.kind = kind
         self.amount = amount
-    }
-}
-
-public struct EffectiveEquityDrawingsOwnerAmount: Sendable {
-    public let ownerId: Int
-    public let primary: Decimal
-    public let direct: Decimal
-    public let branches: [EffectiveEquityDrawingsBranchRow]
-
-    public init(
-        ownerId: Int,
-        primary: Decimal,
-        direct: Decimal,
-        branches: [EffectiveEquityDrawingsBranchRow]
-    ) {
-        self.ownerId = ownerId
-        self.primary = primary
-        self.direct = direct
-        self.branches = branches
     }
 }
 

@@ -48,10 +48,6 @@ public extension EntryCompilerLexing {
         return (buffer, false)
     }
 
-    mutating func readUntilClosingBraceVerbatim() -> String {
-        readUntilClosingBraceVerbatimResult().text
-    }
-
     mutating func skipWhitespaceAndComments() {
         while let c = peek() {
             if isWS(c) {
@@ -157,65 +153,6 @@ public extension EntryCompilerLexing {
         return buffer
     }
 
-    mutating func readPattern(_ pattern: String) throws -> String {
-        let regex = try NSRegularExpression(pattern: "^\(pattern)")
-        let remaining = String(scalars[index...].map { Character($0) })
-        let nsrange = NSRange(location: 0, length: remaining.utf16.count)
-
-        if let match = regex.firstMatch(in: remaining, options: [], range: nsrange),
-           let range = Range(match.range, in: remaining) {
-            let lit = String(remaining[range])
-
-            for _ in lit.unicodeScalars {
-                advance()
-            }
-
-            return lit
-        }
-
-        throw NSError(domain: "NoPattern", code: 1)
-    }
-
-    mutating func readUntilClosingBraceResult() -> (text: String, terminated: Bool) {
-        var depth = 1
-        var buffer = ""
-
-        while let c = peek() {
-            if c == "{" {
-                advance()
-                depth += 1
-                buffer.append("{")
-                continue
-            }
-
-            if c == "}" {
-                depth -= 1
-                if depth == 0 {
-                    return (
-                        buffer.trimmingCharacters(in: .whitespacesAndNewlines),
-                        true
-                    )
-                }
-
-                advance()
-                buffer.append("}")
-                continue
-            }
-
-            advance()
-            buffer.append(Character(c))
-        }
-
-        return (
-            buffer.trimmingCharacters(in: .whitespacesAndNewlines),
-            false
-        )
-    }
-
-    mutating func readUntilClosingBrace() -> String {
-        readUntilClosingBraceResult().text
-    }
-
     mutating func readQuotedLiteralResult() -> (text: String, terminated: Bool) {
         var scalarsOut = String.UnicodeScalarView()
 
@@ -256,10 +193,6 @@ public extension EntryCompilerLexing {
         }
 
         return (String(scalarsOut), false)
-    }
-
-    mutating func readQuotedLiteral() -> String {
-        readQuotedLiteralResult().text
     }
 
     mutating func readDigitsRaw() -> String {

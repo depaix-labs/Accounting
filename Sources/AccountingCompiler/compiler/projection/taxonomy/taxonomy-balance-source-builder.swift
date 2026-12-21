@@ -2,11 +2,6 @@ import Accounting
 import Foundation
 import Primitives
 
-public enum TaxonomyBalanceSourceMode: String, Sendable {
-    case rawLeafTrialBalance
-    case hybridClosingAndLeaf
-}
-
 public enum TaxonomyBalanceSourceBuilder {
     static func compileBalances(
         from output: NativeCompileOutput
@@ -215,19 +210,6 @@ public enum TaxonomyBalanceSourceBuilder {
         }
 
         return out
-    }
-
-    static func parentCodes(
-        chart: CompiledChart
-    ) -> Set<String> {
-        let parentIds = parentIdSet(chart: chart)
-        let codeById = Dictionary(
-            uniqueKeysWithValues: chart.nodes.map { ($0.id, $0.codes.code) }
-        )
-
-        return Set(
-            parentIds.compactMap { codeById[$0] }.filter { !$0.isEmpty }
-        )
     }
 
     private static func parentIdSet(

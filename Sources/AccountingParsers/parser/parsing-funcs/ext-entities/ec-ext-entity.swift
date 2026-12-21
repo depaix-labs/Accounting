@@ -50,23 +50,6 @@ public extension EntryCompilerParsing {
 }
 
 // entry: resolving refs against the built store
-public extension EntryCompilerParsing {
-    /// Parse an entity reference (flexible: 1..3 segments) and resolve it immediately.
-    /// Use this in your `for … in …` parsing once the EntityStore is built.
-    @inline(__always)
-    func parseAndResolveEntityRefFlexible(using store: EntityStore) throws -> EntityDef {
-        let start_pos = loc()
-        let ref = try parseEntityRefFlexible()
-        return try store.resolve(ref, at: start_pos)
-    }
-
-    @inline(__always)
-    func parseAndResolveEntityRefInParens(using store: EntityStore) throws -> EntityDef {
-        let start_pos = loc()
-        let ref = try parseEntityRefInParens()
-        return try store.resolve(ref, at: start_pos)
-    }
-}
 
 public extension EntryCompilerParsing {
     @inline(__always)

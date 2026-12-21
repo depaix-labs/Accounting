@@ -90,20 +90,6 @@ public extension EntryCompilerParsing {
         ).spec
     }
 
-    /// Effective date (no infer), returns ISO 8601 string.
-    @inlinable
-    func parseEffectiveDateISO8601(tz: TimeZone) throws -> String {
-        let (_, spec) = try parseNamedDateOrInferExpecting(names: ["effective_date"], tz: tz, allowInfer: false)
-        let d = try spec.asAbsolute(loc: loc()) // see helper below
-        return ISO8601DateFormatter().string(from: d)
-    }
-
-    @inlinable
-    func parseCommissionDate(tz: TimeZone) throws -> Date {
-        let (_, spec) = try parseNamedDateOrInferExpecting(names: ["commission_date"], tz: tz, allowInfer: false)
-        return try spec.asAbsolute(loc: loc())
-    }
-
     @inline(__always)
     func matchNameToken(_ names: [String]) -> String? {
         switch current {
@@ -119,16 +105,6 @@ public extension EntryCompilerParsing {
             }
         default:
             return nil
-        }
-    }
-
-    /// Allows turning a DateSpecification into a Date (errors if `.infer` shows up where not allowed).
-    @inline(__always)
-    func requireAbsolute(_ spec: DateSpecification, _ what: String) throws -> Date {
-        switch spec {
-        case let .absolute(d): return d
-        case .infer:
-            throw ParserError.unexpectedToken(current, expected: "\(what): absolute date", at: loc())
         }
     }
 }

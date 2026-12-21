@@ -100,14 +100,3 @@ public enum NativePeriodRenderer {
         }
     }
 }
-
-public extension NativePeriodCompileOutput {
-    func renderNative(
-        options: NativeRenderOptions = .init()
-    ) throws {
-        try NativePeriodRenderer.render(
-            self,
-            options: options
-        )
-    }
-}

@@ -84,17 +84,6 @@ public enum RGSNodeLabelResolver {
 }
 
 public extension RGSNode {
-    @inline(__always)
-    func presentationLabel(
-        _ kind: RGSNodeLabelKind = .short,
-        shape: PeriodShape? = nil
-    ) -> String {
-        RGSNodeLabelResolver.resolvedLabel(
-            for: self,
-            kind: kind,
-            shape: shape
-        )
-    }
 
     @inline(__always)
     func presentationLabelIfNeeded(

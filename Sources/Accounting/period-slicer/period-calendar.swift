@@ -61,12 +61,4 @@ public extension Calendar {
         var c = Calendar(identifier: .iso8601)
         c.firstWeekday = 2; return c 
     }
-
-    static func iso8601DayEnd(_ d: Date) -> Date {
-        var c = Calendar.iso8601.dateComponents([.year,.month,.day], from: d)
-        c.hour = 23
-        c.minute = 59
-        c.second = 59
-        return Calendar.iso8601.date(from: c)!
-    }
 }

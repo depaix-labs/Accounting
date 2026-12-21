@@ -1,13 +1,5 @@
 import Foundation
 
-public struct ECDocumentFile: Sendable {
-    public let documents: [ECDocument]
-
-    public init(documents: [ECDocument]) {
-        self.documents = documents
-    }
-}
-
 public struct ECDocument: Sendable {
     public let id: String
     public let kind: ECDocumentKind
