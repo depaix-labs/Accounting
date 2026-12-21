@@ -10,14 +10,14 @@ public struct DepreciationConfig: Sendable, Codable {
     public init(
         schedule: DepreciationScheduleSetting,
         acquistion: AssetAcquisitionCost,
-        residualPercentage: Decimal,
+        residual: DepreciationResidual,
         account: AccountKey,
         contra: AccountKey
     ) {
         self.schedule = schedule
         self.acquistion = acquistion
         self.residual = DepreciationResidualValue(
-            percent: residualPercentage,
+            residual,
             acquisitionCost: acquistion
         )
         self.account = account
@@ -28,7 +28,7 @@ public struct DepreciationConfig: Sendable, Codable {
         method: DepreciationMethod,
         acquisitionCost: AssetAcquisitionCost,
         usefulLifeYears: Decimal,
-        residualPercentage: Decimal,
+        residual: DepreciationResidual,
         effectiveDate: Date,
         account: AccountKey,
         contra: AccountKey
@@ -40,7 +40,7 @@ public struct DepreciationConfig: Sendable, Codable {
         )
         self.acquistion = acquisitionCost
         self.residual = DepreciationResidualValue(
-            percent: residualPercentage,
+            residual,
             acquisitionCost: acquisitionCost
         )
         self.account = account
@@ -69,7 +69,7 @@ extension DepreciationConfig {
             throw DepreciationValidationError.nonPositiveUsefulLife
         }
 
-        let p = residual.percent
+        let p = residual.percentage
         if p < 0 {
             throw DepreciationValidationError.invalidPercent(p)
         }

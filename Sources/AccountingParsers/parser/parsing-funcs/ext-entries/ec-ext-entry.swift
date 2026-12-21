@@ -41,7 +41,7 @@ public extension EntryCompilerParsing {
                         current, expected: "single date directive", at: loc()
                     )
                 }
-                date = try parseDateOrInfer(tz: tz, allowUnixEpoch: true)
+                date = try parseDateOrInfer(tz: tz)
 
             case .keyword("history"):
                 guard history == nil else {
@@ -109,6 +109,12 @@ public extension EntryCompilerParsing {
         guard let date else {
             throw ParserError.unexpectedToken(
                 current, expected: "date directive in entry", at: location
+            )
+        }
+        // An entry kept without lines (deprecated in place, or refunded to zero) has to say why.
+        guard !lines.isEmpty || details != nil || mistake != nil else {
+            throw ParserError.unexpectedToken(
+                current, expected: "a line, or details that say why there is none", at: location
             )
         }
         return Entry(

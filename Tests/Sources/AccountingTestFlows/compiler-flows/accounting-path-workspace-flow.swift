@@ -36,7 +36,7 @@ extension AccountingTestFlowsSuite {
                 try fm.createDirectory(at: entries, withIntermediateDirectories: true)
                 defer { try? fm.removeItem(at: root) }
                 let file = entries.appendingPathComponent("main.ec")
-                try "entry { id = 1 date = 2026-04-12 }".write(to: file, atomically: true, encoding: .utf8)
+                try "entry { id = 1 date = 2026-04-12 details { Fixture } }".write(to: file, atomically: true, encoding: .utf8)
                 let rootID = PathAccessRootIdentifier(rawValue: "project")
                 let installed = PathAccessRoot(
                     id: rootID,
@@ -71,7 +71,7 @@ extension AccountingTestFlowsSuite {
                 ))
                 let files = try project.ecFileURLs(at: project.url(.entries))
                 try Expect.equal(files.count, 1, "scan inventory count")
-                try Expect.equal(try project.readECSource(at: files[0]), "entry { id = 1 date = 2026-04-12 }", "authorized source")
+                try Expect.equal(try project.readECSource(at: files[0]), "entry { id = 1 date = 2026-04-12 details { Fixture } }", "authorized source")
                 let settings = try ECModelFixtures.parseSettings()
                 let loaded = try await EntryCompilerEntriesLoader.load(
                     from: project, settings: settings, trace: false

@@ -1,0 +1,185 @@
+import Accounting
+import Foundation
+import TestFlows
+
+private enum StrictInput {
+    static func entry(
+        date: String = "2025-02-01",
+        bank: String = "debit = 100.00",
+        entity: String = "audit_bank"
+    ) -> String {
+        """
+        entry {
+            id = 1
+            date = \(date)
+            sort regular
+
+            for (\(entity)) in (BLimBanRba) { \(bank) }
+            for (audit_revenue) in (WOmzNodOdh) { credit = 100.00 }
+        }
+        """
+    }
+
+    static func owner(
+        _ block: String = "entity",
+        date: String = "= 2025-01-01",
+        rest: String = ""
+    ) -> String {
+        """
+        \(block) {
+            use alias alfa
+            display { Alfa }
+
+            ownership {
+                effective_date \(date)
+                percentage = 100.00
+            }
+            \(rest)
+        }
+        """
+    }
+
+    static func entities(
+        _ source: String
+    ) throws -> [EntityDef] {
+        try ECModelFixtures.parseEntities(
+            source,
+            fileURL: URL(fileURLWithPath: "/project/config/entities/people/owner.ec")
+        )
+    }
+
+    static func asset(
+        _ depreciation: String
+    ) -> String {
+        """
+        entity {
+            use alias tool
+            display { Tool }
+
+            unit {
+                use alias one
+                display { One }
+
+                depreciation {
+                    account = WAfsAmvBei
+                    contra = BMvaBeiCaeAfs
+                    useful_life = 1
+                    \(depreciation)
+                }
+            }
+        }
+        """
+    }
+}
+
+extension AccountingTestFlowsSuite {
+    /// Input that used to be misread or skipped without a word.
+    static var strictInputFlow: TestFlow {
+        TestFlow(
+            "accounting-strict-input",
+            tags: ["accounting", "parser", "integrity"]
+        ) {
+            Step("entries that can't be read exactly are refused") {
+                try Expect.equal(try ECModelFixtures.parseEntries(StrictInput.entry()).count, 1, "entry.valid")
+
+                for (name, source) in [
+                    ("thousands-separator", StrictInput.entry(bank: "debit = 1.200")),
+                    ("compact-date", StrictInput.entry(date: "20250201")),
+                    ("no-entity", StrictInput.entry(entity: "")),
+                    ("no-lines-no-reason", "entry {\n id = 1\n date = 2025-02-01\n sort regular\n}\n"),
+                ] {
+                    try Expect.true(
+                        ECModelFixtures.didThrow { _ = try ECModelFixtures.parseEntries(source) },
+                        "entry.\(name)"
+                    )
+                }
+
+                try Expect.equal(
+                    try ECModelFixtures.parseEntries(
+                        "entry {\n id = 1\n date = 2025-02-01\n sort regular\n details { Refunded the same day }\n}\n"
+                    ).first?.lines.count,
+                    0,
+                    "entry.no-lines-with-a-reason"
+                )
+            }
+
+            Step("entities that can't be read exactly are refused") {
+                try Expect.equal(
+                    try StrictInput.entities(StrictInput.owner()).first?.ownerEquity?.initial.percentage,
+                    100,
+                    "entity.valid"
+                )
+
+                for (name, source) in [
+                    ("misspelled-block", StrictInput.owner("entty")),
+                    ("impossible-date", StrictInput.owner(date: "{ year = 2025 month = 2 day = 30 }")),
+                    ("change-without-percentage", StrictInput.owner(rest: "rollforward { change { effective_date = 2025-03-01 } }")),
+                ] {
+                    try Expect.true(
+                        ECModelFixtures.didThrow { _ = try StrictInput.entities(source) },
+                        "entity.\(name)"
+                    )
+                }
+
+                let annotated = try StrictInput.entities(StrictInput.owner(rest: "metadata { note = kept }")).first
+                try Expect.equal(annotated?.ownerEquity?.initial.percentage, 100, "entity.metadata-keeps-ownership")
+                try Expect.equal(annotated?.metadata["note"], "kept", "entity.metadata")
+            }
+
+            Step("a reference never lands on a lookalike") {
+                let laptop = try EntityKey(class: "objects", family: "usable", alias: EntityAlias.parse("laptop"))
+                let store = EntityStore([laptop: EntityDef(key: laptop)])
+
+                func resolve(
+                    class: String? = nil,
+                    _ alias: String
+                ) throws -> EntityKey {
+                    try store.resolve(
+                        EntityRef(class: `class`, family: nil, alias: EntityAlias.parse(alias)),
+                        at: nil
+                    ).key
+                }
+
+                try Expect.equal(try resolve("laptop"), laptop, "reference.alias")
+                try Expect.equal(try resolve(class: "objects", "laptop"), laptop, "reference.class")
+                try Expect.true(ECModelFixtures.didThrow { _ = try resolve(class: "people", "laptop") }, "reference.wrong-class")
+                try Expect.true(ECModelFixtures.didThrow { _ = try resolve("laptop#typo") }, "reference.wrong-variant")
+            }
+
+            Step("a residual value is what it says") {
+                func residual(
+                    _ text: String
+                ) throws -> Decimal? {
+                    let entities = try StrictInput.entities(
+                        StrictInput.asset("method = straight_line \(text)")
+                    )
+                    let declared = entities.lazy.compactMap { $0.depreciationDraft?.residual }.first
+
+                    return declared.map {
+                        DepreciationResidualValue($0, acquisitionCost: .init(direct: 1200)).amount
+                    }
+                }
+
+                try Expect.equal(try residual("residual_value { percentage = 20 }"), 240, "residual.percentage")
+                try Expect.equal(try residual("residual_value { percentage = 1 }"), 12, "residual.one-percent")
+                try Expect.equal(try residual("residual_percent = 1"), 12, "residual.percent-field")
+                try Expect.equal(try residual("residual_value = 50"), 50, "residual.amount")
+                try Expect.equal(try residual("residual_value { amount = 300 }"), 300, "residual.amount-block")
+                try Expect.true(
+                    ECModelFixtures.didThrow { _ = try StrictInput.entities(StrictInput.asset("method = ddb")) },
+                    "method.not-calculated"
+                )
+
+                let alfa = try EntityAlias.parse("alfa")
+                try Expect.equal(
+                    OwnershipDivideEntry(
+                        owner: EntityRef(class: nil, family: nil, alias: alfa),
+                        percent: 1
+                    ).fraction,
+                    Decimal(string: "0.01"),
+                    "divide.one-percent"
+                )
+            }
+        }
+    }
+}

@@ -29,7 +29,7 @@ private enum DepreciationProjectionFixture {
             method: .straight_line,
             acquisitionCost: AssetAcquisitionCost(direct: cost),
             usefulLifeYears: years,
-            residualPercentage: residual,
+            residual: .percentage(residual),
             effectiveDate: start,
             account: try AccountKey("WAfsAmvBei"),
             contra: try AccountKey("BMvaBeiCaeAfs")

@@ -42,7 +42,7 @@ public extension EntryCompilerProject {
     /// before returning it. Never silently fall back to trusted IO on denial.
     func ecFileURLs(at directory: URL) throws -> [URL] {
         try require(directory, capability: .scan)
-        let files = ecFiles(at: directory)
+        let files = try ecFiles(at: directory)
         return try files.map { url in
             try require(url, capability: .read)?.authorizedPath.absoluteURL ?? url
         }

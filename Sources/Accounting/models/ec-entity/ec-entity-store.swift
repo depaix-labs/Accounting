@@ -66,14 +66,20 @@ public struct EntityStore: Sendable, Codable {
                 // Treat provided class token as family if class had no hits
                 let byFamily = base.filter { $0.family == c }
                 if byFamily.count == 1 { return byFull[byFamily[0]]! }
-                if !byFamily.isEmpty { base = byFamily }
+                guard !byFamily.isEmpty else {
+                    throw EntityStoreError.notFound(ref: ref.printable, at: loc)
+                }
+                base = byFamily
             }
         }
 
         if let f = ref.family {
             let byF = base.filter { $0.family == f }
             if byF.count == 1 { return byFull[byF[0]]! }
-            if !byF.isEmpty { base = byF }
+            guard !byF.isEmpty else {
+                throw EntityStoreError.notFound(ref: ref.printable, at: loc)
+            }
+            base = byF
         }
 
         // Helpers
@@ -97,7 +103,7 @@ public struct EntityStore: Sendable, Codable {
             let exact = base.filter { lower(variants(of: $0.alias)) == refVars }
             if exact.count == 1 { return def(exact[0]) }
             if exact.count > 1 { throw ambiguous(exact) }
-            // else fall through: maybe class/family narrowing already unique
+            throw EntityStoreError.notFound(ref: ref.printable, at: loc)
         }
 
         // 4) '#any' wildcard semantics

@@ -4,7 +4,7 @@ public extension DepreciationConfig {
     func prettyDescription() -> String {
         let m   = schedule.method.canonical.rawValue
         let life = "\(fmt(schedule.usefulLifeYears)) years"
-        let pct = fmt(residual.percentNormalized * 100) + "%"
+        let pct = fmt(residual.percentage) + "%"
         let amt = money(residual.amount)
         let eff = dateStr(schedule.effectiveDate)
 

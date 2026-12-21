@@ -2,75 +2,64 @@ import Foundation
 import Accounting
 
 public extension EntryCompilerParsing {
+    /// residual_value = 300                  an amount
+    /// residual_value { percentage = 20 }    a percentage of the cost; also residual_percent = 20
+    /// residual_value { amount = 300 }
     @inlinable
     func parseResidualValue(
         into meta: inout [String:String],
-        capturePercentInto outPercent: inout Decimal
+        captureInto residual: inout DepreciationResidual
     ) throws -> Bool {
-        // Accept multiple spellings at the field name level
-        let names = ["residual_value","residual","residual_percent","residual_percentage","salvage_value"]
-        guard let _ = matchNameToken(names) else { return false }
+        let percentNames = ["residual_percent", "residual_percentage"]
+        let isPercent = matchNameToken(percentNames) != nil
+        guard isPercent || matchNameToken(["residual_value", "residual", "salvage_value"]) != nil else {
+            return false
+        }
         advance()
 
-        // Support: residual_value = 300    (amount)
-        //          residual_percent = 20   (percent)
-        //          residual { percentage = 20 }  (block)
         if current == .equals {
             advance()
-            guard case let .number(n) = current else {
-                throw ParserError.unexpectedToken(current, expected: "number", at: loc())
+            let value = try expectDecimal()
+            residual = isPercent ? .percentage(value) : .amount(value)
+        } else {
+            try expect(.lBrace)
+            var found: DepreciationResidual?
+
+            while current != .rBrace && current != .eof {
+                switch current {
+                case .ident("percent"), .keyword("percent"),
+                     .ident("percentage"), .keyword("percentage"):
+                    guard found == nil else {
+                        throw ParserError.unexpectedToken(current, expected: "one percentage or amount", at: loc())
+                    }
+                    advance(); try expect(.equals)
+                    found = .percentage(try expectDecimal())
+
+                case .ident("amount"), .keyword("amount"),
+                     .ident("value"), .keyword("value"):
+                    guard found == nil else {
+                        throw ParserError.unexpectedToken(current, expected: "one percentage or amount", at: loc())
+                    }
+                    advance(); try expect(.equals)
+                    found = .amount(try expectDecimal())
+
+                default:
+                    throw ParserError.unexpectedToken(current, expected: "percentage or amount", at: loc())
+                }
             }
-            // Heuristic: if the field name contained "percent", treat as percent; else amount
-            // (We don't have the matched name here; store both and let later logic decide if needed)
-            outPercent = n
-            meta["dep.residual.percent"] = "\(n)"
-            advance()
-            return true
+            try expect(.rBrace)
+
+            guard let found else {
+                throw ParserError.unexpectedToken(current, expected: "percentage or amount in residual_value", at: loc())
+            }
+            residual = found
         }
 
-        // Block form
-        try expect(.lBrace)
-        var sawAnything = false
-        while current != .rBrace && current != .eof {
-            switch current {
-            // allow percent|percentage
-            case .ident("percent"), .keyword("percent"),
-                 .ident("percentage"), .keyword("percentage"):
-                advance(); try expect(.equals)
-                guard case let .number(n) = current else {
-                    throw ParserError.unexpectedToken(current, expected: "number", at: loc())
-                }
-                outPercent = n
-                meta["dep.residual.percent"] = "\(n)"
-                advance()
-                sawAnything = true
-
-            // allow amount|value (store for later; your current draft only uses percent)
-            case .ident("amount"), .keyword("amount"),
-                 .ident("value"),  .keyword("value"):
-                advance(); try expect(.equals)
-                guard case let .number(n) = current else {
-                    throw ParserError.unexpectedToken(current, expected: "number", at: loc())
-                }
-                meta["dep.residual.amount"] = "\(n)"
-                advance()
-                sawAnything = true
-
-            // optional boolean-ish flag you had in older drafts
-            case .ident("keep_percentage"), .keyword("keep_percentage"):
-                // if you still want this, you can mark a sentinel or just ignore
-                advance()
-                meta["dep.residual.keep_percentage"] = "true"
-                sawAnything = true
-
-            default:
-                throw ParserError.unexpectedToken(current, expected: "percentage/percent or amount/value", at: loc())
-            }
-        }
-        try expect(.rBrace)
-
-        if !sawAnything {
-            throw ParserError.unexpectedToken(current, expected: "residual_value contents", at: loc())
+        switch residual {
+        case .percentage(let value):
+            meta["dep.residual.percent"] = "\(value)"
+        case .amount(let value):
+            meta["dep.residual.amount"] = "\(value)"
         }
         return true
     }

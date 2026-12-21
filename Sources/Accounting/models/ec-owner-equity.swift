@@ -32,7 +32,7 @@ public struct OwnershipDivideEntry: Codable, Sendable {
     }
 
     public var fraction: Decimal {
-        percent > 1 ? (percent / 100) : percent
+        percent / 100
     }
 }
 

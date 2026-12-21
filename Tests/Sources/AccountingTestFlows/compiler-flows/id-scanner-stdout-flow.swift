@@ -70,7 +70,7 @@ extension AccountingTestFlowsSuite {
                         credit = 10.00
                     }
                 }
-                entry { id = 46 date = 2026-04-13 }
+                entry { id = 46 date = 2026-04-13 details { Fixture } }
                 """.write(
                     to: month.appendingPathComponent("main.ec"),
                     atomically: true,

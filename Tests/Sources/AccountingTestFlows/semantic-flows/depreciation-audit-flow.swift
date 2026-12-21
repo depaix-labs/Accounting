@@ -56,7 +56,7 @@ extension AccountingTestFlowsSuite {
                     method: .straight_line,
                     acquisitionCost: AssetAcquisitionCost(direct: 720),
                     usefulLifeYears: 3,
-                    residualPercentage: 0,
+                    residual: .percentage(0),
                     effectiveDate: day(1, 1),
                     account: account,
                     contra: contra

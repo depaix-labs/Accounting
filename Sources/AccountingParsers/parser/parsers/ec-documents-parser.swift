@@ -49,7 +49,7 @@ public final class ECDocumentFileParser: EntryCompilerParsing {
                 out.append(try parseDocument())
 
             default:
-                advance()
+                throw ParserError.unexpectedToken(current, expected: "document", at: loc())
             }
 
             if core.index == before {

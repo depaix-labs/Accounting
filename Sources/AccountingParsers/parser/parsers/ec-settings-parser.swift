@@ -60,6 +60,10 @@ public final class EntryCompilerSettingsParser: EntryCompilerParsing {
 
         try endBlock()
 
+        guard current == .eof else {
+            throw ParserError.unexpectedToken(current, expected: "one settings block", at: loc())
+        }
+
         guard let es = entrySettings else {
             throw ParserError.unexpectedToken(current, expected: "entry { default_timezone = … }", at: loc())
         }

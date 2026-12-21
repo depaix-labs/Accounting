@@ -52,6 +52,7 @@ extension AccountingTestFlowsSuite {
                 let provided = EntryCompilerEntriesParser(
                     tokens: [.keyword("entry"), .lBrace,
                              .keyword("date"), .equals, .dateLiteral("2024-02-29"),
+                             .keyword("details"), .lBrace, .string("Fixture"), .rBrace,
                              .rBrace, .eof],
                     defaultTimeZone: timezone
                 )
@@ -149,7 +150,7 @@ extension AccountingTestFlowsSuite {
         // Write in reverse lexical order; the loader must not depend on creation order.
         for (name, id) in [("z.ec", 92), ("a.ec", 91)] {
             let url = directory.appendingPathComponent(name)
-            try "entry { id = \(id) date = 2024-02-29 }".write(
+            try "entry { id = \(id) date = 2024-02-29 details { Fixture } }".write(
                 to: url, atomically: true, encoding: .utf8
             )
         }

@@ -53,7 +53,7 @@ public final class EntryCompilerEntitiesFileParser: EntryCompilerParsing {
                 }
                 out.append(contentsOf: defs)
             } else {
-                advance()
+                throw ParserError.unexpectedToken(current, expected: "entity", at: loc())
             }
             // stall guard (if nothing advanced, bail with a helpful error)
             if core.index == before {

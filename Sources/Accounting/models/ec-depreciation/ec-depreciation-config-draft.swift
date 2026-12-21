@@ -8,7 +8,7 @@ public struct DepreciationConfigDraft: Sendable, Codable {
     // @available(*, deprecated, message: "Use entity.unit.profile.valuation.acquisition_cost instead.")
     // public var acquisition: AssetAcquisitionCost?
 
-    public var residualPercentage: Decimal
+    public var residual: DepreciationResidual
     public var accountRef: AccountRef
     public var contraRef: AccountRef
 
@@ -18,7 +18,7 @@ public struct DepreciationConfigDraft: Sendable, Codable {
     public init(
         // schedule: DepreciationScheduleSetting? = nil,
         // acquisition: AssetAcquisitionCost? = nil,
-        residualPercentage: Decimal,
+        residual: DepreciationResidual,
         accountRef: AccountRef,
         contraRef: AccountRef,
         method: DepreciationMethod,
@@ -26,7 +26,7 @@ public struct DepreciationConfigDraft: Sendable, Codable {
     ) {
         // self.schedule = schedule
         // self.acquisition = acquisition
-        self.residualPercentage = residualPercentage
+        self.residual = residual
         self.accountRef = accountRef
         self.contraRef = contraRef
         self.method = method
@@ -61,7 +61,7 @@ public struct DepreciationConfigDraft: Sendable, Codable {
         return DepreciationConfig(
             schedule: resolvedSchedule,
             acquistion: profile.acquisition,
-            residualPercentage: residualPercentage,
+            residual: residual,
             account: expense,
             contra: contra
         )

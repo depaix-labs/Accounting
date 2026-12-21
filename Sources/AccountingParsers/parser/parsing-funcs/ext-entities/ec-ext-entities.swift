@@ -48,7 +48,7 @@ public extension EntryCompilerParsing {
                 continue 
             }
 
-            if parseOwnershipBlock(into: &metadata, tz: defaultTZ) {
+            if try parseOwnershipBlock(into: &metadata, tz: defaultTZ) {
                 core.trace("  ownership.* set")
                 continue
             }
@@ -121,7 +121,7 @@ public extension EntryCompilerParsing {
             //     core.trace("  display_name = \(s)")
 
             case .ident("metadata"), .keyword("metadata"):
-                metadata = try parseStringMapBlock(named: "metadata")
+                metadata.merge(try parseStringMapBlock(named: "metadata")) { $1 }
                 core.trace("  metadata { ... } (\(metadata.count) keys)")
 
             case .ident("depreciation"), .keyword("depreciation"):

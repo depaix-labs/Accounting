@@ -20,7 +20,7 @@ public extension EntryCompilerParsing {
 
         var method: DepreciationMethod?
         var usefulLifeYears: Decimal?
-        var residualPercentage: Decimal = 0
+        var residual: DepreciationResidual = .percentage(0)
         var accountRef: AccountRef?
         var contraRef: AccountRef?
 
@@ -33,7 +33,7 @@ public extension EntryCompilerParsing {
                 continue
             }
 
-            if try parseResidualValue(into: &meta, capturePercentInto: &residualPercentage) {
+            if try parseResidualValue(into: &meta, captureInto: &residual) {
                 continue
             }
 
@@ -49,48 +49,17 @@ public extension EntryCompilerParsing {
                 default:
                     throw ParserError.unexpectedToken(
                         current,
-                        expected: "sl|straight_line|ddb|syd|uop",
+                        expected: "straight_line, the only method that is calculated",
                         at: loc()
                     )
                 }
 
-                guard let parsed = DepreciationMethod(rawValue: rawMethod) else {
+                // The other methods have no projection yet; accepting one would mean no depreciation at all.
+                guard let parsed = DepreciationMethod(rawValue: rawMethod),
+                      parsed.canonical == .straight_line else {
                     throw ParserError.unexpectedToken(
                         current,
-                        expected: "sl|straight_line|ddb|syd|uop",
-                        at: loc()
-                    )
-                }
-
-                method = parsed.canonical
-                meta["dep.method"] = parsed.canonical.rawValue
-                advance()
-
-            default:
-                break
-            }
-
-            switch current {
-            case .ident("method"), .keyword("method"):
-                advance()
-                try expect(.equals)
-
-                let rawMethod: String
-                switch current {
-                case let .ident(value), let .keyword(value):
-                    rawMethod = value
-                default:
-                    throw ParserError.unexpectedToken(
-                        current,
-                        expected: "sl|straight_line|ddb|syd|uop",
-                        at: loc()
-                    )
-                }
-
-                guard let parsed = DepreciationMethod(rawValue: rawMethod) else {
-                    throw ParserError.unexpectedToken(
-                        current,
-                        expected: "sl|straight_line|ddb|syd|uop",
+                        expected: "straight_line, the only method that is calculated",
                         at: loc()
                     )
                 }
@@ -173,7 +142,7 @@ public extension EntryCompilerParsing {
         }
 
         return DepreciationConfigDraft(
-            residualPercentage: residualPercentage,
+            residual: residual,
             accountRef: accountRef,
             contraRef: contraRef,
             method: method,

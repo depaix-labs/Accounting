@@ -18,48 +18,43 @@ public extension EntryCompilerParsing {
     ///   ownership.initial.date / ownership.initial.pct
     ///   ownership.<idx>.date / ownership.<idx>.pct
     @inlinable
-    func parseOwnershipBlock(into meta: inout [String:String], tz: TimeZone = .current) -> Bool {
+    func parseOwnershipBlock(into meta: inout [String:String], tz: TimeZone = .current) throws -> Bool {
         guard current == .keyword("ownership") || current == .ident("ownership") else { return false }
-        advance(); try? beginBlock()
+        advance()
+        try beginBlock()
 
-        // --- ownership-scope fields (before any `change`)
-        var initialDateStr: String?
-        var initialPctStr:  String?
+        var date: String?
+        var percentage: String?
 
         while current != .rBrace && current != .eof {
             switch current {
             case .ident("effective_date"), .keyword("effective_date"),
                  .ident("date"),           .keyword("date"):
-                if let (_, spec) = try? parseNamedDateOrInferExpecting(
-                    names: ["effective_date","date"], tz: tz, allowInfer: false
-                ) {
-                    if let d = try? spec.asAbsolute(loc: loc()) {
-                        initialDateStr = localDateString(d, timeZone: tz)
-                    }
-                }
+                let (_, spec) = try parseNamedDateOrInferExpecting(
+                    names: ["effective_date", "date"],
+                    tz: tz,
+                    allowInfer: false
+                )
+                date = localDateString(try spec.asAbsolute(loc: loc()), timeZone: tz)
 
             case .ident("percentage"), .keyword("percentage"):
-                advance(); if current == .equals { advance() }
-                if case let .number(n) = current { initialPctStr = "\(n)"; advance() }
+                advance()
+                if current == .equals { advance() }
+                percentage = "\(try expectDecimal())"
 
             default:
-                // nothing else allowed at ownership top-level here; stop pre-scan
-                break
-            }
-
-            // If we just consumed something valid, loop; otherwise stop to avoid spins
-            if !(current == .ident("effective_date") || current == .keyword("effective_date")
-                || current == .ident("date") || current == .keyword("date")
-                || current == .ident("percentage") || current == .keyword("percentage")) {
-                break
+                throw ParserError.unexpectedToken(current, expected: "effective_date or percentage", at: loc())
             }
         }
 
-        // persist ownership-scope fields
-        if let d = initialDateStr { meta["ownership.initial.date"] = d }
-        if let p = initialPctStr  { meta["ownership.initial.pct"]  = p }
+        guard let date, let percentage else {
+            throw ParserError.unexpectedToken(current, expected: "effective_date and percentage in ownership", at: loc())
+        }
 
-        _ = try? endBlock()
+        meta["ownership.initial.date"] = date
+        meta["ownership.initial.pct"] = percentage
+
+        try endBlock()
         return true
     }
 
@@ -140,13 +135,12 @@ public extension EntryCompilerParsing {
 
             try expect(.rBrace)
 
-            if let d = dateISO {
-                meta["ownership.\(idx).date"] = d
+            guard let dateISO, let pctStr else {
+                throw ParserError.unexpectedToken(current, expected: "effective_date and percentage in change", at: loc())
             }
 
-            if let p = pctStr {
-                meta["ownership.\(idx).pct"] = p
-            }
+            meta["ownership.\(idx).date"] = dateISO
+            meta["ownership.\(idx).pct"] = pctStr
 
             if let r = reason {
                 meta["ownership.\(idx).reason"] = r

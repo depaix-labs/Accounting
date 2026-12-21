@@ -16,6 +16,7 @@ public struct EntryCompilerLexer: EntryCompilerLexing, Sendable {
     public var lastConsumedColumn: Int = 0
 
     public var diagnostics: [EntryCompilerLexDiagnostic] = []
+    private var previousTokens: (EntryCompilerToken?, EntryCompilerToken?) = (nil, nil)
     public var lastTokenSpan: PositionSpan?
     public private(set) var lastTokenScalarRange: Range<Int>?
 
@@ -83,8 +84,23 @@ public struct EntryCompilerLexer: EntryCompilerLexing, Sendable {
             endColumn: endColumn
         )
         lastTokenScalarRange = currentTokenStartIndex..<index
+        previousTokens = (previousTokens.1, token)
 
         return token
+    }
+
+    /// Whether the next number is an amount of money: `debit = `, `direct = ` and so on.
+    private var followsMoneyField: Bool {
+        guard previousTokens.1 == .equals else {
+            return false
+        }
+
+        switch previousTokens.0 {
+        case .keyword(let name), .ident(let name):
+            return ["debit", "credit", "dr", "cr", "gross", "net", "fee", "direct", "indirect", "amount"].contains(name)
+        default:
+            return false
+        }
     }
 
     private mutating func emitEOF() -> EntryCompilerToken {
@@ -390,6 +406,18 @@ public struct EntryCompilerLexer: EntryCompilerLexing, Sendable {
                         appendDiagnostic(
                             kind: .invalidNumberLiteral,
                             message: "invalid or unrepresentable numeric literal '\(number.raw)'",
+                            startLine: startLine,
+                            startColumn: startColumn,
+                            endLine: lastConsumedLine,
+                            endColumn: lastConsumedColumn,
+                            lexeme: number.raw
+                        )
+                        continue
+                    }
+                    if followsMoneyField, number.raw.split(separator: ".").dropFirst().first.map({ $0.count > 2 }) == true {
+                        appendDiagnostic(
+                            kind: .invalidNumberLiteral,
+                            message: "'\(number.raw)' has more than two decimals; write thousands without a separator (1200.00)",
                             startLine: startLine,
                             startColumn: startColumn,
                             endLine: lastConsumedLine,

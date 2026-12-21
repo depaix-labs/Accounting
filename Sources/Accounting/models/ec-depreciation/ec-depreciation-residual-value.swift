@@ -1,52 +1,39 @@
 import Foundation
 
+/// What an asset is still worth at the end of its life, as declared.
+public enum DepreciationResidual: Sendable, Codable, Hashable {
+    /// Percentage points of the cost: 20 is 20%, 1 is 1%.
+    case percentage(Decimal)
+    case amount(Decimal)
+}
+
 public struct DepreciationResidualValue: Sendable, Codable {
-    public var percent: Decimal
-    private var acquisitionCost: AssetAcquisitionCost
-    
+    public let declared: DepreciationResidual
+    private let acquisitionCost: AssetAcquisitionCost
+
     public init(
-        percent: Decimal,
+        _ declared: DepreciationResidual,
         acquisitionCost: AssetAcquisitionCost
     ) {
-        self.percent = percent
+        self.declared = declared
         self.acquisitionCost = acquisitionCost
     }
 
-    /// Accepts 0–1 or 0–100; returns 0–1.
-    public var percentNormalized: Decimal {
-        if percent < 0 {
-            return 0
+    public var percentage: Decimal {
+        switch declared {
+        case .percentage(let value):
+            return value
+        case .amount(let value):
+            return acquisitionCost.cost == 0 ? 0 : value / acquisitionCost.cost * 100
         }
-
-        return percent > 1 ? (percent / 100) : percent
     }
 
     public var amount: Decimal {
-        let raw = acquisitionCost.cost * percentNormalized
-        return AccountingMoney.round(max(0, raw))
+        switch declared {
+        case .percentage(let value):
+            return AccountingMoney.round(max(0, acquisitionCost.cost * value / 100))
+        case .amount(let value):
+            return AccountingMoney.round(max(0, value))
+        }
     }
 }
-// public struct DepreciationResidualValue: Sendable, Codable {
-//     public var percent: Decimal
-//     // public var amount: Decimal
-//     private var acquisitionCost: AssetAcquisitionCost
-    
-//     public init(
-//         percent: Decimal,
-//         acquisitionCost: AssetAcquisitionCost
-//     ) {
-//         self.percent = percent
-//         // self.amount = amount
-//         self.acquisitionCost = acquisitionCost
-//     }
-
-//     /// Accepts 0–1 **or** 0–100; returns 0–1 
-//     public var percentNormalized: Decimal {
-//         if percent < 0 { return 0 }
-//         return percent > 1 ? (percent / 100) : percent
-//     }
-
-//     public var amount: Decimal {
-//         return max(0, acquisitionCost.cost * percentNormalized) 
-//     }
-// }

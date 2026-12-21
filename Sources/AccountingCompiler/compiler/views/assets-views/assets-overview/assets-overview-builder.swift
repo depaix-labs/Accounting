@@ -153,7 +153,7 @@ extension AssetViews {
                     acquisitionCost: acquisitionCost,
                     usefulLifeYears: depreciation?.schedule.usefulLifeYears,
                     residualPercentage: depreciation.map {
-                        $0.residual.percentNormalized * 100
+                        $0.residual.percentage
                     },
                     residualAmount: depreciation?.residual.amount,
                     depreciationAccountCode: depreciation?.account.code,
@@ -191,7 +191,7 @@ extension AssetViews {
                     acquisitionCost: acquisitionCost,
                     usefulLifeYears: depreciation?.schedule.usefulLifeYears,
                     residualPercentage: depreciation.map {
-                        $0.residual.percentNormalized * 100
+                        $0.residual.percentage
                     },
                     residualAmount: depreciation?.residual.amount,
                     depreciationAccountCode: depreciation?.account.code,

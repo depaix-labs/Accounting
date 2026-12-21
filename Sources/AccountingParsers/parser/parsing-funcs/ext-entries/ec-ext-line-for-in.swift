@@ -187,6 +187,9 @@ public extension EntryCompilerParsing {
             if current == .comma { advance(); continue }
             break
         }
+        guard !out.isEmpty else {
+            throw ParserError.unexpectedToken(current, expected: "an entity", at: loc())
+        }
         try expect(.rPar)
         return out
     }

@@ -80,10 +80,7 @@ public extension EntryCompilerParsing {
                     )
                 }
 
-                date = try parseDateOrInfer(
-                    tz: tz,
-                    allowUnixEpoch: true
-                )
+                date = try parseDateOrInfer(tz: tz)
 
             case .keyword("details"), .ident("details"):
                 if details != nil {

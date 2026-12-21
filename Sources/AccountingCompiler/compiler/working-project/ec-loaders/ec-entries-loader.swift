@@ -14,6 +14,9 @@ public enum EntryCompilerEntriesLoader {
         verbose: Bool = false
     ) throws -> [Entry] {
         let root = project.url(.entries)
+        guard project.containsBase(.entries) else {
+            throw ECFilesError.missingFolder(root.path)
+        }
         var out: [Entry] = []
         var seen: [Int: String] = [:]     // id → first location (file:line:col)
 
@@ -39,7 +42,11 @@ public enum EntryCompilerEntriesLoader {
 
             // check uniqueness
             for en in entries {
-                guard let id = en.id else { continue }
+                guard let id = en.id else {
+                    throw EntryCompilerIntegrityError.missingEntryID(
+                        location: en.location?.description ?? url.path
+                    )
+                }
                 let here = en.location?.description ?? url.path  // "file:line:col"
                 if let first = seen[id] {
                     if !allowCollisions {
@@ -65,6 +72,9 @@ public enum EntryCompilerEntriesLoader {
         verbose: Bool = false
     ) async throws -> [Entry] {
         let root = project.url(.entries)
+        guard project.containsBase(.entries) else {
+            throw ECFilesError.missingFolder(root.path)
+        }
         let urls = try project.ecFileURLs(at: root)
 
         if urls.isEmpty {
@@ -115,7 +125,11 @@ public enum EntryCompilerEntriesLoader {
 
         for fe in perFile.sorted(by: { $0.file.path < $1.file.path }) {
             for en in fe.entries {
-                guard let id = en.id else { continue }
+                guard let id = en.id else {
+                    throw EntryCompilerIntegrityError.missingEntryID(
+                        location: en.location?.description ?? fe.file.path
+                    )
+                }
                 let here = en.location?.description ?? fe.file.path
                 if let first = seen[id] {
                     if !allowCollisions {
