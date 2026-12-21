@@ -1,6 +1,7 @@
 import Accounting
 import AccountingParsers
 import Foundation
+import IO
 
 public enum EntryCompilerSettingsLoaderError: Error, LocalizedError, Sendable {
     case fileNotFound(URL)
@@ -31,9 +32,9 @@ public enum EntryCompilerSettingsLoader {
         from project: EntryCompilerProject,
         trace: Bool = true
     ) throws -> EntryCompilerSettings {
-        let url = project.url(.config, .settings)
+        let url = project.url(ProjectLayout.settings)
         try project.require(url, capability: .read)
-        guard FileManager.default.fileExists(atPath: url.path) else {
+        guard FileSystem.default.exists(url) else {
             throw EntryCompilerSettingsLoaderError.fileNotFound(url)
         }
         let src = try project.readECSource(at: url)

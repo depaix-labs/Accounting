@@ -1,5 +1,6 @@
 import Accounting
 import Foundation
+import IO
 
 public struct TaxonomyProberRunner: Sendable {
     public let config: TaxonomyProbeConfig
@@ -56,7 +57,7 @@ public struct TaxonomyProberRunner: Sendable {
             suffix: "zip"
         )
         defer {
-            try? FileManager.default.removeItem(at: mappingZIPFileURL)
+            try? FileSystem.default.remove(mappingZIPFileURL)
         }
 
         print("mapping temp file: \(mappingZIPFileURL.path)")

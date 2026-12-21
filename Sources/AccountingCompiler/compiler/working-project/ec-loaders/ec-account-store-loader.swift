@@ -1,6 +1,7 @@
 import Accounting
 import AccountingParsers
 import Foundation
+import IO
 import Position
 
 public enum AccountStoreLoader {
@@ -11,16 +12,16 @@ public enum AccountStoreLoader {
         settings: EntryCompilerSettings,
         verbose: Bool = false
     ) throws -> AccountStore {
-        let fm = FileManager.default
-
         // 1) Prefer compiled chart if present — fast path, NO .ec parsing
-        let compiledChartURL = project.resource(
-            finding: settings.aggregation.chartFind,
-            version: settings.aggregation.chartVersion
+        let compiledChartURL = project.url(
+            ProjectLayout.chart(
+                settings.aggregation.chartFind,
+                version: settings.aggregation.chartVersion
+            )
         )
 
         try project.require(compiledChartURL, capability: .read)
-        if fm.fileExists(atPath: compiledChartURL.path) {
+        if FileSystem.default.exists(compiledChartURL) {
             let data = try project.readData(at: compiledChartURL)
             let decoded = try JSONDecoder().decode(CompiledChart.self, from: data)
             let chart = try decoded.ensuringIndex(enrichNodes: true, strict: false)

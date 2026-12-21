@@ -177,10 +177,6 @@ enum SourceCommand: ArgumentCommand {
                 }
             }
 
-            let outDir = project.url(
-                .statements
-            )
-
             let presentationOptions = ECSourcePresentationOptions(
                 title: options.title ?? "EC Source",
                 subtitle: options.subtitle ?? ECSourceSelection.selectionLabel(
@@ -224,8 +220,8 @@ enum SourceCommand: ArgumentCommand {
             }
 
             if options.html {
-                let htmlURL = outDir.appendingPathComponent(
-                    "\(baseName).html"
+                let htmlURL = project.url(
+                    ProjectLayout.statement("\(baseName).html")
                 )
 
                 if options.dryRun {
@@ -242,8 +238,8 @@ enum SourceCommand: ArgumentCommand {
             }
 
             if options.pdf {
-                let pdfURL = outDir.appendingPathComponent(
-                    "\(baseName).pdf"
+                let pdfURL = project.url(
+                    ProjectLayout.statement("\(baseName).pdf")
                 )
 
                 try preflightSafeWrite(

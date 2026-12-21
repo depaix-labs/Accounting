@@ -13,92 +13,47 @@ extension AccountingTestFlowsSuite {
                 "filesystem",
             ]
         ) {
-            Step("project URLs resolve canonical base directories") {
-                let root = URL(
-                    fileURLWithPath: "/tmp/accounting-testflows-project",
-                    isDirectory: true
-                )
-
+            Step("every path of a project comes from its layout") {
                 let project = EntryCompilerProject(
-                    root: root
+                    root: URL(fileURLWithPath: "/tmp/books", isDirectory: true)
                 )
+                let april = try EntrySourcePeriod(year: 2026, quarter: 2, month: 4)
 
                 try Expect.equal(
-                    project.url(.config).lastPathComponent,
-                    "config",
-                    "compiler-project-model.config"
-                )
-
-                try Expect.equal(
-                    project.url(.entries).lastPathComponent,
-                    "entries",
-                    "compiler-project-model.entries"
-                )
-
-                try Expect.equal(
-                    project.url(.transactions).lastPathComponent,
-                    "transactions",
-                    "compiler-project-model.transactions"
-                )
-
-                try Expect.equal(
-                    project.url(.documents).lastPathComponent,
-                    "documents",
-                    "compiler-project-model.documents"
-                )
-
-                try Expect.equal(
-                    project.url(.statements).lastPathComponent,
-                    "statements",
-                    "compiler-project-model.statements"
+                    [
+                        project.url(ProjectLayout.settings),
+                        project.url(ProjectLayout.entities),
+                        project.url(ProjectLayout.chart("rgs", version: ChartVersion(major: 3, minor: 8))),
+                        project.url(ProjectLayout.entries),
+                        project.url(ProjectLayout.transactions),
+                        project.url(ProjectLayout.documents),
+                        project.url(ProjectLayout.statement("2026Q3-vat.pdf")),
+                        project.url(try ProjectLayout.entry("depreciation", in: april)),
+                        project.url(try ProjectLayout.entry("depreciation", in: april, archived: true)),
+                    ].map(\.path),
+                    [
+                        "/tmp/books/config/settings.ec",
+                        "/tmp/books/config/entities",
+                        "/tmp/books/config/resources/rgs/v3_8.json",
+                        "/tmp/books/entries",
+                        "/tmp/books/transactions",
+                        "/tmp/books/documents",
+                        "/tmp/books/statements/2026Q3-vat.pdf",
+                        "/tmp/books/entries/2026/2/4/depreciation.ec",
+                        "/tmp/books/archive/trash/2026/2/4/depreciation.ec",
+                    ],
+                    "layout"
                 )
             }
 
-            Step("project subpaths apply ec extension for file components") {
-                let root = URL(
-                    fileURLWithPath: "/tmp/accounting-testflows-project",
-                    isDirectory: true
-                )
+            Step("a period comes from the date in the project's time zone") {
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
 
-                let project = EntryCompilerProject(
-                    root: root
-                )
-
-                try Expect.equal(
-                    project.url(
-                        .config,
-                        .settings
-                    ).lastPathComponent,
-                    "settings.ec",
-                    "compiler-project-model.settings"
-                )
-
-                try Expect.equal(
-                    project.url(
-                        .config,
-                        .aggregation
-                    ).lastPathComponent,
-                    "aggregation.ec",
-                    "compiler-project-model.aggregation"
-                )
-
-                try Expect.equal(
-                    project.url(
-                        .config,
-                        .accounts
-                    ).lastPathComponent,
-                    "accounts",
-                    "compiler-project-model.accounts"
-                )
-
-                try Expect.equal(
-                    project.url(
-                        .config,
-                        .entities
-                    ).lastPathComponent,
-                    "entities",
-                    "compiler-project-model.entities"
-                )
+                // Midnight in Amsterdam is still 31 March in UTC.
+                let date = calendar.date(from: DateComponents(year: 2026, month: 4, day: 1))!
+                let period = try EntrySourcePeriod(containing: date, calendar: calendar)
+                try Expect.equal([period.year, period.quarter, period.month], [2026, 2, 4], "period.local")
             }
 
             Step("findRoot climbs to entries/config root shape") {

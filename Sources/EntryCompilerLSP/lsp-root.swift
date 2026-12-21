@@ -1,45 +1,7 @@
 import Foundation
 import Accounting
+import AccountingCompiler
 import AccountingParsers
-
-func eclspFindProjectRoot(
-    startingAt start: URL,
-    hops: Int = 4
-) -> URL? {
-    let fm = FileManager.default
-    var current = start.standardizedFileURL
-
-    for _ in 0...hops {
-        var isDir: ObjCBool = false
-
-        let entries = current
-            .appendingPathComponent("entries", isDirectory: true)
-            .path
-
-        if fm.fileExists(atPath: entries, isDirectory: &isDir),
-           isDir.boolValue {
-            return current
-        }
-
-        let config = current
-            .appendingPathComponent("config", isDirectory: true)
-            .path
-
-        if fm.fileExists(atPath: config, isDirectory: &isDir),
-           isDir.boolValue {
-            return current
-        }
-
-        let parent = current.deletingLastPathComponent()
-        if parent.path == current.path {
-            break
-        }
-
-        current = parent
-    }
-
-    return nil
-}
 
 func eclspResolveProjectRoot(
     forDocumentURI uri: String,
@@ -48,7 +10,7 @@ func eclspResolveProjectRoot(
     if let url = fileURL(from: uri) {
         let base = url.hasDirectoryPath ? url : url.deletingLastPathComponent()
 
-        if let found = eclspFindProjectRoot(startingAt: base) {
+        if let found = EntryCompilerProject.findRoot(startingAt: base) {
             return found
         }
     }
@@ -56,7 +18,7 @@ func eclspResolveProjectRoot(
     if let initializeRootURI,
        let url = fileURL(from: initializeRootURI) {
         let base = url.hasDirectoryPath ? url : url.deletingLastPathComponent()
-        return eclspFindProjectRoot(startingAt: base) ?? base
+        return EntryCompilerProject.findRoot(startingAt: base) ?? base
     }
 
     return nil

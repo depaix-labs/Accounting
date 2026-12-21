@@ -398,9 +398,11 @@ public struct ECWorkspaceIndex: Sendable {
             trace: true
         )
 
-        let chartURL = project.resource(
-            finding: settings.aggregation.chartFind,
-            version: settings.aggregation.chartVersion
+        let chartURL = project.url(
+            ProjectLayout.chart(
+                settings.aggregation.chartFind,
+                version: settings.aggregation.chartVersion
+            )
         )
 
         let chartDefinition = ECDefinitionResult(

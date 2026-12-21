@@ -2,6 +2,7 @@ import Accounting
 import AccountingCompiler
 import Arguments
 import Foundation
+import IO
 
 enum TaxonomyProbeCommand: BoundArgumentCommand {
     static let name = "taxonomy-probe"
@@ -171,14 +172,14 @@ enum TaxonomyProbeCommand: BoundArgumentCommand {
                 root: root
             )
 
-            let chartURL = project.resource(
-                finding: settings.aggregation.chartFind,
-                version: settings.aggregation.chartVersion
+            let chartURL = project.url(
+                ProjectLayout.chart(
+                    settings.aggregation.chartFind,
+                    version: settings.aggregation.chartVersion
+                )
             )
 
-            guard FileManager.default.fileExists(
-                atPath: chartURL.path
-            ) else {
+            guard FileSystem.default.exists(chartURL) else {
                 throw EntryCompilerCLIError.validation(
                     """
                     No --chart was provided, and the chart derived from settings.ec was not found.

@@ -292,22 +292,6 @@ enum DepreciationCommand: BoundArgumentCommand {
                 )
             }
 
-            let entriesRoot = root
-                .appendingPathComponent(
-                    "entries",
-                    isDirectory: true
-                )
-
-            let trashRoot = root
-                .appendingPathComponent(
-                    "archive",
-                    isDirectory: true
-                )
-                .appendingPathComponent(
-                    "trash",
-                    isDirectory: true
-                )
-
             let scope = try DepreciationCleanScope(
                 all: options.all,
                 year: options.year,
@@ -317,8 +301,7 @@ enum DepreciationCommand: BoundArgumentCommand {
             )
 
             let candidates = try collectDepreciationCleanCandidates(
-                entriesRoot: entriesRoot,
-                trashRoot: trashRoot,
+                project: EntryCompilerProject(root: root),
                 scope: scope
             )
 
@@ -573,98 +556,29 @@ private struct DepreciationCleanCandidate: Comparable {
 }
 
 private func collectDepreciationCleanCandidates(
-    entriesRoot: URL,
-    trashRoot: URL,
+    project: EntryCompilerProject,
     scope: DepreciationCleanScope
 ) throws -> [DepreciationCleanCandidate] {
-    let fileManager = FileManager.default
+    try project.ecFileURLs(at: project.url(ProjectLayout.entries))
+        .compactMap { file in
+            guard file.deletingPathExtension().lastPathComponent == DepreciationWriter.filename,
+                  let period = try? inferEntrySourcePeriod(from: file.path),
+                  file == project.url(try ProjectLayout.entry(DepreciationWriter.filename, in: period)),
+                  scope.matches(year: period.year, month: period.month) else {
+                return nil
+            }
 
-    guard let enumerator = fileManager.enumerator(
-        at: entriesRoot,
-        includingPropertiesForKeys: [.isRegularFileKey],
-        options: [.skipsHiddenFiles]
-    ) else {
-        return []
-    }
-
-    let baseComponents = entriesRoot.standardizedFileURL.pathComponents
-    var candidates: [DepreciationCleanCandidate] = []
-
-    for case let fileURL as URL in enumerator {
-        guard fileURL.lastPathComponent == "depreciation.ec" else {
-            continue
+            return DepreciationCleanCandidate(
+                source: file,
+                archiveDestination: project.url(
+                    try ProjectLayout.entry(DepreciationWriter.filename, in: period, archived: true)
+                ),
+                year: period.year,
+                quarter: period.quarter,
+                month: period.month
+            )
         }
-
-        let standardized = fileURL.standardizedFileURL
-        let components = standardized.pathComponents
-
-        guard components.count >= baseComponents.count else {
-            continue
-        }
-
-        let relative = Array(
-            components.dropFirst(baseComponents.count)
-        )
-
-        guard relative.count == 4,
-              relative[3] == "depreciation.ec",
-              let year = Int(relative[0]),
-              let quarter = parseDepreciationQuarterDirectory(relative[1]),
-              let month = Int(relative[2]),
-              (1...4).contains(quarter),
-              (1...12).contains(month),
-              scope.matches(
-                year: year,
-                month: month
-              ) else {
-            continue
-        }
-
-        let expectedQuarter = ((month - 1) / 3) + 1
-        guard quarter == expectedQuarter else {
-            continue
-        }
-
-        let destination = trashRoot
-            .appendingPathComponent(
-                relative[0],
-                isDirectory: true
-            )
-            .appendingPathComponent(
-                relative[1],
-                isDirectory: true
-            )
-            .appendingPathComponent(
-                relative[2],
-                isDirectory: true
-            )
-            .appendingPathComponent(
-                relative[3],
-                isDirectory: false
-            )
-
-        candidates.append(
-            DepreciationCleanCandidate(
-                source: standardized,
-                archiveDestination: destination.standardizedFileURL,
-                year: year,
-                quarter: quarter,
-                month: month
-            )
-        )
-    }
-
-    return candidates.sorted()
-}
-
-private func parseDepreciationQuarterDirectory(
-    _ value: String
-) -> Int? {
-    if value.lowercased().hasPrefix("q") {
-        return Int(value.dropFirst())
-    }
-
-    return Int(value)
+        .sorted()
 }
 
 private func makeUniqueArchiveDestination(

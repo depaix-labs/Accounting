@@ -13,8 +13,8 @@ public enum EntryCompilerEntriesLoader {
         trace: Bool = true,
         verbose: Bool = false
     ) throws -> [Entry] {
-        let root = project.url(.entries)
-        guard project.containsBase(.entries) else {
+        let root = project.url(ProjectLayout.entries)
+        guard project.contains(ProjectLayout.entries) else {
             throw ECFilesError.missingFolder(root.path)
         }
         var out: [Entry] = []
@@ -71,8 +71,8 @@ public enum EntryCompilerEntriesLoader {
         trace: Bool = true,
         verbose: Bool = false
     ) async throws -> [Entry] {
-        let root = project.url(.entries)
-        guard project.containsBase(.entries) else {
+        let root = project.url(ProjectLayout.entries)
+        guard project.contains(ProjectLayout.entries) else {
             throw ECFilesError.missingFolder(root.path)
         }
         let urls = try project.ecFileURLs(at: root)

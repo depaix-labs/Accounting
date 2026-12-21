@@ -1,5 +1,7 @@
 import Accounting
 import Foundation
+import IO
+import Writers
 
 extension TaxonomyLoader {
     public static func runCommand(
@@ -48,7 +50,7 @@ extension TaxonomyLoader {
         )
 
         do {
-            try data.write(to: fileURL)
+            try FileWriter(fileURL).write(data)
             return fileURL
         } catch {
             throw TaxonomyProbeError.unableToWriteTempFile
@@ -64,7 +66,7 @@ extension TaxonomyLoader {
         ]
 
         for candidate in candidates {
-            if FileManager.default.isExecutableFile(atPath: candidate) {
+            if FileSystem.default.isExecutable(URL(fileURLWithPath: candidate)) {
                 return candidate
             }
         }

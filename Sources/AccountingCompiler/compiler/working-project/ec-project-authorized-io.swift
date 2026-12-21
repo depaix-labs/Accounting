@@ -1,4 +1,5 @@
 import Foundation
+import Readers
 import Workspace
 
 public enum EntryCompilerProjectAccessError: Error, Sendable {
@@ -63,6 +64,6 @@ public extension EntryCompilerProject {
         if let authorization, let context = workspaceContext {
             try context.requireCurrent(authorization)
         }
-        return try Data(contentsOf: authorization?.authorizedPath.absoluteURL ?? url)
+        return try DataFileReader(authorization?.authorizedPath.absoluteURL ?? url).read().data
     }
 }

@@ -407,17 +407,11 @@ extension ECModelFixtures {
 
         try writeFixtureText(
             semanticSettingsSource,
-            to: project.url(
-                .config,
-                .settings
-            )
+            to: project.url(ProjectLayout.settings)
         )
 
         let entityURL = project
-            .url(
-                .config,
-                .entities
-            )
+            .url(ProjectLayout.entities)
             .appendingPathComponent(
                 "fixtures",
                 isDirectory: true
@@ -441,7 +435,7 @@ extension ECModelFixtures {
         )
 
         let transactionURL = project
-            .url(.transactions)
+            .url(ProjectLayout.transactions)
             .appendingPathComponent(
                 "2026",
                 isDirectory: true
@@ -472,7 +466,7 @@ extension ECModelFixtures {
         )
 
         let entryURL = project
-            .url(.entries)
+            .url(ProjectLayout.entries)
             .appendingPathComponent(
                 "2026",
                 isDirectory: true
@@ -514,9 +508,11 @@ extension ECModelFixtures {
             nodes: postingNodes()
         )
 
-        let chartURL = project.resource(
-            finding: settings.aggregation.chartFind,
-            version: settings.aggregation.chartVersion
+        let chartURL = project.url(
+            ProjectLayout.chart(
+                settings.aggregation.chartFind,
+                version: settings.aggregation.chartVersion
+            )
         )
 
         try FileManager.default.createDirectory(

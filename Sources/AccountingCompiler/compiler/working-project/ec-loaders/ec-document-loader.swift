@@ -10,7 +10,7 @@ public enum ECDocumentLoader {
         verbose: Bool = false,
         trace: Bool = true
     ) throws -> [ECDocument] {
-        let root = project.url(.documents)
+        let root = project.url(ProjectLayout.documents)
         let urls = try project.ecFileURLs(at: root)
 
         if urls.isEmpty {

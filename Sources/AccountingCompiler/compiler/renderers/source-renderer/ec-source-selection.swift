@@ -245,10 +245,8 @@ public enum ECSourceSelection {
         _ raw: String,
         relativeTo root: URL
     ) -> URL {
-        let url = URL(fileURLWithPath: raw)
-
-        if url.path.hasPrefix("/") {
-            return url.standardizedFileURL
+        if raw.hasPrefix("/") {
+            return URL(fileURLWithPath: raw).standardizedFileURL
         }
 
         return root

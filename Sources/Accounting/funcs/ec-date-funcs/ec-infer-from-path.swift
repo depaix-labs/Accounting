@@ -25,6 +25,19 @@ public struct EntrySourcePeriod: Hashable, Sendable {
         self.month = month
     }
 
+    public init(
+        containing date: Date,
+        calendar: Calendar
+    ) throws {
+        let month = calendar.component(.month, from: date)
+
+        try self.init(
+            year: calendar.component(.year, from: date),
+            quarter: (month - 1) / 3 + 1,
+            month: month
+        )
+    }
+
     /// Compatibility for clients supplying an array with a final stem or .ec filename.
     /// The actual year/quarter/month extraction belongs to EntrySourcePath.
     public init(pathComponents: [String]) throws {

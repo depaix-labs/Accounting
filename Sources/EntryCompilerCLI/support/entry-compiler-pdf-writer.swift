@@ -11,11 +11,9 @@ enum EntryCompilerPDFWriter {
         html: String,
         options: PDFOptions
     ) async throws {
-        let folder = EntryCompilerProject(root: root).url(.statements)
-
         try await write(
             html,
-            to: folder.appendingPathComponent(filename),
+            to: EntryCompilerProject(root: root).url(ProjectLayout.statement(filename)),
             margins: options.margins,
             dryRun: options.dryRun
         )

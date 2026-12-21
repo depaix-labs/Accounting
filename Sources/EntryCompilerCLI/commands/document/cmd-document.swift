@@ -14,7 +14,7 @@ enum DocumentCLIError: LocalizedError {
     var errorDescription: String? {
         switch self {
         case .noDocumentsFound(let root):
-            return "No documents found in \(root.appendingPathComponent("documents", isDirectory: true).path)"
+            return "No documents found in \(EntryCompilerProject(root: root).url(ProjectLayout.documents).path)"
 
         case .documentNotFound(let id):
             return "No document found with id '\(id)'."
@@ -163,10 +163,6 @@ enum DocumentCommand: ArgumentCommand {
                 renderAll: options.all
             )
 
-            let outDir = project.url(
-                .statements
-            )
-
             let safeWriteOptions = makeSafeWriteOptions(
                 overwrite: options.overwrite,
                 backup: options.backup,
@@ -191,8 +187,8 @@ enum DocumentCommand: ArgumentCommand {
                 )
 
                 if options.html {
-                    let htmlURL = outDir.appendingPathComponent(
-                        "\(base).html"
+                    let htmlURL = project.url(
+                        ProjectLayout.statement("\(base).html")
                     )
 
                     if options.dryRun {
@@ -209,8 +205,8 @@ enum DocumentCommand: ArgumentCommand {
                 }
 
                 if options.pdf {
-                    let pdfURL = outDir.appendingPathComponent(
-                        "\(base).pdf"
+                    let pdfURL = project.url(
+                        ProjectLayout.statement("\(base).pdf")
                     )
 
                     try preflightSafeWrite(

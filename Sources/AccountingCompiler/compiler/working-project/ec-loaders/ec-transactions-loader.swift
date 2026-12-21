@@ -8,7 +8,7 @@ public enum EntryCompilerTransactionsLoader {
         verbose: Bool = false,
         trace: Bool = true
     ) throws -> TransactionStore {
-        let root = project.url(.transactions)
+        let root = project.url(ProjectLayout.transactions)
         var txs: [Transaction] = []
         for url in try project.ecFileURLs(at: root) {
                 let src = try project.readECSource(at: url)
@@ -45,7 +45,7 @@ public enum EntryCompilerTransactionsLoader {
         verbose: Bool = false,
         trace: Bool = true
     ) async throws -> TransactionStore {
-        let root = project.url(.transactions)
+        let root = project.url(ProjectLayout.transactions)
         let urls = try project.ecFileURLs(at: root)
 
         if urls.isEmpty {

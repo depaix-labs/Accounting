@@ -1,6 +1,7 @@
 import Accounting
 import AccountingParsers
 import Foundation
+import IO
 import Readers
 import Writers
 
@@ -101,6 +102,9 @@ public struct DepreciationWritePlan: Sendable {
 }
 
 public enum DepreciationWriter {
+    /// The stem of every generated file: `depreciation.ec`.
+    public static let filename = "depreciation"
+
     /// Plans the depreciation entries that the books lack.
     /// `calendar` has to be in the time zone of the project's settings: it decides the dates.
     /// `backup` keeps the old version of a changed file in `archive/trash`. It can't stay under
@@ -235,7 +239,7 @@ public enum DepreciationWriter {
                 changes.append(
                     .create_text(
                         .init(
-                            target: archiveURL(for: target, in: project, stamp: stamp),
+                            target: try archiveURL(for: target, in: project, stamp: stamp),
                             content: existing
                         )
                     )
@@ -316,10 +320,11 @@ private extension DepreciationWriter {
         in project: EntryCompilerProject,
         calendar: Calendar
     ) throws -> URL {
-        makeEntryPath(
-            root: project.url(.entries),
-            yqm: try yqm(for: month, tz: calendar.timeZone),
-            filename: "depreciation"
+        project.url(
+            try ProjectLayout.entry(
+                filename,
+                in: EntrySourcePeriod(containing: month, calendar: calendar)
+            )
         )
     }
 
@@ -327,20 +332,22 @@ private extension DepreciationWriter {
         for file: URL,
         in project: EntryCompilerProject,
         stamp: String
-    ) -> URL {
-        let place = file.deletingLastPathComponent().pathComponents.suffix(3)
-        let folder = place.reduce(project.root.appendingPathComponent("archive/trash")) {
-            $0.appendingPathComponent($1, isDirectory: true)
-        }
-        return folder.appendingPathComponent("depreciation-\(stamp).ec")
+    ) throws -> URL {
+        project.url(
+            try ProjectLayout.entry(
+                "\(filename)-\(stamp)",
+                in: inferEntrySourcePeriod(from: file.path),
+                archived: true
+            )
+        )
     }
 
     static func existingMonths(
         in project: EntryCompilerProject,
         calendar: Calendar
     ) throws -> [Date] {
-        try project.ecFileURLs(at: project.url(.entries))
-            .filter { $0.lastPathComponent == "depreciation.ec" }
+        try project.ecFileURLs(at: project.url(ProjectLayout.entries))
+            .filter { $0.lastPathComponent == "\(filename).ec" }
             .compactMap { url in
                 guard let place = try? inferEntrySourcePeriod(from: url.path) else {
                     return nil
@@ -412,7 +419,7 @@ private struct GeneratedFile {
         entities: EntityStore,
         calendar: Calendar
     ) throws {
-        guard FileManager.default.fileExists(atPath: url.path) else {
+        guard FileSystem.default.exists(url) else {
             self.ids = [:]
             return
         }

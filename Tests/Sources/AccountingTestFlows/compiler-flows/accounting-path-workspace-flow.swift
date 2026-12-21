@@ -59,7 +59,7 @@ extension AccountingTestFlowsSuite {
                     execution: .init(io: .blocking, mutations: .immediate)
                 ))
                 try Expect.throwsError("scan alone cannot read individual files") {
-                    _ = try deniedProject.ecFileURLs(at: deniedProject.url(.entries))
+                    _ = try deniedProject.ecFileURLs(at: deniedProject.url(ProjectLayout.entries))
                 }
                 try Expect.throwsError("direct reader cannot bypass denied read") {
                     _ = try deniedProject.readECSource(at: file)
@@ -69,7 +69,7 @@ extension AccountingTestFlowsSuite {
                 let project = EntryCompilerProject(workspace: try workspace.context(
                     execution: .init(io: .blocking, mutations: .immediate)
                 ))
-                let files = try project.ecFileURLs(at: project.url(.entries))
+                let files = try project.ecFileURLs(at: project.url(ProjectLayout.entries))
                 try Expect.equal(files.count, 1, "scan inventory count")
                 try Expect.equal(try project.readECSource(at: files[0]), "entry { id = 1 date = 2026-04-12 details { Fixture } }", "authorized source")
                 let settings = try ECModelFixtures.parseSettings()

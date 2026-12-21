@@ -1,5 +1,6 @@
 import Accounting
 import Foundation
+import IO
 
 public enum TaxonomyProjector {
     public static func projectCompile(
@@ -33,7 +34,7 @@ public enum TaxonomyProjector {
             suffix: "zip"
         )
         defer {
-            try? FileManager.default.removeItem(at: mappingZIPFileURL)
+            try? FileSystem.default.remove(mappingZIPFileURL)
         }
 
         let balances = TaxonomyBalanceSourceBuilder.compileBalances(
@@ -133,7 +134,7 @@ public enum TaxonomyProjector {
             suffix: "zip"
         )
         defer {
-            try? FileManager.default.removeItem(at: mappingZIPFileURL)
+            try? FileSystem.default.remove(mappingZIPFileURL)
         }
 
         let loadedMapping = try TaxonomyLoader.loadGenericMapping(

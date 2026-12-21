@@ -9,7 +9,7 @@ public enum EntityStoreLoader {
         verbose: Bool = false,
         trace: Bool = true
     ) throws -> EntityStore {
-        let root = project.url(.config, .entities)
+        let root = project.url(ProjectLayout.entities)
         var builder = EntityStoreBuilder()
 
         for url in try project.ecFileURLs(at: root) {
@@ -51,7 +51,7 @@ public enum EntityStoreLoader {
         verbose: Bool = false,
         trace: Bool = true
     ) async throws -> EntityStore {
-        let root = project.url(.config, .entities)
+        let root = project.url(ProjectLayout.entities)
         let urls = try project.ecFileURLs(at: root)
 
         if urls.isEmpty {
