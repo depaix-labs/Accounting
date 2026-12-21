@@ -61,6 +61,8 @@ let package = Package(
         .package(url: "https://github.com/swift-lco/Path.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Workspace.git", branch: "master"),
         .package(url: "https://github.com/swift-langs/Syntax.git", branch: "master"),
+        .package(url: "https://github.com/swift-langs/Grammar.git", branch: "master"),
+        .package(url: "https://github.com/swift-langs/Parsing.git", branch: "master"),
     ],
     targets: [
         .target(
@@ -88,6 +90,8 @@ let package = Package(
         .target(
             name: "AccountingParsers",
             dependencies: [
+                .product(name: "Grammar", package: "Grammar"),
+                .product(name: "GrammarParsing", package: "Parsing"),
                 .product(name: "Errors", package: "Errors"),
                 "Accounting",
                 .product(name: "plate", package: "plate"),

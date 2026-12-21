@@ -47,8 +47,9 @@ public struct EntryCompiler: Sendable {
     }
 
     public func parseEntries(
-        tokens: [EntryCompilerToken]
+        _ source: String,
+        filePath: String? = nil
     ) throws -> [Entry] {
-        try parsers.makeEntries(tokens, settings.entry.defaultTimezone).parseEntries()
+        try ECEntriesReader(timeZone: settings.entry.defaultTimezone).read(source, filePath: filePath)
     }
 }

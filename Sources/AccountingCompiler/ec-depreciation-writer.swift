@@ -421,20 +421,8 @@ private struct GeneratedFile {
             return
         }
 
-        var lexer = EntryCompilerLexer(
-            source: try project.readECSource(at: url),
-            flavor: .entries
-        )
-        let prepared = try lexer.prepareTokenStream(
-            filePath: url.path
-        )
-        let entries = try EntryCompilerEntriesParser(
-            tokens: prepared.tokens,
-            defaultTimeZone: calendar.timeZone,
-            fileURL: url,
-            lineMap: prepared.lineMap,
-            spanMap: prepared.spanMap
-        ).parseEntries()
+        let entries = try ECEntriesReader(timeZone: calendar.timeZone)
+            .read(try project.readECSource(at: url), filePath: url.path)
 
         let handwritten = entries.filter {
             $0.details?.lowercased().contains("auto-generated") != true

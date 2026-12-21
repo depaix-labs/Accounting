@@ -1,5 +1,5 @@
 {
-  "originHash" : "f325ee12473ddd1eb8f239148d76ff1edba9daebc56db32156e8a44fc7d88cc5",
+  "originHash" : "ec81767ce1305bda426b572f6ad96378dce73b98d934d8894390bda6d2027eed",
   "pins" : [
     {
       "identity" : "ansi",
@@ -106,7 +106,7 @@
       "location" : "https://github.com/swift-langs/Grammar.git",
       "state" : {
         "branch" : "master",
-        "revision" : "3543fba2d80dd915f88f415e54b2a603d57a22c2"
+        "revision" : "5c973b395bb02c95ae04d8ca0f2205898c7516b5"
       }
     },
     {
@@ -151,7 +151,7 @@
       "location" : "https://github.com/swift-langs/Lexing.git",
       "state" : {
         "branch" : "master",
-        "revision" : "511965d70f2dbfd2d08eb1eb4460d90705be65c3"
+        "revision" : "510259696d892d20fa2d67528c4e6e965c05992c"
       }
     },
     {
@@ -205,7 +205,7 @@
       "location" : "https://github.com/swift-langs/Parsing.git",
       "state" : {
         "branch" : "master",
-        "revision" : "77ae9c495da7e86e424f17fb1a293533a056ab20"
+        "revision" : "c957d985effb62a9fe795cbac617ae790a5eaeba"
       }
     },
     {

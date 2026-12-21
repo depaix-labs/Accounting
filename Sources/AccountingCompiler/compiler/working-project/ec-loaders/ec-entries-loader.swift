@@ -22,22 +22,8 @@ public enum EntryCompilerEntriesLoader {
 
         for url in try project.ecFileURLs(at: root) {
             let src = try project.readECSource(at: url)
-            var lx = EntryCompilerLexer(source: src, flavor: .entries)
-
-            let prepared = try lx.prepareTokenStream(
-                filePath: url.path
-            )
-
-            let parser = EntryCompilerEntriesParser(
-                tokens: prepared.tokens,
-                defaultTimeZone: settings.entry.defaultTimezone,
-                fileURL: url,
-                lineMap: prepared.lineMap,
-                spanMap: prepared.spanMap,
-
-                verbose: verbose
-            )
-            let entries = try parser.parseEntries()
+            let entries = try ECEntriesReader(timeZone: settings.entry.defaultTimezone)
+                .read(src, filePath: url.path)
 
             // check uniqueness
             for en in entries {
@@ -91,22 +77,8 @@ public enum EntryCompilerEntriesLoader {
             for url in urls {
                 group.addTask {
                     let src = try project.readECSource(at: url)
-                    var lx = EntryCompilerLexer(source: src, flavor: .entries)
-
-                    let prepared = try lx.prepareTokenStream(
-                        filePath: url.path
-                    )
-
-                    let parser = EntryCompilerEntriesParser(
-                        tokens: prepared.tokens,
-                        defaultTimeZone: settings.entry.defaultTimezone,
-                        fileURL: url,
-                        lineMap: prepared.lineMap,
-                        spanMap: prepared.spanMap,
-
-                        verbose: verbose
-                    )
-                    let entries = try parser.parseEntries()
+                    let entries = try ECEntriesReader(timeZone: settings.entry.defaultTimezone)
+                        .read(src, filePath: url.path)
                     return FileEntries(file: url, entries: entries)
                 }
             }
