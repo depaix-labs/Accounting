@@ -42,6 +42,7 @@ public struct EntityDef: Sendable, Codable {
         self.ownerEquity = ownerEquity
         self.kia = kia
         self.kiaDraft = kiaDraft
+        self.collapses = collapses
         self.location = location
     }
 }

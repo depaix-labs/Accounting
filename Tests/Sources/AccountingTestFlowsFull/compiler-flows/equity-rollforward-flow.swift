@@ -124,6 +124,58 @@ extension AccountingTestFlowsSuite {
                     "custom.profit"
                 )
             }
+
+            Step("a reallocation stays divided after it ends") {
+                let project = try TemporaryProject(fixture: "equity-reallocation")
+                defer { project.remove() }
+
+                let driver = try await project.compile()
+                let source = try PeriodSource(driver)
+                let calendar = periodCalendar(timeZone: TimeZone(identifier: "Europe/Amsterdam")!)
+                let names = ownerNameMap(driver.entities)
+
+                let months = try OwnerEquity.Rollforward.global_rollforward(
+                    history: OwnerEquity.Rollforward.history_from_inception(
+                        entries: driver.entries,
+                        endAsOf: calendar.date(from: DateComponents(year: 2025, month: 3, day: 31))!,
+                        kind: .month,
+                        calendar: calendar,
+                        settings: EntryCompilerSettingsLoader.load(from: project.root, trace: false),
+                        assemble: {
+                            try NativeBundleBuilder.buildPeriodBundle(
+                                source: source,
+                                kind: .month,
+                                window: $0,
+                                cut: AssembleCut(
+                                    target: .L3,
+                                    includeCodes: [],
+                                    includeIntermediates: true,
+                                    omitZerosBeyondLevel1: true
+                                ),
+                                omslag: .apply,
+                                calendar: calendar
+                            )
+                        }
+                    ),
+                    chart: source.chart,
+                    entities: driver.entities,
+                    cfg: .init()
+                )
+
+                let closing = try months.map { month in
+                    Dictionary(
+                        uniqueKeysWithValues: try buildEffectiveEquityAllocation(
+                            rows: month,
+                            entities: driver.entities,
+                            names: names
+                        ).nodes.map { ($0.ownerName, $0.primary.end) }
+                    )
+                }
+
+                try Expect.equal(closing.map { $0["Alfa"] }, [500, 350, 400], "reallocation.alfa")
+                try Expect.equal(closing.map { $0["Bravo"] }, [500, 350, 400], "reallocation.bravo")
+                try Expect.equal(closing.map { $0["Shared"] ?? 0 }, [0, 0, 0], "reallocation.shared-is-always-divided")
+            }
         }
     }
 }

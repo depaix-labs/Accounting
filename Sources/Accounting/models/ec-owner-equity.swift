@@ -100,10 +100,22 @@ public struct OwnerEquity: Codable, Sendable {
             .last
     }
 
+    /// The division in force on `date`. Once a share has ended (0%, so no `divide` of its own) its
+    /// last division still applies to what was booked before, or that balance would be stranded.
     public func divideEntries(
         on date: Date
     ) -> [OwnershipDivideEntry] {
-        change(on: date)?.divide ?? []
+        guard let current = change(on: date) else {
+            return []
+        }
+
+        guard current.percentage == 0, current.divide.isEmpty else {
+            return current.divide
+        }
+
+        return changes.last {
+            $0.date < current.date && !$0.divide.isEmpty
+        }?.divide ?? []
     }
 }
 
