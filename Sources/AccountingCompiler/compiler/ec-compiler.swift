@@ -42,8 +42,7 @@ public struct EntryCompiler: Sendable {
         _ source: String,
         flavor: EntryCompilerLexingFlavor = .fallback
     ) -> EntryCompilerLexResult {
-        var lx = EntryCompilerLexer(source: source, flavor: flavor)
-        return lx.collectLexResult()
+        ECTokenizer.tokenize(source, flavor: flavor)
     }
 
     public func parseEntries(

@@ -63,6 +63,7 @@ let package = Package(
         .package(url: "https://github.com/swift-langs/Syntax.git", branch: "master"),
         .package(url: "https://github.com/swift-langs/Grammar.git", branch: "master"),
         .package(url: "https://github.com/swift-langs/Parsing.git", branch: "master"),
+        .package(url: "https://github.com/swift-langs/Lexing.git", branch: "master"),
     ],
     targets: [
         .target(
@@ -92,6 +93,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Grammar", package: "Grammar"),
                 .product(name: "GrammarParsing", package: "Parsing"),
+                .product(name: "Lexing", package: "Lexing"),
                 .product(name: "Errors", package: "Errors"),
                 "Accounting",
                 .product(name: "plate", package: "plate"),

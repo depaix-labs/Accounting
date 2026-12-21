@@ -33,10 +33,11 @@ public enum ECGrammar {
             lexicalPriority: 1,
             role: "number"
         ),
-        .init(name: "number", pattern: .regex("[0-9]{1,3}(,[0-9]{3})+(\\.[0-9]+)?|[0-9]+(\\.[0-9]+)?"), role: "number"),
+        // Everything a number could be; the readers decide whether it is one (`1.2.3` isn't).
+        .init(name: "number", pattern: .regex("[0-9][0-9.]*(,[0-9][0-9.]*)*"), role: "number"),
         .init(name: "quoted", pattern: .regex(#""([^"\\]|\\.)*""#), role: "string"),
         .init(name: "identifier", pattern: .regex("[\\p{L}_][\\p{L}\\p{N}_/-]*")),
-        .init(name: "line_comment", pattern: .regex("//[^\\n]*"), role: "comment"),
+        .init(name: "line_comment", pattern: .regex("//[^\\r\\n]*"), role: "comment"),
     ]
 
     /// Any whitespace, also a non-breaking space pasted in from elsewhere.
@@ -460,6 +461,25 @@ public enum ECGrammar {
                 fields("signature", "include_image", "include_date"),
             ],
             terminals: terminals,
+            extras: extras,
+            word: "identifier"
+        )
+    }
+
+    /// Only the words of `.ec`, for an editor: any order, also half written. Documents have no
+    /// free-text blocks.
+    public static func lexical(freeText: Bool) throws -> Grammar.Language {
+        try Grammar.Language(
+            name: freeText ? "ec_words" : "ec_words_plain",
+            start: "source_file",
+            productions: [
+                .init(name: "source_file", expression: many(.choice(
+                    (freeText ? [t("free_text")] : [])
+                        + [t("date"), t("number"), t("quoted"), t("identifier")]
+                        + ["{", "}", "(", ")", "->", ".", "=", ",", "#"].map(l)
+                ))),
+            ],
+            terminals: freeText ? terminals : terminals.filter { $0.name != "free_text" },
             extras: extras,
             word: "identifier"
         )

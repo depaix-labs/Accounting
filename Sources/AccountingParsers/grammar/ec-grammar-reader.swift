@@ -125,8 +125,7 @@ enum ECValues {
     /// `1,200.50`: commas only between groups of three, at most two decimals.
     static func money(_ node: GrammarParser.Node, in syntax: ECSyntax) throws -> Money {
         let raw = node.text ?? ""
-        let parts = raw.split(separator: ".", omittingEmptySubsequences: false)
-        guard parts.count == 1 || (1...2).contains(parts[1].count),
+        guard ECValues.isMoney(raw),
               let value = Decimal(string: raw.replacingOccurrences(of: ",", with: ""), locale: Locale(identifier: "en_US_POSIX")),
               let money = try? Money(value) else {
             throw syntax.fail("'\(raw)' isn't an amount; write 1200.00 or 1,200.00, with at most two decimals", at: node)
@@ -137,7 +136,7 @@ enum ECValues {
     /// A number without thousands separators.
     static func decimal(_ node: GrammarParser.Node, in syntax: ECSyntax) throws -> Decimal {
         let raw = node.text ?? ""
-        guard !raw.contains(","),
+        guard ECValues.isNumber(raw),
               let value = Decimal(string: raw, locale: Locale(identifier: "en_US_POSIX")) else {
             throw syntax.fail("'\(raw)' isn't a number.", at: node)
         }
@@ -150,6 +149,17 @@ enum ECValues {
             throw syntax.fail("'\(node.text ?? "")' isn't a whole number.", at: node)
         }
         return integer
+    }
+
+    /// `1200`, `1200.5`: digits, and decimals after one point. At most 38 digits.
+    static func isNumber(_ raw: String) -> Bool {
+        raw.wholeMatch(of: /[0-9]+(\.[0-9]+)?/) != nil && raw.filter(\.isNumber).count <= 38
+    }
+
+    /// `1200.50`, `1,200.50`: commas only between groups of three, at most two decimals.
+    static func isMoney(_ raw: String) -> Bool {
+        (raw.wholeMatch(of: /[0-9]{1,3}(,[0-9]{3})+(\.[0-9]{1,2})?/) != nil
+            || raw.wholeMatch(of: /[0-9]+(\.[0-9]{1,2})?/) != nil) && raw.filter(\.isNumber).count <= 38
     }
 
     /// A number as the old lexer printed it: `007` is `7`, `1.50` is `1.5`.

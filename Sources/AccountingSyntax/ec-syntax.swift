@@ -17,11 +17,6 @@ public enum EntryCompilerSyntax {
         case comment
     }
 
-    public enum Error: Swift.Error, Equatable, Sendable {
-        case missing_token_range
-        case invalid_token_range(start: Int, end: Int, source_length: Int)
-    }
-
     public static func language() throws -> SyntaxLanguage<Kind> {
         try SyntaxLanguage(id: "ec", definitions: [
             .init(kind: .keyword, role: .keyword),
@@ -41,43 +36,19 @@ public enum EntryCompilerSyntax {
         flavor: EntryCompilerLexingFlavor,
         sourceID: String? = nil
     ) throws -> SyntaxDocument {
-        let scalars = Array(source.unicodeScalars)
         let map = Position.TextMap(source: source)
-        var lexer = EntryCompilerLexer(source: source, flavor: flavor)
-        var captures: [SyntaxCapture] = []
-        var priorEnd = 0
+        let lexed = ECTokenizer.tokenize(source, flavor: flavor)
+        var captures: [(Int, SyntaxCapture)] = try lexed.comments.map { ($0.lowerBound, try capture(.comment, scalars: $0, map: map)) }
 
-        while true {
-            let token = lexer.nextToken()
-            guard let scalarRange = lexer.lastTokenScalarRange else {
-                throw Error.missing_token_range
-            }
-            guard scalarRange.lowerBound >= priorEnd,
-                  scalarRange.upperBound <= scalars.count else {
-                throw Error.invalid_token_range(
-                    start: scalarRange.lowerBound,
-                    end: scalarRange.upperBound,
-                    source_length: scalars.count
-                )
-            }
-
-            // Only skipped trivia is examined. Quoted strings and free-text
-            // blocks have already been consumed as distinct lexer tokens.
-            for comment in comments(in: priorEnd..<scalarRange.lowerBound, scalars: scalars) {
-                captures.append(try capture(.comment, scalars: comment, map: map))
-            }
-
-            if token == .eof { break }
-            if let kind = kind(for: token) {
-                captures.append(try capture(kind, scalars: scalarRange, map: map))
-            }
-            priorEnd = scalarRange.upperBound
+        for (token, scalars) in zip(lexed.tokens, lexed.scalarRanges) {
+            guard let kind = kind(for: token) else { continue }
+            captures.append((scalars.lowerBound, try capture(kind, scalars: scalars, map: map)))
         }
 
         return try SyntaxDocument(
             source: source,
             vocabularies: [language().vocabulary()],
-            captures: captures,
+            captures: captures.sorted { $0.0 < $1.0 }.map(\.1),
             sourceID: sourceID
         )
     }
@@ -101,28 +72,6 @@ public enum EntryCompilerSyntax {
             segments: [SyntaxSourceRange(start: start, end: end)],
             layer: .lexical
         )
-    }
-
-    private static func comments(
-        in range: Range<Int>,
-        scalars: [UnicodeScalar]
-    ) -> [Range<Int>] {
-        var found: [Range<Int>] = []
-        var cursor = range.lowerBound
-        while cursor + 1 < range.upperBound {
-            guard scalars[cursor] == "/", scalars[cursor + 1] == "/" else {
-                cursor += 1
-                continue
-            }
-            let start = cursor
-            cursor += 2
-            while cursor < range.upperBound,
-                  scalars[cursor] != "\r", scalars[cursor] != "\n" {
-                cursor += 1
-            }
-            found.append(start..<cursor)
-        }
-        return found
     }
 
     private static func kind(for token: EntryCompilerToken) -> Kind? {

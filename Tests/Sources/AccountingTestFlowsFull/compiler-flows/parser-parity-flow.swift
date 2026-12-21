@@ -2,6 +2,7 @@ import Accounting
 import AccountingCompiler
 import AccountingParsers
 import Foundation
+import Position
 import TestFlows
 
 /// The old parser and `ECGrammar` side by side: both must read every entry the same, or refuse the
@@ -165,6 +166,50 @@ enum ParserParity {
         return (files, count, differences)
     }
 
+    /// Old lexer and `ECTokenizer` over every `.ec` file of a project: tokens, places, ranges.
+    static func compareTokens(project root: URL) throws -> (files: Int, tokens: Int, differences: [Difference]) {
+        let project = EntryCompilerProject(root: root)
+        var folders: [(URL, EntryCompilerLexingFlavor)] = [
+            (project.url(ProjectLayout.entries), .entries),
+            (project.url(ProjectLayout.entities), .entities),
+        ]
+        for (layout, flavor) in [(ProjectLayout.transactions, EntryCompilerLexingFlavor.transactions), (ProjectLayout.documents, .documents)]
+        where project.contains(layout) {
+            folders.append((project.url(layout), flavor))
+        }
+        var files = try folders.flatMap { folder, flavor in try project.ecFileURLs(at: folder).map { ($0, flavor) } }
+        files.append((root.appendingPathComponent("config/settings.ec"), .settings))
+
+        var differences: [Difference] = []
+        var count = 0
+        for (url, flavor) in files {
+            let source = try project.readECSource(at: url)
+            let name = url.path.replacingOccurrences(of: root.path + "/", with: "")
+            var lexer = EntryCompilerLexer(source: source, flavor: flavor)
+            var old: [(EntryCompilerToken, PositionSpan, Range<Int>)] = []
+            while true {
+                let token = lexer.nextToken()
+                old.append((token, lexer.lastTokenSpan!, lexer.lastTokenScalarRange!))
+                if token == .eof { break }
+            }
+            let new = ECTokenizer.tokenize(source, flavor: flavor)
+            count += old.count
+            if lexer.diagnostics.map(\.message) != new.diagnostics.map(\.message) {
+                differences.append(.init(file: name, what: "diagnostics \(lexer.diagnostics) vs \(new.diagnostics)"))
+            }
+            let pairs = Array(zip(old, zip(new.tokens, zip(new.spans, new.scalarRanges))))
+            if let first = pairs.firstIndex(where: { a, b in
+                a.0 != b.0 || a.1 != b.1.0 || (a.0 != .eof && a.2 != b.1.1)
+            }) {
+                let (a, b) = pairs[first]
+                differences.append(.init(file: name, what: "token \(first): old \(a.0) \(a.1) \(a.2), new \(b.0) \(b.1.0) \(b.1.1)"))
+            } else if old.count != new.tokens.count {
+                differences.append(.init(file: name, what: "\(old.count) tokens, now \(new.tokens.count)"))
+            }
+        }
+        return (files.count, count, differences)
+    }
+
     /// The first field that differs, both ways.
     static func diff(_ a: Entry, _ b: Entry) -> String {
         let fields: [(String, String, String)] = [
@@ -201,6 +246,20 @@ extension AccountingTestFlowsSuite {
                     print("parity \(root.lastPathComponent): \(files) files, \(entries) entries, \(differences.count) differences")
                     for difference in differences.prefix(25) { print("  " + difference.description) }
                     try Expect.equal(differences.count, 0, "parity.\(root.lastPathComponent)")
+                }
+            }
+            Step("the editor's tokens come out the same from the grammar") {
+                var roots = [URL(fileURLWithPath: #filePath)
+                    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                    .deletingLastPathComponent().appendingPathComponent("Fixtures/accounting-example")]
+                if let extra = ProcessInfo.processInfo.environment["EC_PARITY_PROJECT"], !extra.isEmpty {
+                    roots.append(URL(fileURLWithPath: extra))
+                }
+                for root in roots {
+                    let (files, tokens, differences) = try ParserParity.compareTokens(project: root)
+                    print("parity tokens \(root.lastPathComponent): \(files) files, \(tokens) tokens, \(differences.count) differences")
+                    for difference in differences.prefix(15) { print("  " + difference.description) }
+                    try Expect.equal(differences.count, 0, "parity.tokens.\(root.lastPathComponent)")
                 }
             }
             Step("the grammar reads every entity like the old parser") {

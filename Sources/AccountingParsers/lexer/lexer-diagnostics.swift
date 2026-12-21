@@ -47,15 +47,23 @@ public struct EntryCompilerLexResult: Sendable {
     public let tokens: [EntryCompilerToken]
     public let spans: [PositionSpan]
     public let diagnostics: [EntryCompilerLexDiagnostic]
+    /// Of every token, in Unicode scalars from the start of the source.
+    public let scalarRanges: [Range<Int>]
+    /// `// …` comments, in Unicode scalars.
+    public let comments: [Range<Int>]
 
     public init(
         tokens: [EntryCompilerToken],
         spans: [PositionSpan],
-        diagnostics: [EntryCompilerLexDiagnostic]
+        diagnostics: [EntryCompilerLexDiagnostic],
+        scalarRanges: [Range<Int>] = [],
+        comments: [Range<Int>] = []
     ) {
         self.tokens = tokens
         self.spans = spans
         self.diagnostics = diagnostics
+        self.scalarRanges = scalarRanges
+        self.comments = comments
     }
 
     public var lineMap: [Int] {

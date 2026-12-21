@@ -2,6 +2,7 @@ import Accounting
 import AccountingCompiler
 import AccountingParsers
 import Foundation
+import Position
 import IO
 import Primitives
 import Readers
@@ -12,61 +13,36 @@ extension AccountingTestFlowsSuite {
         TestFlow("accounting-input-integrity", tags: ["accounting", "lexing", "numeric"]) {
             Step("malformed numeric lexemes never produce zero-valued numbers") {
                 for raw in ["1.2.3", "12..4", "123.", String(repeating: "9", count: 39)] {
-                    var lexer = EntryCompilerLexer(source: raw, flavor: .entries)
-                    let result = lexer.collectLexResult()
+                    let result = ECTokenizer.tokenize(raw, flavor: .entries)
                     try Expect.equal(result.hasErrors, true, "reject numeric lexeme: \(raw)")
                     try Expect.equal(result.diagnostics.first?.kind, .invalidNumberLiteral, "typed numeric diagnostic")
                     try Expect.equal(result.tokens.contains(.number(0)), false, "no substituted zero")
                 }
-                var lexer = EntryCompilerLexer(source: "123.45", flavor: .entries)
-                let result = lexer.collectLexResult()
+                let result = ECTokenizer.tokenize("123.45", flavor: .entries)
                 try Expect.equal(result.hasErrors, false, "valid numeric literal")
                 try Expect.equal(result.tokens.first, .number(Decimal(string: "123.45")!), "exact numeric value")
             }
             Step("unicode numeric rejection advances to EOF") {
-                var lexer = EntryCompilerLexer(source: "١٢٣", flavor: .entries)
-                let result = lexer.collectLexResult()
+                let result = ECTokenizer.tokenize("١٢٣", flavor: .entries)
                 try Expect.equal(result.hasErrors, true, "non-ASCII decimal digits are rejected")
                 try Expect.equal(result.tokens.last, .eof, "lexer made forward progress")
                 try Expect.equal(result.diagnostics.first?.kind, .invalidNumberLiteral, "typed invalid literal")
             }
             Step("exact integer conversion rejects fractional and oversized values") {
-                let parser = EntryCompilerEntriesParser(tokens: [.number(42), .eof], defaultTimeZone: TimeZone(secondsFromGMT: 0)!)
-                try Expect.equal(try parser.expectInteger(), 42, "whole number")
-                for number in [Decimal(string: "1.5")!, Decimal(string: "9223372036854775808")!] {
-                    let bad = EntryCompilerEntriesParser(tokens: [.number(number), .eof], defaultTimeZone: TimeZone(secondsFromGMT: 0)!)
-                    try Expect.throwsError("fractional or oversized Int rejected") {
-                        _ = try bad.expectInteger()
+                try Expect.equal(try IntegrityText.entries("id = 42").first?.id, 42, "whole number")
+                for number in ["1.5", "9223372036854775808"] {
+                    try Expect.throwsError("fractional or oversized Int rejected: \(number)") {
+                        _ = try IntegrityText.entries("id = \(number)")
                     }
                 }
             }
             Step("entry dates are mandatory and never taken from the system clock") {
-                let timezone = TimeZone(secondsFromGMT: 0)!
-                let missing = EntryCompilerEntriesParser(
-                    tokens: [.keyword("entry"), .lBrace, .rBrace, .eof],
-                    defaultTimeZone: timezone
-                )
                 try Expect.throwsError("entry without date must fail") {
-                    _ = try missing.parseEntries()
+                    _ = try IntegrityText.read("entry { id = 1 details { Fixture } }")
                 }
-                let provided = EntryCompilerEntriesParser(
-                    tokens: [.keyword("entry"), .lBrace,
-                             .keyword("date"), .equals, .dateLiteral("2024-02-29"),
-                             .keyword("details"), .lBrace, .string("Fixture"), .rBrace,
-                             .rBrace, .eof],
-                    defaultTimeZone: timezone
-                )
-                let entries = try provided.parseEntries()
-                try Expect.equal(entries.count, 1, "dated entry parses")
-                let duplicate = EntryCompilerEntriesParser(
-                    tokens: [.keyword("entry"), .lBrace,
-                             .keyword("date"), .equals, .dateLiteral("2024-02-29"),
-                             .keyword("date"), .equals, .dateLiteral("2024-03-01"),
-                             .rBrace, .eof],
-                    defaultTimeZone: timezone
-                )
+                try Expect.equal(try IntegrityText.entries().count, 1, "dated entry parses")
                 try Expect.throwsError("duplicate entry dates must fail") {
-                    _ = try duplicate.parseEntries()
+                    _ = try IntegrityText.entries("date = 2024-03-01")
                 }
             }
             Step("entry loaders preserve canonical file order across concurrency") {
@@ -76,60 +52,38 @@ extension AccountingTestFlowsSuite {
                 try verifyECSourceDecoding()
             }
             Step("date blocks reject calendar normalization") {
-                let tz = TimeZone(secondsFromGMT: 0)!
-                let tokens: [EntryCompilerToken] = [
-                    .lBrace,
-                    .keyword("year"), .equals, .number(2025),
-                    .keyword("month"), .equals, .number(2),
-                    .keyword("day"), .equals, .number(31),
-                    .rBrace, .eof
-                ]
-                let bad = EntryCompilerEntriesParser(tokens: tokens, defaultTimeZone: tz)
-                try Expect.throwsError("February 31 rejected") { _ = try bad.parseDateBlock(tz: tz) }
-                let valid = EntryCompilerEntriesParser(
-                    tokens: [.lBrace, .keyword("year"), .equals, .number(2024),
-                             .keyword("month"), .equals, .number(2),
-                             .keyword("day"), .equals, .number(29), .rBrace, .eof],
-                    defaultTimeZone: tz
-                )
-                _ = try valid.parseDateBlock(tz: tz)
-                try Expect.throwsError("impossible date literal rejected") {
-                    _ = try valid.parseDateLiteral("2025-02-31", in: tz)
+                try Expect.throwsError("February 31 rejected") {
+                    _ = try IntegrityText.read("entry { id = 1 date = { year = 2025 month = 2 day = 31 } details { x } }")
                 }
-                _ = try valid.parseDateLiteral("2024-02-29", in: tz)
+                _ = try IntegrityText.read("entry { id = 1 date = { year = 2024 month = 2 day = 29 } details { x } }")
+                try Expect.throwsError("impossible date literal rejected") {
+                    _ = try IntegrityText.read("entry { id = 1 date = 2025-02-31 details { x } }")
+                }
             }
             Step("shared date finalization retains both literal orders and year boundaries") {
-                let tz = TimeZone(secondsFromGMT: 0)!
-                let parser = EntryCompilerEntriesParser(tokens: [.eof], defaultTimeZone: tz)
-                let iso = try parser.parseDateLiteral("2024-02-29", in: tz)
-                let localOrder = try parser.parseDateLiteral("29-02-2024", in: tz)
-                try Expect.equal(iso, localOrder, "ISO and day-first forms resolve identically")
+                try Expect.equal(
+                    try IntegrityText.date("2024-02-29"),
+                    try IntegrityText.date("29-02-2024"),
+                    "ISO and day-first forms resolve identically"
+                )
                 for invalid in ["2025-02-29", "2024-04-31", "2024-13-01", "2024-00-10"] {
-                    try Expect.throwsError("invalid date literal: \(invalid)") {
-                        _ = try parser.parseDateLiteral(invalid, in: tz)
-                    }
+                    try Expect.throwsError("invalid date literal: \(invalid)") { _ = try IntegrityText.date(invalid) }
                 }
             }
             Step("shared date reader maintains block and literal forms") {
-                let tz = TimeZone(secondsFromGMT: 0)!
-                let block = EntryCompilerEntriesParser(
-                    tokens: [.lBrace, .keyword("year"), .equals, .number(2024),
-                             .keyword("month"), .equals, .number(2),
-                             .keyword("day"), .equals, .number(29), .rBrace, .eof],
-                    defaultTimeZone: tz
-                )
-                let blockDate = try block.parseAbsoluteDateValue(tz: tz)
-                let literal = EntryCompilerEntriesParser(tokens: [.dateLiteral("2024-02-29"), .eof], defaultTimeZone: tz)
-                try Expect.equal(try literal.parseAbsoluteDateValue(tz: tz), blockDate, "shared date reader")
-
-                let incomplete = EntryCompilerEntriesParser(
-                    tokens: [.lBrace, .keyword("year"), .equals, .number(2024),
-                             .keyword("month"), .equals, .number(2), .rBrace, .eof],
-                    defaultTimeZone: tz
+                try Expect.equal(
+                    try IntegrityText.date("{ year = 2024 month = 2 day = 29 }"),
+                    try IntegrityText.date("2024-02-29"),
+                    "shared date reader"
                 )
                 try Expect.throwsError("incomplete date block") {
-                    _ = try incomplete.parseAbsoluteDateValue(tz: tz)
+                    _ = try IntegrityText.date("{ year = 2024 month = 2 }")
                 }
+                try Expect.equal(
+                    try IntegrityText.date("{ year = 2024 month = february day = 29 }"),
+                    try IntegrityText.date("2024-02-29"),
+                    "month names are English, whatever the machine's language"
+                )
             }
 
             Step("path-inferred date completes through Primitives") {
@@ -268,5 +222,24 @@ extension AccountingTestFlowsSuite {
         try Expect.throwsError("February 31 cannot roll into March") {
             _ = try day31.resolved(using: leap)
         }
+    }
+}
+
+private enum IntegrityText {
+    static func read(_ source: String) throws -> [Entry] {
+        try ECEntriesReader(timeZone: TimeZone(secondsFromGMT: 0)!).read(source)
+    }
+
+    /// One entry with a date and details, plus `extra`.
+    static func entries(_ extra: String = "") throws -> [Entry] {
+        try read("entry {\n id = 1\n date = 2024-02-29\n details { Fixture }\n \(extra.hasPrefix("id") ? "" : extra)\n}\n"
+            .replacingOccurrences(of: "id = 1\n", with: extra.hasPrefix("id") ? extra + "\n" : "id = 1\n"))
+    }
+
+    static func date(_ written: String) throws -> Date {
+        guard case .absolute(let date) = try read("entry { id = 1 date = \(written) details { x } }").first?.date else {
+            throw ParserError.invalid("no date", at: Position(uncheckedFile: nil, line: 1, column: 1))
+        }
+        return date
     }
 }

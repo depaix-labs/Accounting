@@ -9,43 +9,9 @@ public enum ECDocumentAnalyzer {
         source: String,
         flavor: EntryCompilerLexingFlavor
     ) -> ECDocumentAnalysis {
-        var lexer = EntryCompilerLexer(
-            source: source,
-            flavor: flavor
-        )
-
-        var tokens: [EntryCompilerToken] = []
-        var spans: [PositionSpan] = []
-
-        while true {
-            let token = lexer.nextToken()
-            let span = lexer.lastTokenSpan
-
-            tokens.append(token)
-
-            if let span {
-                spans.append(span)
-            } else {
-                spans.append(
-                    PositionSpan(
-                        uncheckedStart: Position(
-                            uncheckedFile: nil,
-                            line: 1,
-                            column: 1
-                        ),
-                        uncheckedEnd: Position(
-                            uncheckedFile: nil,
-                            line: 1,
-                            column: 1
-                        )
-                    )
-                )
-            }
-
-            if token == .eof {
-                break
-            }
-        }
+        let lexed = ECTokenizer.tokenize(source, flavor: flavor)
+        let tokens = lexed.tokens
+        let spans = lexed.spans
 
         let occurrences = zip(tokens, spans).compactMap { token, span in
             occurrence(
@@ -54,7 +20,7 @@ public enum ECDocumentAnalyzer {
             )
         }
 
-        let lexDiagnostics = lexer.diagnostics.map { diagnostic in
+        let lexDiagnostics = lexed.diagnostics.map { diagnostic in
             ECDocumentDiagnostic(
                 severity: mapSeverity(diagnostic.severity),
                 code: diagnostic.kind.rawValue,
