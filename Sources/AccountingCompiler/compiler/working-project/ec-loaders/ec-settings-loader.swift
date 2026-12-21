@@ -53,19 +53,6 @@ public enum EntryCompilerSettingsLoader {
             throw EntryCompilerSettingsLoaderError.fileEmpty(url)
         }
 
-        var lexer = EntryCompilerLexer(source: src, flavor: .settings)
-
-        let prepared = try lexer.prepareTokenStream(
-            filePath: url.path
-        )
-
-        let parser = EntryCompilerSettingsParser(
-            tokens: prepared.tokens,
-            fileURL: url,
-            lineMap: prepared.lineMap,
-            spanMap: prepared.spanMap
-        )
-
-        return try parser.parseSettingsBlock()
+return try ECSettingsReader().read(src, filePath: url.path)
     }
 }

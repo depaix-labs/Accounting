@@ -189,23 +189,7 @@ extension ECModelFixtures {
         _ source: String = semanticSettingsSource,
         fileURL: URL = semanticSettingsURL
     ) throws -> EntryCompilerSettings {
-        var lexer = EntryCompilerLexer(
-            source: source,
-            flavor: .settings
-        )
-
-        let prepared = try lexer.prepareTokenStream(
-            filePath: fileURL.path
-        )
-
-        let parser = EntryCompilerSettingsParser(
-            tokens: prepared.tokens,
-            fileURL: fileURL,
-            lineMap: prepared.lineMap,
-            spanMap: prepared.spanMap
-        )
-
-        return try parser.parseSettingsBlock()
+        return try ECSettingsReader().read(source)
     }
 
     static func semanticEntityStore() throws -> EntityStore {

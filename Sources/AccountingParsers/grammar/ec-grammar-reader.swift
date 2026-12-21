@@ -55,6 +55,7 @@ struct ECSyntax {
             "terminal 'quoted'": "a text in quotes",
             "terminal 'free_text'": "details { … }",
         ]
+        let message = message == "Unexpected trailing grammar tokens" ? "Expected the end of the file" : message
         guard message.hasPrefix("Expected ") else { return message + "." }
         var said: [String] = []
         for part in message.dropFirst("Expected ".count).components(separatedBy: " or ") {
@@ -153,7 +154,10 @@ enum ECValues {
 
     /// A number as the old lexer printed it: `007` is `7`, `1.50` is `1.5`.
     static func printed(_ raw: String) -> String {
-        Decimal(string: raw.replacingOccurrences(of: ",", with: ""), locale: Locale(identifier: "en_US_POSIX"))
+        guard !raw.isEmpty, raw.allSatisfy({ $0.isASCII && ($0.isNumber || $0 == "." || $0 == ",") }) else {
+            return raw
+        }
+        return Decimal(string: raw.replacingOccurrences(of: ",", with: ""), locale: Locale(identifier: "en_US_POSIX"))
             .map { "\($0)" } ?? raw
     }
 

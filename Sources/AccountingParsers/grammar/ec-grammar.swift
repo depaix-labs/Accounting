@@ -357,4 +357,70 @@ public enum ECGrammar {
             word: "identifier"
         )
     }
+
+    /// `config/settings.ec`: one `settings { … }`.
+    public static func settings() throws -> Grammar.Language {
+        let value = any(t("quoted"), t("number"), t("identifier"))
+        return try Grammar.Language(
+            name: "ec_settings",
+            start: "source_file",
+            productions: [
+                .init(name: "source_file", expression: block("settings", p("settings_item"))),
+                .init(name: "settings_item", expression: any(p("entry_settings"), p("aggregation"), p("statement_data"))),
+                .init(name: "entry_settings", expression: block(
+                    "entry", seq(l("default_timezone"), l("="), .field("timezone", t("identifier")))
+                )),
+                .init(name: "aggregation", expression: block(
+                    "aggregation",
+                    seq(l("include_previous_periods"), l("="), .field("previous", value)),
+                    p("chart")
+                )),
+                .init(name: "chart", expression: block(
+                    "chart",
+                    seq(l("find"), .field("find", t("identifier"))),
+                    p("version")
+                )),
+                .init(name: "version", expression: block(
+                    "version", seq(.field("key", any(l("major"), l("minor"))), l("="), .field("value", value))
+                )),
+                .init(name: "statement_data", expression: block("statement_data", p("company"), p("equity"))),
+                .init(name: "company", expression: block(
+                    "company",
+                    seq(.field("key", any(l("name"), l("legal_form"), l("kvk"), l("rsin"), l("btw"), l("contact"))),
+                        l("="), .field("value", value)),
+                    p("address")
+                )),
+                .init(name: "address", expression: block(
+                    "address",
+                    seq(.field("key", any(l("street"), l("number"), l("area_code"), l("city"))), l("="), .field("value", value))
+                )),
+                .init(name: "equity", expression: block(
+                    "equity",
+                    seq(.field("key", any(l("preset"), l("profit_split"))), l("="), .field("value", any(t("identifier"), t("number")))),
+                    p("view")
+                )),
+                .init(name: "view", expression: block(
+                    "view",
+                    seq(l("use"), l("alias"), .field("alias", any(t("identifier"), t("number")))),
+                    p("section")
+                )),
+                .init(name: "section", expression: block("section", .field("standard", l("standard")), p("row"))),
+                .init(name: "row", expression: seq(l("row"), any(
+                    seq(.field("kind", l("split")), p("entity_ref"), .field("share", t("number")), opt(p("row_options"))),
+                    seq(.field("kind", l("subtotal")), l("{"), many(any(p("row_option"), p("member"))), l("}")),
+                    p("entity_ref")
+                ))),
+                .init(name: "row_options", expression: seq(l("{"), many(p("row_option")), l("}"))),
+                .init(name: "row_option", expression: any(
+                    t("free_text"),
+                    seq(l("label"), l("="), .field("label", t("quoted"))),
+                    seq(l("include_in_sum"), l("="), .field("include", value))
+                )),
+                .init(name: "member", expression: seq(l("member"), p("entity_ref"), .field("share", t("number")))),
+            ] + shared,
+            terminals: terminals,
+            extras: extras,
+            word: "identifier"
+        )
+    }
 }

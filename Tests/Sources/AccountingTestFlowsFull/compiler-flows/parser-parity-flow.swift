@@ -231,6 +231,33 @@ extension AccountingTestFlowsSuite {
                     try Expect.equal(differences.count, 0, "parity.transactions.\(root.lastPathComponent)")
                 }
             }
+            Step("the grammar reads the settings like the old parser") {
+                var roots = [URL(fileURLWithPath: #filePath)
+                    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                    .deletingLastPathComponent().appendingPathComponent("Fixtures/accounting-example")]
+                if let extra = ProcessInfo.processInfo.environment["EC_PARITY_PROJECT"], !extra.isEmpty {
+                    roots.append(URL(fileURLWithPath: extra))
+                }
+                let encoder = JSONEncoder()
+                encoder.outputFormatting = [.sortedKeys]
+                for root in roots {
+                    let url = root.appendingPathComponent("config/settings.ec")
+                    let source = try EntryCompilerProject(root: root).readECSource(at: url)
+                    var lexer = EntryCompilerLexer(source: source, flavor: .settings)
+                    let prepared = try lexer.prepareTokenStream(filePath: url.path)
+                    let old = try EntryCompilerSettingsParser(
+                        tokens: prepared.tokens, fileURL: url, lineMap: prepared.lineMap, spanMap: prepared.spanMap
+                    ).parseSettingsBlock()
+                    let new = try ECSettingsReader().read(source, filePath: url.path)
+                    let (a, b) = (String(decoding: try encoder.encode(old), as: UTF8.self), String(decoding: try encoder.encode(new), as: UTF8.self))
+                    print("parity settings \(root.lastPathComponent): \(a == b ? "same" : "different")")
+                    if a != b {
+                        let start = zip(a, b).prefix { $0 == $1 }.count
+                        print("  old …\(a.dropFirst(max(0, start - 40)).prefix(200))\n  new …\(b.dropFirst(max(0, start - 40)).prefix(200))")
+                    }
+                    try Expect.equal(a, b, "parity.settings.\(root.lastPathComponent)")
+                }
+            }
         }
     }
 }
