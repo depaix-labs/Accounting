@@ -358,8 +358,8 @@ private extension VATResidualLedgerBuilder {
         _ line: ResolvedLine
     ) -> Decimal {
         line.direction == .debit
-            ? line.amount
-            : -line.amount
+            ? line.amount.value
+            : -line.amount.value
     }
 
     /// A settlement pays the return of its quarter, which includes what earlier settled quarters

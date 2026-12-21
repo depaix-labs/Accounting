@@ -2,46 +2,16 @@ import Foundation
 import Primitives
 
 public extension Ownership {
-    /// A canonical fraction in the closed interval 0...1.
-    /// Callers must explicitly distinguish fractions from percentages.
-    struct Share: Invariant, Hashable, Sendable {
-        public typealias Raw = Decimal
-
-        public enum Error: Swift.Error, Equatable, Sendable {
-            case outOfRange
-        }
-
-        public let fraction: Decimal
-
-        public init(_ raw: Raw) throws(Error) {
-            guard raw >= 0 && raw <= 1 else {
-                throw .outOfRange
-            }
-            self.fraction = raw
-        }
-
-        public init(fraction: Decimal) throws(Error) {
-            try self.init(fraction)
-        }
-
-        public init(percent: Decimal) throws(Error) {
-            guard percent >= 0 && percent <= 100 else {
-                throw .outOfRange
-            }
-            try self.init(percent / 100)
-        }
-    }
-
     /// One owner's ownership fact, effective from an exact instant.
     struct State: Invariant, Sendable {
         public struct Raw: Sendable {
             public let effectiveFrom: Date
-            public let share: Share
+            public let share: Percentage
             public let details: String?
 
             public init(
                 effectiveFrom: Date,
-                share: Share,
+                share: Percentage,
                 details: String? = nil
             ) {
                 self.effectiveFrom = effectiveFrom
@@ -55,7 +25,7 @@ public extension Ownership {
         }
 
         public let effectiveFrom: Date
-        public let share: Share
+        public let share: Percentage
         public let details: String?
 
         public init(_ raw: Raw) throws(Error) {
@@ -69,7 +39,7 @@ public extension Ownership {
 
         public init(
             effectiveFrom: Date,
-            share: Share,
+            share: Percentage,
             details: String? = nil
         ) throws(Error) {
             try self.init(.init(
@@ -84,9 +54,9 @@ public extension Ownership {
     /// This is a fact, not an instruction to mutate capital balances.
     struct Division: Sendable {
         public let recipient: Entity.Reference
-        public let share: Share
+        public let share: Percentage
 
-        public init(recipient: Entity.Reference, share: Share) {
+        public init(recipient: Entity.Reference, share: Percentage) {
             self.recipient = recipient
             self.share = share
         }
@@ -211,8 +181,8 @@ public extension Ownership {
             return lower == 0 ? nil : changes[lower - 1]
         }
 
-        /// V1-compatible latest-change semantics: a subsequent change with
-        /// no divisions replaces, rather than inherits, earlier divisions.
+        /// The latest change decides: without divisions of its own there are none, also when an
+        /// earlier change had them. `ec` keeps dividing an ended share's balance instead.
         public func divisions(at date: Date) -> [Division] {
             change(at: date)?.divisions ?? []
         }

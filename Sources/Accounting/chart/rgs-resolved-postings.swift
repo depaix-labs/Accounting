@@ -52,7 +52,7 @@ public extension CompiledAccountChart where Provider == RGSChartProvider {
         for (entryIndex, entry) in entries.enumerated() {
             for (lineIndex, line) in entry.lines.enumerated() {
                 let account = try postingAccount(for: line.account)
-                let amount = line.direction == .debit ? line.amount : -line.amount
+                let amount = line.direction == .debit ? line.amount.value : -line.amount.value
                 postings.append(
                     AccountPosting(
                         account: account,

@@ -315,7 +315,7 @@ extension AccountingTestFlowsSuite {
                 let minimal = transactions[1]
 
                 try Expect.equal(
-                    full.id ?? -1,
+                    full.id,
                     7001,
                     "full transaction id"
                 )
@@ -345,19 +345,19 @@ extension AccountingTestFlowsSuite {
                 )
 
                 try Expect.equal(
-                    full.amount.gross,
+                    full.amount.gross.value,
                     Decimal(string: "120.50")!,
                     "gross amount"
                 )
 
                 try Expect.equal(
-                    full.amount.fee ?? 0,
+                    full.amount.fee?.value ?? 0,
                     Decimal(string: "0.50")!,
                     "fee amount"
                 )
 
                 try Expect.equal(
-                    full.amount.net ?? 0,
+                    full.amount.net?.value ?? 0,
                     Decimal(string: "120.00")!,
                     "net amount"
                 )
@@ -369,7 +369,7 @@ extension AccountingTestFlowsSuite {
                 )
 
                 try Expect.equal(
-                    minimal.id ?? -1,
+                    minimal.id,
                     7002,
                     "minimal transaction id"
                 )
@@ -585,7 +585,7 @@ extension AccountingTestFlowsSuite {
                 )
 
                 try Expect.equal(
-                    resolved.id ?? -1,
+                    resolved.id,
                     7001,
                     "resolved transaction id"
                 )
@@ -602,43 +602,22 @@ extension AccountingTestFlowsSuite {
                 )
             }
 
-            Step("rejects unidentifiable transactions instead of dropping them") {
-                let parsed = try ECModelFixtures.parseTransactions(
-                    ECModelFixtures.transactionSource
-                )
-                var unidentified = parsed[0]
-                unidentified.id = nil
-
-                do {
-                    _ = try TransactionStore([unidentified])
-                    try Expect.true(false, "store initializer must reject missing ID")
-                } catch TransactionStoreError.missingID {
-                    // Correct: cannot silently lose a parsed transaction.
-                }
-
-                var builder = TransactionStoreBuilder()
-                do {
-                    try builder.add(unidentified)
-                    try Expect.true(false, "builder must reject missing ID")
-                } catch TransactionStoreError.missingID {
-                    // Correct: the rejected transaction was not inserted.
-                }
-                try Expect.equal(
-                    try builder.freeze().count,
-                    0,
-                    "rejected transaction does not mutate builder"
+            Step("refuses a transaction without an id instead of dropping it") {
+                let unidentified = ECModelFixtures.transactionSource.replacingOccurrences(
+                    of: #"\bid\s*=\s*7001\b"#,
+                    with: "",
+                    options: .regularExpression
                 )
 
-                do {
-                    try builder.addAll([unidentified])
-                    try Expect.true(false, "batch addition must reject missing ID")
-                } catch TransactionStoreError.missingID {
-                    // Correct: batch addition follows the same policy.
-                }
-                try Expect.equal(
-                    try builder.freeze().count,
-                    0,
-                    "rejected batch does not insert an unidentifiable transaction"
+                try Expect.true(
+                    unidentified != ECModelFixtures.transactionSource,
+                    "the id was taken out"
+                )
+                try Expect.true(
+                    ECModelFixtures.didThrow {
+                        _ = try ECModelFixtures.parseTransactions(unidentified)
+                    },
+                    "missing id refused"
                 )
             }
 

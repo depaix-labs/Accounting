@@ -28,7 +28,10 @@ public extension EntryCompilerParsing {
         var metadata: [String:String] = [:]
         var dep: DepreciationConfigDraft?
         var extraDefs: [EntityDef] = []              // collect unit/variant outputs
-        var collapses: Bool = false
+        var ownershipStart: OwnershipState?
+        var ownershipChanges: [OwnershipChange]?
+        var ownershipPlace: Position?
+        var collapses = false
 
         let hint = _entityPathHint(fileURL: nil, inferredClass: inferredClass, inferredFamily: inferredFamily)
 
@@ -46,16 +49,6 @@ public extension EntryCompilerParsing {
             if parseContentBlock(into: &metadata) {
                 core.trace("  content.* set")
                 continue 
-            }
-
-            if try parseOwnershipBlock(into: &metadata, tz: defaultTZ) {
-                core.trace("  ownership.* set")
-                continue
-            }
-
-            if try parseOwnershipRollforward(into: &metadata, tz: defaultTZ) {
-                core.trace("  ownership.rollforward { … }")
-                continue
             }
 
             switch current {
@@ -95,9 +88,25 @@ public extension EntryCompilerParsing {
                 key = try EntityKey(class: c!, family: f!, alias: ref.alias)
                 core.trace("  use alias \(ref.alias.string) → \(key!.identifier(displaying: .fullchain))")
 
+            case .ident("ownership"), .keyword("ownership"):
+                guard ownershipStart == nil else {
+                    throw ParserError.unexpectedToken(current, expected: "one ownership block", at: loc())
+                }
+                ownershipPlace = loc()
+                ownershipStart = try parseOwnershipStart(tz: defaultTZ)
+                core.trace("  ownership { … }")
+
+            case .ident("rollforward"), .keyword("rollforward"):
+                guard ownershipChanges == nil else {
+                    throw ParserError.unexpectedToken(current, expected: "one rollforward block", at: loc())
+                }
+                ownershipPlace = loc()
+                ownershipChanges = try parseOwnershipChanges(tz: defaultTZ)
+                core.trace("  rollforward { … }")
+
             case .ident("collapses"), .keyword("collapses"):
+                ownershipPlace = ownershipPlace ?? loc()
                 collapses = true
-                metadata["entity.collapses"] = "true"
                 advance()
                 core.trace("  collapses")
 
@@ -153,14 +162,15 @@ public extension EntryCompilerParsing {
 
         var defs: [EntityDef] = []
 
-        let oe = _ownerEquityFromMeta(metadata, timeZone: defaultTZ)
-
-        try validateCollapsingOwnership(
-            collapses: collapses == true,
-            ownerEquity: oe,
-            timeZone: defaultTZ,
-            at: loc()
-        )
+        let ownership = try ownershipPlace.flatMap { place in
+            try makeOwnershipTimeline(
+                start: ownershipStart,
+                changes: ownershipChanges ?? [],
+                collapses: collapses,
+                tz: defaultTZ,
+                at: place
+            )
+        }
 
         let base = EntityDef(
             key: k,
@@ -169,8 +179,7 @@ public extension EntryCompilerParsing {
             metadata: metadata,
             depreciation: nil,
             depreciationDraft: dep,
-            ownerEquity: oe,
-            collapses: collapses
+            ownership: ownership
         )
         defs.append(base)
         defs.append(contentsOf: extraDefs)
@@ -179,146 +188,21 @@ public extension EntryCompilerParsing {
     }
 
     @inlinable
-    func _ownerEquityFromMeta(
-        _ meta: [String:String],
-        timeZone: TimeZone
-    ) -> OwnerEquity? {
-
-        guard
-            let d0s = meta["ownership.initial.date"],
-            let d0 = parseLocalDateString(d0s, timeZone: timeZone),
-            let p0s = meta["ownership.initial.pct"],
-            let p0 = Decimal(string: p0s)
-        else {
-            return nil
-        }
-
-        let initial = OwnershipState(
-            date: d0,
-            percentage: p0,
-            details: meta["ownership.initial.details"]
-        )
-
-        var idxs = Set<Int>()
-        for key in meta.keys where key.hasPrefix("ownership.") {
-            let rest = key.dropFirst("ownership.".count)
-            if let first = rest.split(separator: ".", maxSplits: 1).first,
-               let idx = Int(first) {
-                idxs.insert(idx)
-            }
-        }
-
-        var changes: [OwnershipChange] = []
-
-        for idx in idxs.sorted() {
-            guard
-                let ds = meta["ownership.\(idx).date"],
-                let date = parseLocalDateString(ds, timeZone: timeZone),
-                let ps = meta["ownership.\(idx).pct"],
-                let pct = Decimal(string: ps)
-            else {
-                continue
-            }
-
-            let details =
-                meta["ownership.\(idx).reason"]
-                ?? meta["ownership.\(idx).details"]
-
-            var divideIdxs = Set<Int>()
-            let dividePrefix = "ownership.\(idx).divide."
-
-            for key in meta.keys where key.hasPrefix(dividePrefix) {
-                let rest = key.dropFirst(dividePrefix.count)
-                if let first = rest.split(separator: ".", maxSplits: 1).first,
-                   let divideIdx = Int(first) {
-                    divideIdxs.insert(divideIdx)
-                }
-            }
-
-            var divide: [OwnershipDivideEntry] = []
-
-            for divideIdx in divideIdxs.sorted() {
-                guard
-                    let ownerRaw = meta["ownership.\(idx).divide.\(divideIdx).owner"],
-                    let pctRaw = meta["ownership.\(idx).divide.\(divideIdx).pct"],
-                    let dividePct = Decimal(string: pctRaw)
-                else {
-                    continue
-                }
-
-                let owner = try? _entityRefFromPrintable(ownerRaw)
-                guard let owner else {
-                    continue
-                }
-
-                divide.append(
-                    OwnershipDivideEntry(
-                        owner: owner,
-                        percent: dividePct
-                    )
-                )
-            }
-
-            changes.append(
-                OwnershipChange(
-                    state: OwnershipState(
-                        date: date,
-                        percentage: pct,
-                        details: details
-                    ),
-                    divide: divide
-                )
-            )
-        }
-
-        return OwnerEquity(
-            initial: initial,
-            changes: changes
-        )
-    }
-
-    @inlinable
-    func _entityRefFromPrintable(
-        _ raw: String
-    ) throws -> EntityRef {
-        let trimmed = raw.trimmingCharacters(
-            in: .whitespacesAndNewlines
-        )
-
-        let segs = trimmed
-            .split(separator: ".", omittingEmptySubsequences: true)
-            .map(String.init)
-
-        return try makeEntityRef(from: segs)
-    }
-
-    @inlinable
-    func validateCollapsingOwnership(
+    func makeOwnershipTimeline(
+        start: OwnershipState?,
+        changes: [OwnershipChange],
         collapses: Bool,
-        ownerEquity: OwnerEquity?,
-        timeZone: TimeZone,
-        at location: Position,
-    ) throws {
-        guard collapses, let ownerEquity else {
-            return
+        tz: TimeZone,
+        at place: Position
+    ) throws -> OwnershipTimeline {
+        guard let start else {
+            throw ParserError.invalid("There is no ownership block to start from.", at: place)
         }
 
-        for change in ownerEquity.changes {
-            let shownDate = localDateString(change.date, timeZone: timeZone)
-
-            let total = change.divide.reduce(Decimal(0)) { partial, entry in
-                partial + entry.percent
-            }
-
-            let isValid = (change.state.percentage == 0) ? (change.divide.isEmpty) : (total == 100)
-
-            guard isValid else {
-                throw ParserError.unexpectedToken(
-                    .keyword("collapses"),
-                    expected: "empty divide for zero equity, otherwise divide totaling 100.00 on \(shownDate), got \(total)",
-                    at: location
-                )
-            }
+        do throws(OwnershipTimeline.Error) {
+            return try OwnershipTimeline(start: start, changes: changes, collapses: collapses)
+        } catch {
+            throw ParserError.invalid(error.message(timeZone: tz), at: place)
         }
     }
 }

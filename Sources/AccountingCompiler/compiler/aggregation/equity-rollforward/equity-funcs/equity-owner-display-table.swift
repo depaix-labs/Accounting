@@ -97,7 +97,7 @@ public struct EquityOwnerDisplayRow: Sendable {
 
 private struct ResolvedEquityOwnerPortion: Sendable {
     let ownerId: Int
-    let portion: Decimal
+    let share: Percentage
     let ownerName: String
 }
 
@@ -109,7 +109,7 @@ private enum ResolvedEquityOwnerDisplaySpec: Sendable {
     case split(
         ownerId: Int,
         ownerName: String,
-        portion: Decimal,
+        share: Percentage,
         label: String?,
         includeInSum: Bool
     )
@@ -121,14 +121,10 @@ private enum ResolvedEquityOwnerDisplaySpec: Sendable {
 }
 
 public enum EquityOwnerDisplayPlanError: LocalizedError, Sendable {
-    case invalidPortion(Decimal)
     case missingOwnerID(String)
 
     public var errorDescription: String? {
         switch self {
-        case .invalidPortion(let value):
-            return "Owner display portion must be between 0 and 1, got \(value)."
-
         case .missingOwnerID(let ref):
             return "Resolved owner display reference '\(ref)' but no stable owner id was found."
         }
@@ -292,10 +288,6 @@ private func resolveManualSection(
             )
 
         case .split(let split):
-            guard split.portion >= 0, split.portion <= 1 else {
-                throw EquityOwnerDisplayPlanError.invalidPortion(split.portion)
-            }
-
             let resolved = try entities.resolve(split.owner, at: nil)
 
             guard let ownerId = idIndex[resolved.key] else {
@@ -313,17 +305,13 @@ private func resolveManualSection(
             return .split(
                 ownerId: ownerId,
                 ownerName: ownerName,
-                portion: split.portion,
+                share: split.share,
                 label: split.label.map(normalizeInlineDisplayText),
                 includeInSum: split.includeInSum
             )
 
         case .subtotal(let subtotal):
             let members = try subtotal.members.map { member in
-                guard member.portion >= 0, member.portion <= 1 else {
-                    throw EquityOwnerDisplayPlanError.invalidPortion(member.portion)
-                }
-
                 let resolved = try entities.resolve(member.owner, at: nil)
 
                 guard let ownerId = idIndex[resolved.key] else {
@@ -340,7 +328,7 @@ private func resolveManualSection(
 
                 return ResolvedEquityOwnerPortion(
                     ownerId: ownerId,
-                    portion: member.portion,
+                    share: member.share,
                     ownerName: ownerName
                 )
             }
@@ -473,18 +461,18 @@ private func makeEquityOwnerDisplayRow(
             amounts: amountsForOwner(ownerId, rows: rows)
         )
 
-    case .split(let ownerId, let ownerName, let portion, let label, let includeInSum):
+    case .split(let ownerId, let ownerName, let share, let label, let includeInSum):
         let direct = amountsForOwner(ownerId, rows: rows)
-        let portioned = direct * portion
+        let portioned = direct * share.fraction
 
         let resolvedLabel = normalizeInlineDisplayText(
-            label ?? "\(fmtPct(portion, digits: 2)) \(ownerName)"
+            label ?? "\(fmtPct(share.fraction, digits: 2)) \(ownerName)"
         )
 
         return makeDisplayRow(
             label: resolvedLabel,
             style: .subtotal,
-            detail: "\(fmtPct(portion, digits: 2)) of \(ownerName)",
+            detail: "\(fmtPct(share.fraction, digits: 2)) of \(ownerName)",
             startsNewSection: startsNewSection,
             includeInSum: includeInSum,
             amounts: portioned
@@ -500,13 +488,13 @@ private func makeEquityOwnerDisplayRow(
                 rows: rows
             )
 
-            total = total + (direct * member.portion)
+            total = total + (direct * member.share.fraction)
 
-            if member.portion == 1 {
+            if member.share == .whole {
                 detailParts.append(member.ownerName)
             } else {
                 detailParts.append(
-                    "\(fmtPct(member.portion, digits: 2)) of \(member.ownerName)"
+                    "\(fmtPct(member.share.fraction, digits: 2)) of \(member.ownerName)"
                 )
             }
         }

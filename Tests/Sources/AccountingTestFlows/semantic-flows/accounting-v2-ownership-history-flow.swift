@@ -22,8 +22,8 @@ extension AccountingTestFlowsSuite {
                 let changeDate = try ownershipDate("2025-07-01")
                 let fixture = try V2ClosingFixture()
 
-                let sixty = try Ownership.Share(percent: 60)
-                let forty = try Ownership.Share(fraction: Decimal(4) / 10)
+                let sixty = try Percentage(60)
+                let forty = try Percentage(fraction: Decimal(4) / 10)
                 try Expect.equal(sixty.fraction, Decimal(6) / 10, "explicit percentage conversion")
                 try Expect.equal(forty.fraction, Decimal(4) / 10, "canonical fraction")
 
@@ -38,18 +38,19 @@ extension AccountingTestFlowsSuite {
                     ]
                 )
 
-                let legacy = OwnerEquity(
-                    initial: OwnershipState(date: start, percentage: 60, details: nil),
+                let legacy = try OwnershipTimeline(
+                    start: OwnershipState(date: start, share: sixty),
                     changes: [OwnershipChange(state: OwnershipState(
-                        date: changeDate, percentage: 40,
+                        date: changeDate, share: forty,
                         details: "Revised agreement"
                     ))]
                 )
 
-                try Expect.equal(history.state(at: before)?.share.fraction, legacy.percentage(on: before) / 100, "before-change V1 parity")
-                try Expect.equal(history.state(at: changeDate)?.share.fraction, legacy.percentage(on: changeDate) / 100, "inclusive change-date V1 parity")
-                try Expect.equal(history.state(at: changeDate)?.details, legacy.state(on: changeDate).details, "details parity")
+                try Expect.equal(history.state(at: before)?.share, legacy.share(on: before), "before-change V1 parity")
+                try Expect.equal(history.state(at: changeDate)?.share, legacy.share(on: changeDate), "inclusive change-date V1 parity")
+                try Expect.equal(history.state(at: changeDate)?.details, legacy.state(on: changeDate)?.details, "details parity")
                 try Expect.equal(history.state(at: start.addingTimeInterval(-1)) == nil, true, "no invented pre-initial state")
+                try Expect.true(legacy.state(on: start.addingTimeInterval(-1)) == nil, "no invented state in V1 either")
                 try Expect.equal(history.change(at: before) == nil, true, "no earlier change")
                 try Expect.equal(history.changes.count, 1, "original event retained")
             }
@@ -64,25 +65,25 @@ extension AccountingTestFlowsSuite {
 
                 let division = Ownership.Division(
                     recipient: fixture.secondOwner,
-                    share: try Ownership.Share(percent: 10)
+                    share: try Percentage(10)
                 )
                 let first = try Ownership.History(
                     owner: fixture.owner,
                     initial: Ownership.State(
                         effectiveFrom: start,
-                        share: Ownership.Share(percent: 60)
+                        share: Percentage(60)
                     ),
                     changes: [
                         Ownership.Change(
                             state: Ownership.State(
                                 effectiveFrom: changeDate,
-                                share: Ownership.Share(percent: 40)
+                                share: Percentage(40)
                             ),
                             divisions: [division]
                         ),
                         Ownership.Change(state: Ownership.State(
                             effectiveFrom: later,
-                            share: Ownership.Share(percent: 40)
+                            share: Percentage(40)
                         ))
                     ]
                 )
@@ -90,11 +91,11 @@ extension AccountingTestFlowsSuite {
                     owner: fixture.secondOwner,
                     initial: Ownership.State(
                         effectiveFrom: start,
-                        share: Ownership.Share(percent: 40)
+                        share: Percentage(40)
                     ),
                     changes: [Ownership.Change(state: Ownership.State(
                         effectiveFrom: changeDate,
-                        share: Ownership.Share(percent: 60)
+                        share: Percentage(60)
                     ))]
                 )
                 let portfolio = try Ownership.Portfolio(
@@ -122,21 +123,21 @@ extension AccountingTestFlowsSuite {
                 let later = try ownershipDate("2025-07-01")
                 let original = try Ownership.State(
                     effectiveFrom: start,
-                    share: Ownership.Share(percent: 60)
+                    share: Percentage(60)
                 )
                 let revision = try Ownership.State(
                     effectiveFrom: later,
-                    share: Ownership.Share(percent: 40)
+                    share: Percentage(40)
                 )
 
                 try Expect.throwsError("negative share") {
-                    _ = try Ownership.Share(fraction: -1)
+                    _ = try Percentage(fraction: -1)
                 }
                 try Expect.throwsError("fraction above one") {
-                    _ = try Ownership.Share(fraction: 2)
+                    _ = try Percentage(fraction: 2)
                 }
                 try Expect.throwsError("percent above 100") {
-                    _ = try Ownership.Share(percent: 101)
+                    _ = try Percentage(101)
                 }
                 try Expect.throwsError("change cannot precede initial") {
                     _ = try Ownership.History(
@@ -156,8 +157,8 @@ extension AccountingTestFlowsSuite {
                     )
                 }
 
-                let ten = try Ownership.Share(percent: 10)
-                let sixty = try Ownership.Share(percent: 60)
+                let ten = try Percentage(10)
+                let sixty = try Percentage(60)
                 try Expect.throwsError("duplicate divide recipient") {
                     _ = try Ownership.Change(state: revision, divisions: [
                         Ownership.Division(recipient: fixture.secondOwner, share: ten),

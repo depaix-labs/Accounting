@@ -133,16 +133,10 @@ extension AccountingTestFlowsSuite {
                     year: 2026, month: 6, day: 15
                 ))!
 
-                let ownership = OwnerEquity(
-                    initial: OwnershipState(
-                        date: historical, percentage: 25, details: nil
-                    ),
+                let ownership = try OwnershipTimeline(
+                    start: OwnershipState(date: historical, share: Percentage(25)),
                     changes: [
-                        OwnershipChange(
-                            state: OwnershipState(
-                                date: changeDate, percentage: 75, details: nil
-                            )
-                        )
+                        OwnershipChange(state: OwnershipState(date: changeDate, share: Percentage(75)))
                     ]
                 )
 
@@ -153,12 +147,12 @@ extension AccountingTestFlowsSuite {
                 )
                 try Expect.equal(lifetime.window.to, nil, "lifetime window is open-ended")
                 try Expect.equal(
-                    ownership.percentage(on: lifetime.window.to ?? historical),
+                    ownership.share(on: lifetime.window.to ?? historical).percent,
                     Decimal(25),
                     "unbounded historical reporting retains historical ownership"
                 )
                 try Expect.equal(
-                    ownership.percentage(on: lifetime.window.to ?? later),
+                    ownership.share(on: lifetime.window.to ?? later).percent,
                     Decimal(75),
                     "changing the explicit anchor changes the ownership snapshot"
                 )
@@ -170,7 +164,7 @@ extension AccountingTestFlowsSuite {
                 )
                 try Expect.true(bounded.window.to != nil, "year window has an end date")
                 try Expect.equal(
-                    ownership.percentage(on: bounded.window.to ?? later),
+                    ownership.share(on: bounded.window.to ?? later).percent,
                     Decimal(25),
                     "bounded window end takes precedence over a later anchor"
                 )
@@ -180,60 +174,8 @@ extension AccountingTestFlowsSuite {
                 )
             }
 
-            Step("transaction amount and currency rules") {
-                let amount = TransactionAmount(
-                    currency: "EUR",
-                    gross: 100,
-                    fee: 2,
-                    net: 98
-                )
-                let rules = Invariance<TransactionAmount>([
-                    .transaction.amounts_consistent,
-                    .currency.valid(supported: ["EUR"])
-                ])
-                try Expect.equal(rules.violations(for: amount).count, 0, "valid EUR amount")
-
-                var inconsistent = amount
-                inconsistent.net = 99
-                let net_violations = rules.violations(for: inconsistent)
-                try Expect.equal(net_violations.count, 1, "inconsistent net fails")
-                try Expect.equal(
-                    net_violations[0].code,
-                    .custom("accounting.transaction.amount_inconsistent"),
-                    "typed net discrepancy"
-                )
-                try Expect.equal(
-                    net_violations[0].path,
-                    [.field("net")],
-                    "net discrepancy path"
-                )
-
-                inconsistent.currency = "USD"
-                try Expect.equal(
-                    rules.violations(for: inconsistent).count,
-                    2,
-                    "independent currency and amount violations accumulate"
-                )
-
-                var missing_net = amount
-                missing_net.net = nil
-                try Expect.equal(
-                    rules.violations(for: missing_net).count,
-                    0,
-                    "missing optional net does not imply inconsistent net"
-                )
-
-                var nonfinite = amount
-                nonfinite.gross = .nan
-                try Expect.equal(
-                    rules.violations(for: nonfinite)[0].code,
-                    .nonfinite_number,
-                    "nonfinite Decimal is rejected"
-                )
-            }
-
             Step("transaction identity and reference rules") {
-                let amount = TransactionAmount(currency: "EUR", gross: 10)
+                let amount = try TransactionAmount(.init(currency: "EUR", gross: 10))
                 let first = Transaction(
                     id: 10,
                     date: .absolute(Date(timeIntervalSince1970: 0)),
@@ -242,32 +184,9 @@ extension AccountingTestFlowsSuite {
                     status: .cleared
                 )
 
-                let identification = Invariance<Transaction>([
-                    .transaction.identified
-                ])
-                try Expect.equal(identification.violations(for: first).count, 0, "identified transaction")
-                var unidentified = first
-                unidentified.id = nil
-                try Expect.equal(
-                    identification.violations(for: unidentified)[0].code,
-                    .custom("accounting.transaction.missing_id"),
-                    "missing identifier reason"
-                )
-
-                var duplicate = first
-                duplicate.details = "same identifier"
-                let uniqueness = Invariance<[Transaction]>([
-                    .transaction.unique_ids
-                ])
-                try Expect.equal(
-                    uniqueness.violations(for: [first, duplicate]).count,
-                    1,
+                try Expect.true(
+                    ECModelFixtures.didThrow { _ = try TransactionStore([first, first]) },
                     "duplicate transaction IDs rejected"
-                )
-                try Expect.equal(
-                    uniqueness.violations(for: [unidentified, unidentified]).count,
-                    0,
-                    "ID uniqueness applies only to identified records; store rejects missing IDs separately"
                 )
 
                 let store = try TransactionStore([first])
@@ -326,29 +245,6 @@ extension AccountingTestFlowsSuite {
                 try Expect.equal(missing[1].path, [.field("entity")], "entity path")
             }
 
-            Step("allocation totals require exact decimal equality") {
-                let rules = Invariance<[Decimal]>([
-                    .allocation.totals_equal(to: 100)
-                ])
-                try Expect.equal(
-                    rules.violations(for: [60, 40]).count,
-                    0,
-                    "exact Decimal total"
-                )
-                let missing = rules.violations(for: [60, 39])
-                try Expect.equal(missing.count, 1, "allocation mismatch")
-                try Expect.equal(
-                    missing[0].code,
-                    .custom("accounting.allocation.total_mismatch"),
-                    "typed mismatch reason"
-                )
-                try Expect.equal(
-                    rules.violations(for: [Decimal.nan])[0].code,
-                    .nonfinite_number,
-                    "nonfinite allocation rejected"
-                )
-            }
-
             Step("ownership timeline validates every effective-date boundary") {
                 let initial = Date(timeIntervalSince1970: 100)
                 let revised = Date(timeIntervalSince1970: 200)
@@ -365,27 +261,23 @@ extension AccountingTestFlowsSuite {
                         family: "partner",
                         alias: EntityAlias.parse(alias)
                     )
-                    let equity = OwnerEquity(
-                        initial: OwnershipState(date: initial, percentage: initialPercent, details: nil),
+                    let ownership = try OwnershipTimeline(
+                        start: OwnershipState(date: initial, share: Percentage(initialPercent)),
                         changes: [
-                            OwnershipChange(state: OwnershipState(
-                                date: revised, percentage: revisedPercent, details: nil
-                            )),
-                            OwnershipChange(state: OwnershipState(
-                                date: abolished, percentage: finalPercent, details: nil
-                            ))
+                            OwnershipChange(state: OwnershipState(date: revised, share: Percentage(revisedPercent))),
+                            OwnershipChange(state: OwnershipState(date: abolished, share: Percentage(finalPercent)))
                         ]
                     )
-                    return (key, EntityDef(key: key, ownerEquity: equity))
+                    return (key, EntityDef(key: key, ownership: ownership))
                 }
 
                 let levi = try owner("levi", initialPercent: 50, revisedPercent: 47, finalPercent: 50)
                 let casper = try owner("casper", initialPercent: 50, revisedPercent: 47, finalPercent: 50)
                 let reallocation = try owner("reallocation", initialPercent: 0, revisedPercent: 6, finalPercent: 0)
                 let valid = EntityStore(Dictionary(uniqueKeysWithValues: [levi, casper, reallocation]))
-                try valid.validateOwnershipTimeline(timeZone: .current)
+                try valid.validateOwnership(timeZone: .current)
                 try Expect.equal(
-                    valid.ownershipSlices(asOf: abolished).reduce(Decimal.zero) { $0 + $1.percent },
+                    valid.ownershipSlices(asOf: abolished).reduce(Decimal.zero) { $0 + $1.share.fraction },
                     Decimal(1),
                     "zero reallocation restores full direct ownership"
                 )
@@ -393,35 +285,27 @@ extension AccountingTestFlowsSuite {
                 let excess = try owner("levi", initialPercent: 50, revisedPercent: 48, finalPercent: 50)
                 let invalid = EntityStore(Dictionary(uniqueKeysWithValues: [excess, casper, reallocation]))
                 try Expect.true(
-                    ECModelFixtures.didThrow { try invalid.validateOwnershipTimeline(timeZone: .current) },
+                    ECModelFixtures.didThrow { try invalid.validateOwnership(timeZone: .current) },
                     "101% at an intermediate effective date must fail"
                 )
 
                 let zero = try owner("zero", initialPercent: 0, revisedPercent: 0, finalPercent: 0)
                 try Expect.true(
                     ECModelFixtures.didThrow {
-                        try EntityStore(Dictionary(uniqueKeysWithValues: [zero])).validateOwnershipTimeline(timeZone: .current)
+                        try EntityStore(Dictionary(uniqueKeysWithValues: [zero])).validateOwnership(timeZone: .current)
                     },
                     "an ownership history totaling zero must fail"
-                )
-
-                let tooLarge = try owner("large", initialPercent: 101, revisedPercent: 101, finalPercent: 101)
-                try Expect.true(
-                    ECModelFixtures.didThrow {
-                        try EntityStore(Dictionary(uniqueKeysWithValues: [tooLarge])).validateOwnershipTimeline(timeZone: .current)
-                    },
-                    "individual percentages above 100 must fail"
                 )
 
                 let ninetyNine = try owner("ninety_nine", initialPercent: 99, revisedPercent: 99, finalPercent: 99)
                 let one = try owner("one", initialPercent: 1, revisedPercent: 1, finalPercent: 1)
                 let tinyShare = EntityStore(Dictionary(uniqueKeysWithValues: [ninetyNine, one]))
-                try tinyShare.validateOwnershipTimeline(timeZone: .current)
+                try tinyShare.validateOwnership(timeZone: .current)
                 let oneID = tinyShare.idIndex[one.0]
                 let oneSlice = tinyShare.ownershipSlices(asOf: revised).first { $0.entityId == oneID }
-                try Expect.equal(oneSlice?.percent, Decimal(1) / 100, "1.00 means 1%, not 100%")
+                try Expect.equal(oneSlice?.share.fraction, Decimal(1) / 100, "1.00 means 1%, not 100%")
 
-                try EntityStore([:]).validateOwnershipTimeline(timeZone: .current)
+                try EntityStore([:]).validateOwnership(timeZone: .current)
             }
 
             Step("ownership diagnostics respect configured timezone and DST") {
@@ -440,21 +324,20 @@ extension AccountingTestFlowsSuite {
                         family: "partner",
                         alias: EntityAlias.parse("timezone_test")
                     )
-                    let equity = OwnerEquity(
-                        initial: OwnershipState(date: date, percentage: 95, details: nil),
-                        changes: []
+                    let ownership = try OwnershipTimeline(
+                        start: OwnershipState(date: date, share: Percentage(95))
                     )
                     let store = EntityStore([
-                        key: EntityDef(key: key, ownerEquity: equity)
+                        key: EntityDef(key: key, ownership: ownership)
                     ])
 
                     do {
-                        try store.validateOwnershipTimeline(timeZone: timeZone)
+                        try store.validateOwnership(timeZone: timeZone)
                         try Expect.true(false, "95% ownership must be rejected")
-                    } catch let error as OwnershipTimelineValidationError {
+                    } catch let error as OwnershipTotalError {
                         try Expect.equal(
-                            error.errorDescription,
-                            "Total ownership at \(expectedDate) is 95%; expected exactly 100.00%.",
+                            error.errorPresentation.message,
+                            "The owners together have 95% on \(expectedDate), not 100%.",
                             "ownership error uses project-local calendar date"
                         )
                     }
@@ -465,24 +348,12 @@ extension AccountingTestFlowsSuite {
                 try expectInvalidTotal(on: autumn, displayedAs: "2026-10-27")
 
                 try Expect.equal(
-                    OwnershipTimelineValidationError.invalidPercentage(
-                        entity: "owner.test", date: autumn, actual: 101, timeZone: timeZone
-                    ).errorDescription,
-                    "Ownership percentage for owner.test at 2026-10-27 is 101; expected 0...100."
+                    OwnershipTimeline.Error.twoChanges(on: autumn).message(timeZone: timeZone),
+                    "The ownership changes twice on 2026-10-27."
                 )
-
                 try Expect.equal(
-                    OwnershipTimelineValidationError.duplicateChangeDate(
-                        entity: "owner.test", date: autumn, timeZone: timeZone
-                    ).errorDescription,
-                    "Duplicate ownership change for owner.test at 2026-10-27."
-                )
-
-                try Expect.equal(
-                    OwnershipTimelineValidationError.changeNotAfterInitial(
-                        entity: "owner.test", date: autumn, initial: spring, timeZone: timeZone
-                    ).errorDescription,
-                    "Ownership change for owner.test at 2026-10-27 is not after initial date 2026-03-29."
+                    OwnershipTimeline.Error.changeNotAfterStart(autumn, start: spring).message(timeZone: timeZone),
+                    "The ownership change on 2026-10-27 isn't after the start on 2026-03-29."
                 )
             }
         }

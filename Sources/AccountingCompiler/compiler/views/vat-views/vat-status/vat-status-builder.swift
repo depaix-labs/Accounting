@@ -941,8 +941,8 @@ private extension VATStatusBuilder {
         _ line: ResolvedLine
     ) -> Decimal {
         line.direction == .debit
-            ? line.amount
-            : -line.amount
+            ? line.amount.value
+            : -line.amount.value
     }
 
     static func vatPeriod(

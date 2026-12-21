@@ -170,7 +170,7 @@ public enum DepreciationWriter {
             let target = try file(for: month, in: project, calendar: calendar)
 
             let entries = report.items.compactMap { item -> String? in
-                let missing = AccountingMoney.round(item.expected - item.actual)
+                let missing = Money.round(item.expected - item.actual)
 
                 guard item.coverage == .none,
                       missing > tolerance,

@@ -48,7 +48,7 @@ public struct DepreciationConfig: Sendable, Codable {
     }
 
     public func depreciableBase() -> Decimal {
-        let base = AccountingMoney.round(acquistion.cost - residual.amount)
+        let base = Money.round(acquistion.cost - residual.amount)
         return base > 0 ? base : 0
     }
 }
@@ -69,16 +69,7 @@ extension DepreciationConfig {
             throw DepreciationValidationError.nonPositiveUsefulLife
         }
 
-        let p = residual.percentage
-        if p < 0 {
-            throw DepreciationValidationError.invalidPercent(p)
-        }
-
         let rv = residual.amount
-        if rv < 0 {
-            throw DepreciationValidationError.negativeResidual
-        }
-
         if rv > acquistion.cost {
             throw DepreciationValidationError.residualExceedsCost(
                 residual: rv,

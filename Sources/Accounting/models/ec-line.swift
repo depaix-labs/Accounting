@@ -5,7 +5,7 @@ public struct Line: Hashable, Codable, Sendable {
     public let entity: EntityRef
     public let account: AccountRef
     public let direction: Direction
-    public let amount: Decimal
+    public let amount: Money
     public let adjustment: InventoryAdjustment?
     public let location: Position?
 
@@ -13,7 +13,7 @@ public struct Line: Hashable, Codable, Sendable {
         entity: EntityRef,
         account: AccountRef,
         direction: Direction,
-        amount: Decimal,
+        amount: Money,
         adjustment: InventoryAdjustment? = nil,
         location: Position? = nil
     ) {

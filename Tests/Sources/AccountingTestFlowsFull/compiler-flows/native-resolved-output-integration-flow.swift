@@ -312,14 +312,14 @@ extension AccountingTestFlowsSuite {
                             entity: exampleEntity,
                             account: revenueAccount,
                             direction: .debit,
-                            amount: Decimal(100),
+                            amount: 100,
                             adjustment: nil
                         ),
                         ResolvedLine(
                             entity: exampleEntity,
                             account: revenueAccount,
                             direction: .credit,
-                            amount: Decimal(100),
+                            amount: 100,
                             adjustment: nil
                         )
                     ],
@@ -451,14 +451,14 @@ extension AccountingTestFlowsSuite {
                             entity: exampleEntity,
                             account: drawingsAccount,
                             direction: .debit,
-                            amount: Decimal(125),
+                            amount: 125,
                             adjustment: nil
                         ),
                         ResolvedLine(
                             entity: exampleEntity,
                             account: bankAccount,
                             direction: .credit,
-                            amount: Decimal(125),
+                            amount: 125,
                             adjustment: nil
                         )
                     ],

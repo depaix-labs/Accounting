@@ -88,7 +88,7 @@ extension AccountingTestFlowsSuite {
                     ("1,200.50", Decimal(string: "1200.5")!), ("12,345,678.90", Decimal(string: "12345678.9")!),
                 ] as [(String, Decimal)] {
                     try Expect.equal(
-                        try ECModelFixtures.parseEntries(StrictInput.entry(bank: "debit = \(text)")).first?.lines.first?.amount,
+                        try ECModelFixtures.parseEntries(StrictInput.entry(bank: "debit = \(text)")).first?.lines.first?.amount.value,
                         amount,
                         "amount.\(text)"
                     )
@@ -125,7 +125,7 @@ extension AccountingTestFlowsSuite {
 
             Step("entities that can't be read exactly are refused") {
                 try Expect.equal(
-                    try StrictInput.entities(StrictInput.owner()).first?.ownerEquity?.initial.percentage,
+                    try StrictInput.entities(StrictInput.owner()).first?.ownership?.start.share.percent,
                     100,
                     "entity.valid"
                 )
@@ -142,7 +142,7 @@ extension AccountingTestFlowsSuite {
                 }
 
                 let annotated = try StrictInput.entities(StrictInput.owner(rest: "metadata { note = kept }")).first
-                try Expect.equal(annotated?.ownerEquity?.initial.percentage, 100, "entity.metadata-keeps-ownership")
+                try Expect.equal(annotated?.ownership?.start.share.percent, 100, "entity.metadata-keeps-ownership")
                 try Expect.equal(annotated?.metadata["note"], "kept", "entity.metadata")
             }
 
@@ -188,16 +188,6 @@ extension AccountingTestFlowsSuite {
                 try Expect.true(
                     ECModelFixtures.didThrow { _ = try StrictInput.entities(StrictInput.asset("method = ddb")) },
                     "method.not-calculated"
-                )
-
-                let alfa = try EntityAlias.parse("alfa")
-                try Expect.equal(
-                    OwnershipDivideEntry(
-                        owner: EntityRef(class: nil, family: nil, alias: alfa),
-                        percent: 1
-                    ).fraction,
-                    Decimal(string: "0.01"),
-                    "divide.one-percent"
                 )
             }
 

@@ -64,8 +64,15 @@ let package = Package(
     ],
     targets: [
         .target(
+            name: "AccountingValues",
+            dependencies: [
+                .product(name: "Primitives", package: "Primitives"),
+            ]
+        ),
+        .target(
             name: "Accounting",
             dependencies: [
+                "AccountingValues",
                 .product(name: "Errors", package: "Errors"),
                 .product(name: "plate", package: "plate"),
                 .product(name: "Primitives", package: "Primitives"),
@@ -130,6 +137,7 @@ let package = Package(
         .target(
             name: "AccountingV2",
             dependencies: [
+                "AccountingValues",
                 .product(name: "Primitives", package: "Primitives")
             ],
             path: "Sources/AccountingV2"

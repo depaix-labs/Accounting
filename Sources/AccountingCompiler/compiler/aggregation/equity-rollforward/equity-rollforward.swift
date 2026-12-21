@@ -1,6 +1,2 @@
-import Accounting
-import Foundation
-
-extension OwnerEquity {
-    public enum Rollforward {}
-}
+/// Equity per owner over a period: opening, contributions, drawings, profit and closing.
+public enum EquityRollforward {}

@@ -325,19 +325,7 @@ public enum KIAAssetAssessor {
         totalAmount: Decimal
     ) throws -> [KIAAssetShare] {
         if let kia = entity.kia {
-            return kia.shares.map { share in
-                KIAAssetShare(
-                    owner: share.owner,
-                    ownerLabel: ownerLabel(for: share.owner),
-                    percentage: share.percentage,
-                    amount: share.amount
-                )
-            }
-        }
-
-        if let kiaDraft = entity.kiaDraft {
-            let resolved = try kiaDraft.resolve(acquisitionCost: totalAmount)
-            return resolved.shares.map { share in
+            return try kia.divide(totalAmount).map { share in
                 KIAAssetShare(
                     owner: share.owner,
                     ownerLabel: ownerLabel(for: share.owner),

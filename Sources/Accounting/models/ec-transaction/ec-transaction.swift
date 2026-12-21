@@ -19,19 +19,6 @@ public struct TransactionIdentifiers: Codable, Sendable {
     }
 }
 
-public struct TransactionAmount: Codable, Sendable {
-    public var currency: String
-    public var gross: Decimal
-    public var fee: Decimal?
-    public var net: Decimal?
-    public init(currency: String, gross: Decimal, fee: Decimal? = nil, net: Decimal? = nil) {
-        self.currency = currency
-        self.gross = gross
-        self.fee = fee
-        self.net = net
-    }
-}
-
 public struct TransactionCounterparty: Codable, Sendable {
     public var name: String?
     public var iban: String?
@@ -44,7 +31,7 @@ public struct TransactionCounterparty: Codable, Sendable {
 }
 
 public struct Transaction: Codable, Sendable {
-    public var id: Int?
+    public var id: Int
     public var date: DateSpecification
     public var source: TransactionSource
     public var identifiers: TransactionIdentifiers
@@ -55,7 +42,7 @@ public struct Transaction: Codable, Sendable {
     public var status: TransactionStatus
 
     public init(
-        id: Int? = nil,
+        id: Int,
         date: DateSpecification,
         source: TransactionSource,
         identifiers: TransactionIdentifiers = .init(),

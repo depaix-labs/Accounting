@@ -1,5 +1,5 @@
 import Accounting
-extension OwnerEquity.Rollforward {
+extension EquityRollforward {
     public static func printDiagnostics(
         _ diagnostics: [EquityDiagnostic],
         entities: EntityStore

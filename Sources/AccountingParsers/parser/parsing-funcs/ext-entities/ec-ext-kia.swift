@@ -1,19 +1,20 @@
 import Foundation
 import Accounting
+import Position
 
 public extension EntryCompilerParsing {
     @inlinable
-    func parseKIABlock() throws -> (shares: KIADraft?, exclusion: String?) {
+    func parseKIABlock() throws -> (shares: KIAShares?, exclusion: String?) {
         try expect(.lBrace)
 
-        var draft: KIADraft?
+        var shares: KIAShares?
         var exclusion: String?
 
         while current != .rBrace && current != .eof {
             switch current {
             case .ident("shares"), .keyword("shares"):
                 advance()
-                draft = try parseKIASharesBlock()
+                shares = try parseKIASharesBlock()
 
             case .ident("excluded"), .keyword("excluded"):
                 exclusion = try parseFreeTextBlock(named: "excluded")
@@ -29,7 +30,7 @@ public extension EntryCompilerParsing {
 
         try expect(.rBrace)
 
-        guard draft != nil || exclusion != nil else {
+        guard shares != nil || exclusion != nil else {
             throw ParserError.unexpectedToken(
                 current,
                 expected: "kia shares or excluded block",
@@ -37,79 +38,63 @@ public extension EntryCompilerParsing {
             )
         }
 
-        return (draft, exclusion)
+        return (shares, exclusion)
     }
 
     @inlinable
-    func parseKIASharesBlock() throws -> KIADraft {
+    func parseKIASharesBlock() throws -> KIAShares {
+        let place = loc()
         try expect(.lBrace)
 
-        var percentageShares: [KIAOwnerShareDraft]?
-        var amountShares: [KIAOwnerShareDraft]?
+        var declared: KIAShares.Raw?
 
         while current != .rBrace && current != .eof {
+            guard declared == nil else {
+                throw ParserError.unexpectedToken(current, expected: "one of percentage and amount", at: loc())
+            }
+
             switch current {
             case .ident("percentage"), .keyword("percentage"):
                 advance()
-                percentageShares = try parseKIAOwnerValueBlock()
+                declared = .percentages(try parseKIAParts { try expectPercentage() })
 
             case .ident("amount"), .keyword("amount"):
                 advance()
-                amountShares = try parseKIAOwnerValueBlock()
+                declared = .amounts(try parseKIAParts { try expectMoney() })
 
             default:
-                throw ParserError.unexpectedToken(
-                    current,
-                    expected: "percentage|amount",
-                    at: loc()
-                )
+                throw ParserError.unexpectedToken(current, expected: "percentage or amount", at: loc())
             }
         }
 
+        guard let declared else {
+            throw ParserError.unexpectedToken(current, expected: "percentage or amount", at: loc())
+        }
+
         try expect(.rBrace)
 
-        if let percentageShares, amountShares == nil {
-            return KIADraft(
-                mode: .percentage,
-                shares: percentageShares
-            )
+        do throws(KIAShares.Error) {
+            return try KIAShares(declared)
+        } catch {
+            throw ParserError.invalid(error.errorDescription ?? "\(error)", at: place)
         }
-
-        if let amountShares, percentageShares == nil {
-            return KIADraft(
-                mode: .amount,
-                shares: amountShares
-            )
-        }
-
-        throw ParserError.unexpectedToken(
-            current,
-            expected: "exactly one of percentage or amount",
-            at: loc()
-        )
     }
 
     @inlinable
-    func parseKIAOwnerValueBlock() throws -> [KIAOwnerShareDraft] {
+    func parseKIAParts<Value: Codable & Hashable & Sendable>(
+        _ value: () throws -> Value
+    ) throws -> [KIAShares.Part<Value>] {
         try expect(.lBrace)
 
-        var result: [KIAOwnerShareDraft] = []
+        var parts: [KIAShares.Part<Value>] = []
 
         while current != .rBrace && current != .eof {
-            let ownerRef = try parseEntityRefFlexible()
-
+            let owner = try parseEntityRefFlexible()
             try expect(.equals)
-            let value = try expectDecimal()
-
-            result.append(
-                KIAOwnerShareDraft(
-                    owner: ownerRef,
-                    value: value
-                )
-            )
+            parts.append(.init(owner: owner, value: try value()))
         }
 
         try expect(.rBrace)
-        return result
+        return parts
     }
 }

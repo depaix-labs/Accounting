@@ -40,7 +40,7 @@ public enum EntityStoreLoader {
         }
 
         let store = builder.freeze()
-        try store.validateOwnershipTimeline(timeZone: settings.entry.defaultTimezone)
+        try store.validateOwnership(timeZone: settings.entry.defaultTimezone)
         return store
     }
 
@@ -107,7 +107,7 @@ public enum EntityStoreLoader {
         }
 
         let store = builder.freeze()
-        try store.validateOwnershipTimeline(timeZone: settings.entry.defaultTimezone)
+        try store.validateOwnership(timeZone: settings.entry.defaultTimezone)
         return store
     }
 }

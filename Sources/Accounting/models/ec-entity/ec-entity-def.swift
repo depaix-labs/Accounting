@@ -9,13 +9,10 @@ public struct EntityDef: Sendable, Codable {
     public var profile: EntityUnitProfile?
     public var depreciation: DepreciationConfig?
     public var depreciationDraft: DepreciationConfigDraft?
-    public var ownerEquity: OwnerEquity?
-    public var kia: KIAConfigAssetAllocation?
-    public var kiaDraft: KIADraft?
+    public var ownership: OwnershipTimeline?
+    public var kia: KIAShares?
     /// Why this asset doesn't count for the KIA, from `kia { excluded { … } }`.
     public var kiaExclusion: String?
-
-    public var collapses: Bool?
 
     public var location: Position?
 
@@ -27,11 +24,9 @@ public struct EntityDef: Sendable, Codable {
         profile: EntityUnitProfile? = nil,
         depreciation: DepreciationConfig? = nil,
         depreciationDraft: DepreciationConfigDraft? = nil,
-        ownerEquity: OwnerEquity? = nil,
-        kia: KIAConfigAssetAllocation? = nil,
-        kiaDraft: KIADraft? = nil,
+        ownership: OwnershipTimeline? = nil,
+        kia: KIAShares? = nil,
         kiaExclusion: String? = nil,
-        collapses: Bool? = nil,
 
         location: Position? = nil
     ) {
@@ -42,11 +37,9 @@ public struct EntityDef: Sendable, Codable {
         self.profile = profile
         self.depreciation = depreciation
         self.depreciationDraft = depreciationDraft
-        self.ownerEquity = ownerEquity
+        self.ownership = ownership
         self.kia = kia
-        self.kiaDraft = kiaDraft
         self.kiaExclusion = kiaExclusion
-        self.collapses = collapses
         self.location = location
     }
 }

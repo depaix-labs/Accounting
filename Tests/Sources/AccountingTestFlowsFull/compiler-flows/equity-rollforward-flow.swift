@@ -31,8 +31,8 @@ extension AccountingTestFlowsSuite {
                     _ kind: PeriodKind,
                     through end: Date = end
                 ) throws -> [PeriodRollforward] {
-                    try OwnerEquity.Rollforward.global_rollforward(
-                        history: OwnerEquity.Rollforward.history_from_inception(
+                    try EquityRollforward.global_rollforward(
+                        history: EquityRollforward.history_from_inception(
                             entries: driver.entries,
                             endAsOf: end,
                             kind: kind,
@@ -134,8 +134,8 @@ extension AccountingTestFlowsSuite {
                 let calendar = periodCalendar(timeZone: TimeZone(identifier: "Europe/Amsterdam")!)
                 let names = ownerNameMap(driver.entities)
 
-                let months = try OwnerEquity.Rollforward.global_rollforward(
-                    history: OwnerEquity.Rollforward.history_from_inception(
+                let months = try EquityRollforward.global_rollforward(
+                    history: EquityRollforward.history_from_inception(
                         entries: driver.entries,
                         endAsOf: calendar.date(from: DateComponents(year: 2025, month: 3, day: 31))!,
                         kind: .month,

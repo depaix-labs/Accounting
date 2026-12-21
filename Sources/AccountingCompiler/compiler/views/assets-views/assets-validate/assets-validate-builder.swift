@@ -195,7 +195,7 @@ extension AssetViews {
                         .init(
                             entryId: entry.id,
                             date: date,
-                            amount: line.amount,
+                            amount: line.amount.value,
                             direction: line.direction
                         )
                     )

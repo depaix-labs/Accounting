@@ -53,7 +53,7 @@ extension AccountingTestFlowsSuite {
                 func total(_ code: String, _ side: Direction) -> Decimal {
                     added.flatMap(\.lines)
                         .filter { $0.account.code == code && $0.direction == side }
-                        .reduce(into: Decimal(0)) { $0 += $1.amount }
+                        .reduce(into: Decimal(0)) { $0 += $1.amount.value }
                 }
                 let inputVAT = Decimal(3024) / 10
                 let grossBank = Decimal(23424) / 10

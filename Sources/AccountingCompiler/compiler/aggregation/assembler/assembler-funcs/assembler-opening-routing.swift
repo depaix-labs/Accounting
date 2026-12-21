@@ -217,8 +217,8 @@ public extension RGSAssembler {
             } else if ownershipSlices.isEmpty {
                 result[AccEntKey(equityTarget, nil), default: 0] += historicalNI
             } else {
-                for slice in ownershipSlices where slice.percent != 0 {
-                    result[AccEntKey(target, slice.entityId), default: 0] += historicalNI * slice.percent
+                for slice in ownershipSlices {
+                    result[AccEntKey(target, slice.entityId), default: 0] += historicalNI * slice.share.fraction
                 }
             }
         }

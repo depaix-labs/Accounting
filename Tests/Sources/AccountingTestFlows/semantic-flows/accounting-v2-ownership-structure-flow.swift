@@ -35,7 +35,7 @@ private func ownershipStructureFixture(
     func state(_ date: String, _ percentage: Decimal) throws -> Ownership.State {
         try Ownership.State(
             effectiveFrom: ownershipStructureDate(date),
-            share: Ownership.Share(percent: percentage)
+            share: Percentage(percentage)
         )
     }
     func change(_ date: String, _ percentage: Decimal) throws -> Ownership.Change {
@@ -56,11 +56,11 @@ private func ownershipStructureFixture(
     let halves = [
         Ownership.Division(
             recipient: ownerA,
-            share: try Ownership.Share(percent: ownerADivisionPercent)
+            share: try Percentage(ownerADivisionPercent)
         ),
         Ownership.Division(
             recipient: ownerB,
-            share: try Ownership.Share(percent: 50)
+            share: try Percentage(50)
         )
     ]
     let histories = [

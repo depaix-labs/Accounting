@@ -134,4 +134,30 @@ public extension EntryCompilerParsing {
         advance()
         return n
     }
+
+    /// An amount in whole cents.
+    @inlinable
+    func expectMoney() throws -> Money {
+        let place = loc()
+        let value = try expectDecimal()
+
+        do {
+            return try Money(value)
+        } catch {
+            throw ParserError.invalid("\(value) isn't an amount with at most two decimals.", at: place)
+        }
+    }
+
+    /// 60 for 60%.
+    @inlinable
+    func expectPercentage() throws -> Percentage {
+        let place = loc()
+        let value = try expectDecimal()
+
+        do {
+            return try Percentage(value)
+        } catch {
+            throw ParserError.invalid("\(value) isn't a percentage from 0 to 100.", at: place)
+        }
+    }
 }

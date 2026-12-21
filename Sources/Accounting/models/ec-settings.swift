@@ -170,7 +170,7 @@ public struct StatementEquityRowSettings: Codable, Sendable {
 
     public var kind: Kind
     public var owner: StatementEntityPath?
-    public var percent: Decimal?
+    public var share: Percentage?
     public var label: String?
     public var includeInSum: Bool?
     public var members: [StatementEquityMemberSettings]
@@ -178,14 +178,14 @@ public struct StatementEquityRowSettings: Codable, Sendable {
     public init(
         kind: Kind,
         owner: StatementEntityPath? = nil,
-        percent: Decimal? = nil,
+        share: Percentage? = nil,
         label: String? = nil,
         includeInSum: Bool? = nil,
         members: [StatementEquityMemberSettings] = []
     ) {
         self.kind = kind
         self.owner = owner
-        self.percent = percent
+        self.share = share
         self.label = label
         self.includeInSum = includeInSum
         self.members = members
@@ -194,14 +194,14 @@ public struct StatementEquityRowSettings: Codable, Sendable {
 
 public struct StatementEquityMemberSettings: Codable, Sendable {
     public var owner: StatementEntityPath
-    public var percent: Decimal
+    public var share: Percentage
 
     public init(
         owner: StatementEntityPath,
-        percent: Decimal
+        share: Percentage
     ) {
         self.owner = owner
-        self.percent = percent
+        self.share = share
     }
 }
 

@@ -85,6 +85,9 @@ public extension EntryCompilerParsing {
 
         try endBlock()
 
+        guard let id else {
+            throw ParserError.unexpectedToken(current, expected: "id = …", at: loc())
+        }
         guard let ds = dateSpec else {
             throw ParserError.unexpectedToken(current, expected: "date = … | date infer …", at: loc())
         }

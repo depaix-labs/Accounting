@@ -149,8 +149,8 @@ public extension PeriodAssembler {
                 } else if ownershipSlices.isEmpty {
                     seedBalanceAE[AccEntKey(equityTargetId, nil), default: 0] += niOverlay
                 } else {
-                    for s in ownershipSlices where s.percent != 0 {
-                        seedBalanceAE[AccEntKey(equityTargetId, s.entityId), default: 0] += (niOverlay * s.percent)
+                    for s in ownershipSlices {
+                        seedBalanceAE[AccEntKey(equityTargetId, s.entityId), default: 0] += (niOverlay * s.share.fraction)
                     }
                 }
                 // Zero the NI node in AE space (keep in nil-entity bucket)

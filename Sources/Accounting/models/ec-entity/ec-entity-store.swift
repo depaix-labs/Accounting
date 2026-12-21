@@ -166,19 +166,16 @@ public extension EntityStore {
         return out
     }
 
-    /// Ownership shares are declared as percentage points (0...100).
-    /// The loader validates their global total; never renormalize invalid values.
+    /// Every owner with a share on `date`. Together they have 100%; `validateOwnership` checks that.
     func ownershipSlices(asOf date: Date) -> [OwnershipSlice] {
         let idx = idIndex
         return byFull.values.compactMap { def in
-            guard let equity = def.ownerEquity,
-                  equity.initial.date <= date,
+            guard let share = def.ownership?.share(on: date),
+                  share != .zero,
                   let id = idx[def.key]
             else { return nil }
 
-            let percentage = equity.percentage(on: date)
-            guard percentage > 0 else { return nil }
-            return OwnershipSlice(entityId: id, percent: percentage / 100)
+            return OwnershipSlice(entityId: id, share: share)
         }
     }
 }

@@ -503,7 +503,7 @@ extension AssetViews {
                 return false
             }
 
-            if entity.profile != nil || entity.depreciation != nil || entity.kia != nil || entity.kiaDraft != nil {
+            if entity.profile != nil || entity.depreciation != nil || entity.kia != nil {
                 return false
             }
 

@@ -57,11 +57,11 @@ public extension EntryCompilerParsing {
     }
 
     // note: we keep the existing `parseLineBody(entity:account:)` for legacy single-target flows.
-    func parseLineBodyPayload() throws -> (Direction, Decimal, InventoryAdjustment?) {
+    func parseLineBodyPayload() throws -> (Direction, Money, InventoryAdjustment?) {
         try expect(.lBrace)
 
         var direction: Direction?
-        var amount: Decimal?
+        var amount: Money?
         var adjustment: InventoryAdjustment?
 
         while current != .rBrace && current != .eof {
@@ -136,7 +136,7 @@ public extension EntryCompilerParsing {
     func expandLines(
         entities: [EntityRef],
         accounts: [AccountRef],
-        payload: (Direction, Decimal, InventoryAdjustment?),
+        payload: (Direction, Money, InventoryAdjustment?),
         at location: Position
     ) -> [Line] {
         let (dir, amt, adj) = payload

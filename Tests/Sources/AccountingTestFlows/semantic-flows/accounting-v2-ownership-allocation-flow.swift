@@ -24,22 +24,22 @@ private func allocationOwnership(
         owner: fixture.owner,
         initial: Ownership.State(
             effectiveFrom: start,
-            share: Ownership.Share(percent: firstPercent)
+            share: Percentage(firstPercent)
         ),
         changes: changing ? [Ownership.Change(state: Ownership.State(
             effectiveFrom: changeDate,
-            share: Ownership.Share(percent: 40)
+            share: Percentage(40)
         ))] : []
     )
     let second = try Ownership.History(
         owner: fixture.secondOwner,
         initial: Ownership.State(
             effectiveFrom: start,
-            share: Ownership.Share(percent: secondPercent)
+            share: Percentage(secondPercent)
         ),
         changes: changing ? [Ownership.Change(state: Ownership.State(
             effectiveFrom: changeDate,
-            share: Ownership.Share(percent: 60)
+            share: Percentage(60)
         ))] : []
     )
     let portfolio = try Ownership.Portfolio(
@@ -136,23 +136,23 @@ private func allocationCollapsingOwnership(
     let first = try Ownership.History(
         owner: fixture.owner,
         initial: Ownership.State(
-            effectiveFrom: start, share: Ownership.Share(percent: 100)
+            effectiveFrom: start, share: Percentage(100)
         ),
         changes: [Ownership.Change(state: Ownership.State(
-            effectiveFrom: change, share: Ownership.Share(percent: 60)
+            effectiveFrom: change, share: Percentage(60)
         ))]
     )
     let second = try Ownership.History(
         owner: fixture.secondOwner,
         initial: Ownership.State(
-            effectiveFrom: start, share: Ownership.Share(percent: 0)
+            effectiveFrom: start, share: Percentage(0)
         ),
         changes: [Ownership.Change(
             state: Ownership.State(
-                effectiveFrom: change, share: Ownership.Share(percent: 40)
+                effectiveFrom: change, share: Percentage(40)
             ),
             divisions: [Ownership.Division(
-                recipient: fixture.owner, share: Ownership.Share(percent: 100)
+                recipient: fixture.owner, share: Percentage(100)
             )]
         )]
     )

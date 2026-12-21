@@ -20,20 +20,16 @@ public extension EntryCompilerParsing {
 
         var method: DepreciationMethod?
         var usefulLifeYears: Decimal?
-        var residual: DepreciationResidual = .percentage(0)
+        var residual: DepreciationResidual = .percentage(.zero)
         var accountRef: AccountRef?
         var contraRef: AccountRef?
 
         while current != .rBrace && current != .eof {
-            if try parseUsefulLifeMonths(into: &meta) {
-                continue
-            }
-
             if try parseDepreciationRollforward(into: &meta, tz: tz) {
                 continue
             }
 
-            if try parseResidualValue(into: &meta, captureInto: &residual) {
+            if try parseResidualValue(into: &residual) {
                 continue
             }
 
@@ -65,7 +61,6 @@ public extension EntryCompilerParsing {
                 }
 
                 method = parsed.canonical
-                meta["dep.method"] = parsed.canonical.rawValue
                 advance()
 
             case .ident("useful_life_years"), .keyword("useful_life_years"),
@@ -82,26 +77,23 @@ public extension EntryCompilerParsing {
                 }
 
                 usefulLifeYears = n
-                meta["dep.useful_life_years"] = "\(n)"
                 advance()
 
             case .ident("account"), .keyword("account"):
                 advance()
                 try expect(.equals)
                 accountRef = try parseAccountRefFlexible()
-                meta["dep.account.ref"] = accountRef?.debugString ?? "<ref>"
 
             case .ident("contra"), .keyword("contra"),
                  .ident("contra_account"), .keyword("contra_account"):
                 advance()
                 try expect(.equals)
                 contraRef = try parseAccountRefFlexible()
-                meta["dep.account.contra.ref"] = contraRef?.debugString ?? "<ref>"
 
             default:
                 throw ParserError.unexpectedToken(
                     current,
-                    expected: "profile / use alias / details / metadata / depreciation / type / domain / content / ownership / rollforward / variant / unit",
+                    expected: "method / useful_life (in years) / residual_value / account / contra / rollforward",
                     at: loc()
                 )
             }

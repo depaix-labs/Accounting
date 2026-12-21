@@ -736,7 +736,7 @@ extension StatementHTMLRenderer {
                 return EquityHTMLAllocationRowView(
                     ownerName: ownerName,
                     percentText: fmtPct(
-                        note.percent,
+                        note.share,
                         digits: cfg.fractionDigits
                     ),
                     amount: note.amount,

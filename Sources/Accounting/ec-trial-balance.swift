@@ -15,9 +15,9 @@ public func trialBalance(_ entries: [ResolvedEntry]) -> [TrialBalanceRow] {
         for l in e.lines {
             let code = l.account.code
             if l.direction == .debit {
-                deb[code, default: 0] += l.amount
+                deb[code, default: 0] += l.amount.value
             } else {
-                cre[code, default: 0] += l.amount
+                cre[code, default: 0] += l.amount.value
             }
         }
     }
@@ -47,9 +47,9 @@ public func trialBalance(
             let k    = Key(code: code, eid: eid)
 
             if l.direction == .debit { 
-                deb[k, default: 0] += l.amount 
+                deb[k, default: 0] += l.amount.value 
             } else { 
-                cre[k, default: 0] += l.amount 
+                cre[k, default: 0] += l.amount.value 
             }
         }
     }

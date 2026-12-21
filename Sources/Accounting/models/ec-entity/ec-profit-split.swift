@@ -42,9 +42,7 @@ public extension EntityStore {
     ) -> ProfitSplit {
         let changes = Set(
             byFull.values.flatMap { entity in
-                entity.ownerEquity.map {
-                    [$0.initial.date] + $0.changes.map(\.date)
-                } ?? []
+                entity.ownership?.dates ?? []
             }
         ).sorted()
 
@@ -85,8 +83,8 @@ public extension EntityStore {
                 continue
             }
 
-            for slice in slices where slice.percent != 0 {
-                amounts[slice.entityId, default: 0] += amount * slice.percent
+            for slice in slices {
+                amounts[slice.entityId, default: 0] += amount * slice.share.fraction
             }
         }
 
@@ -105,9 +103,7 @@ public extension EntityStore {
         in entries: [ResolvedEntry],
         timeZone: TimeZone
     ) throws {
-        let collapsing = byFull.filter {
-            $0.value.collapses == true && $0.value.ownerEquity != nil
-        }
+        let collapsing = byFull.compactMapValues(\.ownership).filter(\.value.collapses)
 
         guard !collapsing.isEmpty else {
             return
@@ -121,8 +117,8 @@ public extension EntityStore {
             }
 
             for owner in Set(entry.lines.map(\.entity)) {
-                guard let equity = collapsing[owner]?.ownerEquity,
-                      date < equity.initial.date || equity.percentage(on: date) == 0 else {
+                guard let ownership = collapsing[owner],
+                      ownership.share(on: date) == .zero else {
                     continue
                 }
 

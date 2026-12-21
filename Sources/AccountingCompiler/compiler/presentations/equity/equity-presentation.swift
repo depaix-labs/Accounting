@@ -18,7 +18,7 @@ public struct EquityPresentation: Presentation {
     }
 
     public func build(from input: Input) throws -> Output {
-        try OwnerEquity.Rollforward.report(
+        try EquityRollforward.report(
             title: reportTitle,
             allPeriods: input.history,
             chart: input.chart,

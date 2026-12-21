@@ -51,7 +51,7 @@ extension AccountingTestFlowsSuite {
                 func line(_ account: AccountKey, _ direction: Direction, _ amount: Int) -> ResolvedLine {
                     ResolvedLine(
                         entity: entity, account: account,
-                        direction: direction, amount: Decimal(amount), adjustment: nil
+                        direction: direction, amount: Money(integerLiteral: amount), adjustment: nil
                     )
                 }
                 func entry(

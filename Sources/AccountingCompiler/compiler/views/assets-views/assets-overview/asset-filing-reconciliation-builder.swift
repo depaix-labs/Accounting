@@ -177,7 +177,7 @@ extension AssetViews {
         private static func rounded(
             _ value: Decimal
         ) -> Decimal {
-            AccountingMoney.round(value)
+            Money.round(value)
         }
 
         private static func absolute(

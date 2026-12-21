@@ -1,18 +1,18 @@
 import Foundation
 
 public struct AssetAcquisitionCost: Sendable, Codable {
-    public let direct: Decimal
-    public let indirect: Decimal
-    
+    public let direct: Money
+    public let indirect: Money
+
     public init(
-        direct: Decimal,
-        indirect: Decimal = 0
+        direct: Money,
+        indirect: Money = .zero
     ) {
         self.direct = direct
         self.indirect = indirect
     }
 
     public var cost: Decimal {
-        AccountingMoney.round(direct + indirect)
+        direct.value + indirect.value
     }
 }

@@ -22,32 +22,32 @@ private func projectionOwnership(
     let first = try Ownership.History(
         owner: fixture.owner,
         initial: Ownership.State(
-            effectiveFrom: inception, share: Ownership.Share(percent: 100)
+            effectiveFrom: inception, share: Percentage(100)
         ),
         changes: [
             Ownership.Change(state: Ownership.State(
-                effectiveFrom: transition, share: Ownership.Share(percent: 60)
+                effectiveFrom: transition, share: Percentage(60)
             ))
         ] + (expires ? [Ownership.Change(state: Ownership.State(
-            effectiveFrom: expiration, share: Ownership.Share(percent: 100)
+            effectiveFrom: expiration, share: Percentage(100)
         ))] : [])
     )
     let second = try Ownership.History(
         owner: fixture.secondOwner,
         initial: Ownership.State(
-            effectiveFrom: inception, share: Ownership.Share(percent: 0)
+            effectiveFrom: inception, share: Percentage(0)
         ),
         changes: [
             Ownership.Change(
                 state: Ownership.State(
-                    effectiveFrom: transition, share: Ownership.Share(percent: 40)
+                    effectiveFrom: transition, share: Percentage(40)
                 ),
                 divisions: [Ownership.Division(
-                    recipient: fixture.owner, share: Ownership.Share(percent: 100)
+                    recipient: fixture.owner, share: Percentage(100)
                 )]
             )
         ] + (expires ? [Ownership.Change(state: Ownership.State(
-            effectiveFrom: expiration, share: Ownership.Share(percent: 0)
+            effectiveFrom: expiration, share: Percentage(0)
         ))] : [])
     )
     return try Ownership.Structure(

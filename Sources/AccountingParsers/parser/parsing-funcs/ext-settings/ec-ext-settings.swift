@@ -337,7 +337,7 @@ public extension EntryCompilerParsing {
             advance()
 
             let owner = try parseStatementEntityPath()
-            let percent = try expectDecimal()
+            let share = try expectPercentage()
             var label: String?
             var includeInSum: Bool?
 
@@ -369,7 +369,7 @@ public extension EntryCompilerParsing {
             return StatementEquityRowSettings(
                 kind: .split,
                 owner: owner,
-                percent: percent,
+                share: share,
                 label: label,
                 includeInSum: includeInSum
             )
@@ -438,11 +438,11 @@ public extension EntryCompilerParsing {
         }
 
         let owner = try parseStatementEntityPath()
-        let percent = try expectDecimal()
+        let share = try expectPercentage()
 
         return StatementEquityMemberSettings(
             owner: owner,
-            percent: percent
+            share: share
         )
     }
 

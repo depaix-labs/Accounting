@@ -44,19 +44,19 @@ private func equityOwnership(_ fixture: V2ClosingFixture) throws -> Ownership.St
     let first = try Ownership.History(
         owner: fixture.owner,
         initial: Ownership.State(
-            effectiveFrom: inception, share: Ownership.Share(percent: 60)
+            effectiveFrom: inception, share: Percentage(60)
         ),
         changes: [Ownership.Change(state: Ownership.State(
-            effectiveFrom: transition, share: Ownership.Share(percent: 40)
+            effectiveFrom: transition, share: Percentage(40)
         ))]
     )
     let second = try Ownership.History(
         owner: fixture.secondOwner,
         initial: Ownership.State(
-            effectiveFrom: inception, share: Ownership.Share(percent: 40)
+            effectiveFrom: inception, share: Percentage(40)
         ),
         changes: [Ownership.Change(state: Ownership.State(
-            effectiveFrom: transition, share: Ownership.Share(percent: 60)
+            effectiveFrom: transition, share: Percentage(60)
         ))]
     )
     return try Ownership.Structure(portfolio: Ownership.Portfolio(

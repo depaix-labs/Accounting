@@ -26,7 +26,7 @@ public struct AssetViews {
             return true
         }
 
-        if entity.kia != nil || entity.kiaDraft != nil {
+        if entity.kia != nil {
             return true
         }
 
@@ -42,37 +42,20 @@ public struct AssetViews {
         totalAmount: Decimal?
     ) -> ([KIAAssetShare], [AssetsOverviewIssue]) {
         if let kia = entity.kia {
-            let shares = kia.shares.map { share in
-                KIAAssetShare(
-                    owner: share.owner,
-                    ownerLabel: ownerLabel(for: share.owner),
-                    percentage: share.percentage,
-                    amount: share.amount
-                )
-            }
-
-            return (shares, [])
-        }
-
-        if let kiaDraft = entity.kiaDraft {
             guard let totalAmount, totalAmount > 0 else {
                 return (
                     [],
                     [
                         .init(
                             severity: .error,
-                            message: "cannot resolve draft owner-share allocation without acquisition cost"
+                            message: "cannot divide the owner shares without acquisition cost"
                         )
                     ]
                 )
             }
 
             do {
-                let resolved = try kiaDraft.resolve(
-                    acquisitionCost: totalAmount
-                )
-
-                let shares = resolved.shares.map { share in
+                let shares = try kia.divide(totalAmount).map { share in
                     KIAAssetShare(
                         owner: share.owner,
                         ownerLabel: ownerLabel(for: share.owner),

@@ -125,7 +125,7 @@ enum MetaCommand: ArgumentCommand {
             )
 
             print("")
-            try OwnerEquity.Rollforward.history(
+            try EquityRollforward.history(
                 title: report.equity.title,
                 allPeriods: report.equity.history,
                 chart: report.period.chart,

@@ -99,7 +99,7 @@ private func reattributionFixture(
     let current = try reattributionDate("2026-01-01")
     let switchDate = try reattributionDate("2026-07-01")
     func state(_ date: Date, _ percent: Decimal) throws -> Ownership.State {
-        try Ownership.State(effectiveFrom: date, share: Ownership.Share(percent: percent))
+        try Ownership.State(effectiveFrom: date, share: Percentage(percent))
     }
     let first = try Ownership.History(
         owner: fixture.owner,
@@ -117,13 +117,13 @@ private func reattributionFixture(
             Ownership.Change(
                 state: state(current, 20),
                 divisions: [Ownership.Division(
-                    recipient: fixture.owner, share: Ownership.Share(percent: 100)
+                    recipient: fixture.owner, share: Percentage(100)
                 )]
             ),
             Ownership.Change(
                 state: state(switchDate, 20),
                 divisions: [Ownership.Division(
-                    recipient: fixture.secondOwner, share: Ownership.Share(percent: 100)
+                    recipient: fixture.secondOwner, share: Percentage(100)
                 )]
             )
         ]

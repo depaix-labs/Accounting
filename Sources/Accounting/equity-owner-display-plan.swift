@@ -36,18 +36,18 @@ public enum EquityOwnerDisplayRowSpec: Sendable {
 
 public struct EquityOwnerSplitRow: Sendable {
     public let owner: EntityRef
-    public let portion: Decimal
+    public let share: Percentage
     public let label: String?
     public let includeInSum: Bool
 
     public init(
         owner: EntityRef,
-        portion: Decimal,
+        share: Percentage,
         label: String? = nil,
         includeInSum: Bool = true
     ) {
         self.owner = owner
-        self.portion = portion
+        self.share = share
         self.label = label
         self.includeInSum = includeInSum
     }
@@ -71,51 +71,18 @@ public struct EquityOwnerSubtotalRow: Sendable {
 
 public struct EquityOwnerPortion: Sendable {
     public let owner: EntityRef
-    public let portion: Decimal
+    public let share: Percentage
 
     public init(
         owner: EntityRef,
-        portion: Decimal
+        share: Percentage
     ) {
         self.owner = owner
-        self.portion = portion
+        self.share = share
     }
 }
 
 public enum EquityOwnerDisplayStyle: String, Sendable, Codable {
     case normal
     case subtotal
-}
-
-public extension EquityOwnerDisplayRowSpec {
-
-    static func split(
-        owner: EntityRef,
-        percent: Decimal,
-        label: String? = nil,
-        includeInSum: Bool = true
-    ) -> Self {
-        .split(
-            .init(
-                owner: owner,
-                portion: percent,
-                label: label,
-                includeInSum: includeInSum
-            )
-        )
-    }
-
-    static func subtotal(
-        label: String,
-        members: [EquityOwnerPortion],
-        includeInSum: Bool = true
-    ) -> Self {
-        .subtotal(
-            .init(
-                label: label,
-                members: members,
-                includeInSum: includeInSum
-            )
-        )
-    }
 }

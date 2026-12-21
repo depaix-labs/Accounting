@@ -11,7 +11,7 @@ internal struct EquityPeriodPieces: Sendable {
     let closingTotal: Decimal
 }
 
-extension OwnerEquity.Rollforward {
+extension EquityRollforward {
     public static func global_rollforward(
         history: [EquityPeriod],           // FULL chronological history you want to solve
         chart: CompiledChart,
@@ -59,7 +59,7 @@ extension OwnerEquity.Rollforward {
                 let amt = alloc.usedAmounts[oid] ?? 0
                 let pct = alloc.usePosted
                     ? ((alloc.niTotal == 0) ? 0 : (amt / alloc.niTotal))
-                    : (alloc.effectivePercents[oid] ?? 0)
+                    : (alloc.effectiveShares[oid] ?? 0)
                 note[oid] = (pct, amt)
             }
 
@@ -186,7 +186,7 @@ extension OwnerEquity.Rollforward {
                 let amt = alloc.usedAmounts[oid] ?? 0
                 let pct = alloc.usePosted
                     ? ((alloc.niTotal == 0) ? 0 : (amt / alloc.niTotal))
-                    : (alloc.effectivePercents[oid] ?? 0)
+                    : (alloc.effectiveShares[oid] ?? 0)
                 note[oid] = (pct, amt)
             }
 

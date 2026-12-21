@@ -42,7 +42,7 @@ public extension EntryCompilerParsing {
             var profile: EntityUnitProfile?
             var details: String?
             var dep: DepreciationConfigDraft?
-            var kiaDraft: KIADraft?
+            var kia: KIAShares?
             var kiaExclusion: String?
 
             while current != .rBrace && current != .eof {
@@ -78,7 +78,7 @@ public extension EntryCompilerParsing {
 
                 case .ident("kia"), .keyword("kia"):
                     advance()
-                    (kiaDraft, kiaExclusion) = try parseKIABlock()
+                    (kia, kiaExclusion) = try parseKIABlock()
 
                 default:
                     throw ParserError.unexpectedToken(
@@ -122,8 +122,7 @@ public extension EntryCompilerParsing {
                 profile: profile,
                 depreciation: nil,
                 depreciationDraft: dep,
-                kia: nil,
-                kiaDraft: kiaDraft,
+                kia: kia,
                 kiaExclusion: kiaExclusion
             ))
         }

@@ -18,9 +18,9 @@ private enum DepreciationProjectionFixture {
     }
 
     static func slices(
-        cost: Decimal,
+        cost: Money,
         years: Decimal,
-        residual: Decimal = 0,
+        residual: Percentage = .zero,
         start: Date,
         through: Date,
         granularity: DepreciationGranularity = .monthly
@@ -89,7 +89,7 @@ extension AccountingTestFlowsSuite {
             Step("depreciation stops at the residual value") {
                 typealias F = DepreciationProjectionFixture
 
-                let slices = try F.slices(cost: 1000, years: 3, residual: 20, start: F.day(2024, 1, 1), through: F.day(2030, 12, 31))
+                let slices = try F.slices(cost: 1000, years: 3, residual: Percentage(20), start: F.day(2024, 1, 1), through: F.day(2030, 12, 31))
 
                 try Expect.equal(slices.count, 36, "residual.month-count")
                 try Expect.equal(slices.reduce(0) { $0 + $1.depreciation }, 800, "residual.total")

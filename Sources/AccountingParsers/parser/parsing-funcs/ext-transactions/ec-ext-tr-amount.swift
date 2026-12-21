@@ -1,16 +1,18 @@
 import Foundation
 import Accounting
+import Position
 
 public extension EntryCompilerParsing {
     @inlinable
     func parseTransactionAmountBlock() throws -> TransactionAmount {
+        let place = loc()
         try expect(.keyword("amount"))
         try beginBlock()
 
         var currency: String?
-        var gross: Decimal?
-        var fee: Decimal?
-        var net: Decimal?
+        var gross: Money?
+        var fee: Money?
+        var net: Money?
 
         while current != .rBrace && current != .eof {
             switch current {
@@ -24,18 +26,15 @@ public extension EntryCompilerParsing {
 
             case .ident("gross"), .keyword("gross"):
                 try expectFieldEquals("gross")
-                guard case let .number(n) = current else { throw ParserError.unexpectedToken(current, expected: "number", at: loc()) }
-                gross = n; advance()
+                gross = try expectMoney()
 
             case .ident("fee"), .keyword("fee"):
                 try expectFieldEquals("fee")
-                guard case let .number(n) = current else { throw ParserError.unexpectedToken(current, expected: "number", at: loc()) }
-                fee = n; advance()
+                fee = try expectMoney()
 
             case .ident("net"), .keyword("net"):
                 try expectFieldEquals("net")
-                guard case let .number(n) = current else { throw ParserError.unexpectedToken(current, expected: "number", at: loc()) }
-                net = n; advance()
+                net = try expectMoney()
 
             default:
                 throw ParserError.unexpectedToken(current, expected: "currency/gross[/fee][/net]", at: loc())
@@ -46,6 +45,11 @@ public extension EntryCompilerParsing {
         guard let c = currency, let g = gross else {
             throw ParserError.unexpectedToken(current, expected: "currency and gross", at: loc())
         }
-        return TransactionAmount(currency: c, gross: g, fee: fee, net: net)
+
+        do throws(TransactionAmount.Error) {
+            return try TransactionAmount(.init(currency: c, gross: g, fee: fee, net: net))
+        } catch {
+            throw ParserError.invalid(error.errorDescription ?? "\(error)", at: place)
+        }
     }
 }

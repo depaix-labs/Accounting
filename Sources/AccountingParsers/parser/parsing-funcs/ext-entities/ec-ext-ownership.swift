@@ -1,128 +1,94 @@
 import Foundation
 import Accounting
+import Position
 
 public extension EntryCompilerParsing {
-    /// ownership {
-    ///   [effective_date|date] (= YYYY-MM-DD | { year/month/day })
-    ///   [percentage] (= NUMBER)
-    ///   change { effective_date|date …; percentage … }*
-    /// }
-    /// correction:
-    /// ownership {
-    ///     rollforward {
-    ///         change {
-    ///             ...
-    ///         }
-    ///     }
-    /// Stored as:
-    ///   ownership.initial.date / ownership.initial.pct
-    ///   ownership.<idx>.date / ownership.<idx>.pct
+    /// The share an owner starts with, after the word `ownership`:
+    ///
+    ///     ownership { effective_date = 2023-01-01  percentage = 50 }
     @inlinable
-    func parseOwnershipBlock(into meta: inout [String:String], tz: TimeZone) throws -> Bool {
-        guard current == .keyword("ownership") || current == .ident("ownership") else { return false }
+    func parseOwnershipStart(
+        tz: TimeZone
+    ) throws -> OwnershipState {
         advance()
         try beginBlock()
 
-        var date: String?
-        var percentage: String?
+        var date: Date?
+        var share: Percentage?
 
         while current != .rBrace && current != .eof {
             switch current {
             case .ident("effective_date"), .keyword("effective_date"),
-                 .ident("date"),           .keyword("date"):
-                let (_, spec) = try parseNamedDateOrInferExpecting(
-                    names: ["effective_date", "date"],
-                    tz: tz,
-                    allowInfer: false
-                )
-                date = localDateString(try spec.asAbsolute(loc: loc()), timeZone: tz)
+                 .ident("date"), .keyword("date"):
+                date = try parseOwnershipDate(tz: tz)
 
             case .ident("percentage"), .keyword("percentage"):
                 advance()
                 if current == .equals { advance() }
-                percentage = "\(try expectDecimal())"
+                share = try expectPercentage()
 
             default:
                 throw ParserError.unexpectedToken(current, expected: "effective_date or percentage", at: loc())
             }
         }
 
-        guard let date, let percentage else {
+        guard let date, let share else {
             throw ParserError.unexpectedToken(current, expected: "effective_date and percentage in ownership", at: loc())
         }
 
-        meta["ownership.initial.date"] = date
-        meta["ownership.initial.pct"] = percentage
-
         try endBlock()
-        return true
+        return OwnershipState(date: date, share: share)
     }
 
+    /// The later changes, after the word `rollforward`:
+    ///
+    ///     rollforward {
+    ///         change {
+    ///             effective_date = 2024-01-01
+    ///             percentage = 20
+    ///             details { Joined }
+    ///             divide { to(owner.one) = 50  to(owner.two) = 50 }
+    ///         }
+    ///     }
     @inlinable
-    func parseOwnershipRollforward(
-        into meta: inout [String:String],
+    func parseOwnershipChanges(
         tz: TimeZone
-    ) throws -> Bool {
-        guard current == .keyword("rollforward") || current == .ident("rollforward") else {
-            return false
-        }
-
+    ) throws -> [OwnershipChange] {
         advance()
         try expect(.lBrace)
 
-        var idx = 0
+        var changes: [OwnershipChange] = []
+
         while current != .rBrace && current != .eof {
             guard current == .keyword("change") || current == .ident("change") else {
-                throw ParserError.unexpectedToken(
-                    current,
-                    expected: "change",
-                    at: loc()
-                )
+                throw ParserError.unexpectedToken(current, expected: "change", at: loc())
             }
 
             advance()
             try expect(.lBrace)
 
-            var dateISO: String?
-            var pctStr: String?
-            var reason: String?
-            var divideEntries: [(owner: EntityRef, percent: Decimal)] = []
+            var date: Date?
+            var share: Percentage?
+            var details: String?
+            var divisions: [OwnershipDivision] = []
 
             while current != .rBrace && current != .eof {
                 switch current {
                 case .keyword("effective_date"), .ident("effective_date"),
                      .keyword("date"), .ident("date"):
-                    let (_, spec) = try parseNamedDateOrInferExpecting(
-                        names: ["effective_date", "date"],
-                        tz: tz,
-                        allowInfer: false
-                    )
-                    let d = try spec.asAbsolute(loc: loc())
-                    dateISO = localDateString(d, timeZone: tz)
+                    date = try parseOwnershipDate(tz: tz)
 
                 case .keyword("percentage"), .ident("percentage"):
                     advance()
-                    if current == .equals {
-                        advance()
-                    }
-
-                    guard case let .number(n) = current else {
-                        throw ParserError.unexpectedToken(
-                            current,
-                            expected: "number",
-                            at: loc()
-                        )
-                    }
-
-                    pctStr = "\(n)"
-                    advance()
+                    if current == .equals { advance() }
+                    share = try expectPercentage()
 
                 case .keyword("details"), .ident("details"),
                      .keyword("reason"), .ident("reason"):
-                    reason = try parseFreeTextBlock(named: "details")
+                    details = try parseFreeTextBlock(named: "details")
 
                 case .keyword("divide"), .ident("divide"):
-                    divideEntries = try parseOwnershipDivideBlock()
+                    divisions = try parseOwnershipDivideBlock()
 
                 default:
                     throw ParserError.unexpectedToken(
@@ -133,33 +99,41 @@ public extension EntryCompilerParsing {
                 }
             }
 
-            try expect(.rBrace)
-
-            guard let dateISO, let pctStr else {
+            guard let date, let share else {
                 throw ParserError.unexpectedToken(current, expected: "effective_date and percentage in change", at: loc())
             }
 
-            meta["ownership.\(idx).date"] = dateISO
-            meta["ownership.\(idx).pct"] = pctStr
+            try expect(.rBrace)
 
-            if let r = reason {
-                meta["ownership.\(idx).reason"] = r
-            }
-
-            for (divideIndex, entry) in divideEntries.enumerated() {
-                meta["ownership.\(idx).divide.\(divideIndex).owner"] = entry.owner.printable
-                meta["ownership.\(idx).divide.\(divideIndex).pct"] = "\(entry.percent)"
-            }
-
-            idx += 1
+            changes.append(
+                OwnershipChange(
+                    state: OwnershipState(date: date, share: share, details: details),
+                    divisions: divisions
+                )
+            )
         }
 
         try expect(.rBrace)
-        return true
+        return changes
+    }
+
+    /// An ownership starts with the day itself, whatever time was written.
+    @inlinable
+    func parseOwnershipDate(
+        tz: TimeZone
+    ) throws -> Date {
+        let (_, spec) = try parseNamedDateOrInferExpecting(
+            names: ["effective_date", "date"],
+            tz: tz,
+            allowInfer: false
+        )
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = tz
+        return calendar.startOfDay(for: try spec.asAbsolute(loc: loc()))
     }
 
     @inlinable
-    func parseOwnershipDivideBlock() throws -> [(owner: EntityRef, percent: Decimal)] {
+    func parseOwnershipDivideBlock() throws -> [OwnershipDivision] {
         switch current {
         case .keyword("divide"), .ident("divide"):
             advance()
@@ -173,7 +147,7 @@ public extension EntryCompilerParsing {
 
         try expect(.lBrace)
 
-        var out: [(owner: EntityRef, percent: Decimal)] = []
+        var out: [OwnershipDivision] = []
 
         while current != .rBrace && current != .eof {
             switch current {
@@ -197,7 +171,7 @@ public extension EntryCompilerParsing {
     }
 
     @inlinable
-    func parseOwnershipDivideEntry() throws -> (owner: EntityRef, percent: Decimal) {
+    func parseOwnershipDivideEntry() throws -> OwnershipDivision {
         switch current {
         case .keyword("to"), .ident("to"):
             advance()
@@ -208,18 +182,18 @@ public extension EntryCompilerParsing {
             try expect(.rPar)
             try expect(.equals)
 
-            let percent = try expectDecimal()
+            let share = try expectPercentage()
 
-            return (owner: owner, percent: percent)
+            return OwnershipDivision(owner: owner, share: share)
 
         default:
             let owner = try parseOwnershipDivideTargetRef()
 
             try expect(.lPar)
-            let percent = try expectDecimal()
+            let share = try expectPercentage()
             try expect(.rPar)
 
-            return (owner: owner, percent: percent)
+            return OwnershipDivision(owner: owner, share: share)
         }
     }
 

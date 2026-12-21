@@ -6,6 +6,8 @@ import Position
 public enum ParserError: SemanticError, ErrorNamespaced, CustomStringConvertible {
     case unexpectedToken(EntryCompilerToken, expected: String, at: Position)
     case unterminatedBlock(Position)
+    /// It can be read, but it can't be right.
+    case invalid(String, at: Position)
     case deprecatedPathSegment(segment: String, suggestion: String, at: Position)
 
     public static let errorNamespace = "accounting.parser"
@@ -14,6 +16,7 @@ public enum ParserError: SemanticError, ErrorNamespaced, CustomStringConvertible
         switch self {
         case .unexpectedToken: "unexpected_token"
         case .unterminatedBlock: "unterminated_block"
+        case .invalid: "invalid"
         case .deprecatedPathSegment: "deprecated_path"
         }
     }
@@ -31,6 +34,12 @@ public enum ParserError: SemanticError, ErrorNamespaced, CustomStringConvertible
                 message: "A block isn't closed.",
                 reason: "It starts in \(location).",
                 recoverySuggestion: "Add the missing }."
+            )
+
+        case .invalid(let message, let location):
+            .init(
+                message: message,
+                reason: "In \(location)."
             )
 
         case .deprecatedPathSegment(let segment, let suggestion, let location):

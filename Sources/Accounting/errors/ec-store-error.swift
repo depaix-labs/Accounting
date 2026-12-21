@@ -132,7 +132,6 @@ public enum AccountStoreError: SemanticError, ErrorNamespaced, CustomStringConve
 }
 
 public enum TransactionStoreError: SemanticError, ErrorNamespaced, CustomStringConvertible, Sendable {
-    case missingID
     case duplicateID(Int)
     case notFound(id: Int, at: Position? = nil)
 
@@ -140,7 +139,6 @@ public enum TransactionStoreError: SemanticError, ErrorNamespaced, CustomStringC
 
     public var errorCode: String {
         switch self {
-        case .missingID: "missing_id"
         case .duplicateID: "duplicate"
         case .notFound: "unknown"
         }
@@ -148,9 +146,6 @@ public enum TransactionStoreError: SemanticError, ErrorNamespaced, CustomStringC
 
     public var errorPresentation: ErrorPresentation {
         switch self {
-        case .missingID:
-            .init(message: "A transaction has no id.")
-
         case .duplicateID(let id):
             .init(
                 message: "The transaction \(id) is defined twice.",

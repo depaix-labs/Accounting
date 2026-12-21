@@ -1,7 +1,7 @@
 import Accounting
 import Foundation
 
-extension OwnerEquity.Rollforward {
+extension EquityRollforward {
     public static func report(
         title: String = "Equity rollforward (backsolved)",
         allPeriods: [EquityPeriod],

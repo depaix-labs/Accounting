@@ -338,7 +338,7 @@ extension CostViews {
         private static func rounded(
             _ value: Decimal
         ) -> Decimal {
-            AccountingMoney.round(value)
+            Money.round(value)
         }
 
         @inline(__always)

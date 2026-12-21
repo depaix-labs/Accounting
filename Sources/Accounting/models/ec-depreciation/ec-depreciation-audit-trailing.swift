@@ -151,7 +151,7 @@ public extension Array where Element == ResolvedEntry {
             let origin = depreciationOrigin(for: e)
 
             for l in e.lines where l.entity == entity && l.account == account {
-                let amt = l.amount.magnitude
+                let amt = l.amount.value.magnitude
 
                 actual += amt
 

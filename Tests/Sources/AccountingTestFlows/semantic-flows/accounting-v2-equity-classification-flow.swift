@@ -95,13 +95,13 @@ private func correctionProfit(
     let first = try Ownership.History(
         owner: fixture.owner,
         initial: Ownership.State(
-            effectiveFrom: inception, share: Ownership.Share(percent: 60)
+            effectiveFrom: inception, share: Percentage(60)
         )
     )
     let second = try Ownership.History(
         owner: fixture.secondOwner,
         initial: Ownership.State(
-            effectiveFrom: inception, share: Ownership.Share(percent: 40)
+            effectiveFrom: inception, share: Percentage(40)
         )
     )
     let ownership = try Ownership.Structure(portfolio: Ownership.Portfolio(

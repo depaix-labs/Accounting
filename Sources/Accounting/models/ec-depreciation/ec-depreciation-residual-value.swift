@@ -2,9 +2,9 @@ import Foundation
 
 /// What an asset is still worth at the end of its life, as declared.
 public enum DepreciationResidual: Sendable, Codable, Hashable {
-    /// Percentage points of the cost: 20 is 20%, 1 is 1%.
-    case percentage(Decimal)
-    case amount(Decimal)
+    /// Of the acquisition cost.
+    case percentage(Percentage)
+    case amount(Money)
 }
 
 public struct DepreciationResidualValue: Sendable, Codable {
@@ -22,18 +22,18 @@ public struct DepreciationResidualValue: Sendable, Codable {
     public var percentage: Decimal {
         switch declared {
         case .percentage(let value):
-            return value
+            return value.percent
         case .amount(let value):
-            return acquisitionCost.cost == 0 ? 0 : value / acquisitionCost.cost * 100
+            return acquisitionCost.cost == 0 ? 0 : value.value / acquisitionCost.cost * 100
         }
     }
 
     public var amount: Decimal {
         switch declared {
         case .percentage(let value):
-            return AccountingMoney.round(max(0, acquisitionCost.cost * value / 100))
+            return Money.round(acquisitionCost.cost * value.fraction)
         case .amount(let value):
-            return AccountingMoney.round(max(0, value))
+            return value.value
         }
     }
 }

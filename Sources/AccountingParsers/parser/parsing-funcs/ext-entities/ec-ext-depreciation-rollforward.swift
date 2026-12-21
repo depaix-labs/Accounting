@@ -130,16 +130,4 @@ public extension EntryCompilerParsing {
         try expect(.rBrace)
         return true
     }
-
-    @inlinable
-    func parseUsefulLifeMonths(into meta: inout [String:String]) throws -> Bool {
-        guard current == .keyword("useful_life_months") || current == .ident("useful_life_months") else { return false }
-        advance(); try expect(.equals)
-        guard case let .number(n) = current else {
-            throw ParserError.unexpectedToken(current, expected: "number", at: loc())
-        }
-        meta["dep.useful_life_months"] = "\(n)"
-        advance()
-        return true
-    }
 }

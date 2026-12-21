@@ -88,14 +88,14 @@ public extension StatementEquityViewSettings {
                             )
 
                         case .split:
-                            guard let owner = row.owner, let percent = row.percent else {
+                            guard let owner = row.owner, let share = row.share else {
                                 throw StatementEquitySettingsError.invalidEntityPath([])
                             }
 
                             return .split(
                                 .init(
                                     owner: try owner.makeEntityRef(),
-                                    portion: percent / 100,
+                                    share: share,
                                     label: row.label,
                                     includeInSum: row.includeInSum ?? true
                                 )
@@ -112,7 +112,7 @@ public extension StatementEquityViewSettings {
                                     members: try row.members.map {
                                         EquityOwnerPortion(
                                             owner: try $0.owner.makeEntityRef(),
-                                            portion: $0.percent / 100
+                                            share: $0.share
                                         )
                                     },
                                     includeInSum: row.includeInSum ?? true

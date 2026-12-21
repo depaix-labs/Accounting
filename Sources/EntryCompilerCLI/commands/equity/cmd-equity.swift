@@ -99,7 +99,7 @@ enum EquityCommandRunner {
         let allPeriods: [EquityPeriod]
 
         if options.useAsync {
-            allPeriods = try await OwnerEquity.Rollforward.history_from_inception_async(
+            allPeriods = try await EquityRollforward.history_from_inception_async(
                 entries: context.result.entries,
                 endAsOf: targetPeriodEnd,
                 kind: kind,
@@ -108,7 +108,7 @@ enum EquityCommandRunner {
                 assemble: assembleBundle
             )
         } else {
-            allPeriods = try OwnerEquity.Rollforward.history_from_inception(
+            allPeriods = try EquityRollforward.history_from_inception(
                 entries: context.result.entries,
                 endAsOf: targetPeriodEnd,
                 kind: kind,
@@ -152,7 +152,7 @@ enum EquityCommandRunner {
         }()
 
         if options.useAsync {
-            try await OwnerEquity.Rollforward.history_async(
+            try await EquityRollforward.history_async(
                 title: "Equity (backsolved)",
                 allPeriods: allPeriods,
                 chart: chart,
@@ -171,7 +171,7 @@ enum EquityCommandRunner {
                 }
             )
         } else {
-            try OwnerEquity.Rollforward.history(
+            try EquityRollforward.history(
                 title: "Equity (backsolved)",
                 allPeriods: allPeriods,
                 chart: chart,

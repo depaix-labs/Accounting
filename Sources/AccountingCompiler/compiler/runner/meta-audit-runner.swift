@@ -161,7 +161,7 @@ public enum MetaAuditRunner {
             )
         }
 
-        let history = try OwnerEquity.Rollforward.history_from_inception(
+        let history = try EquityRollforward.history_from_inception(
             entries: result.entries,
             endAsOf: currentPeriodEnd,
             kind: kind,

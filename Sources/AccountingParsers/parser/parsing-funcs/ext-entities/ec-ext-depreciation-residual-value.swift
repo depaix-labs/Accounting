@@ -7,8 +7,7 @@ public extension EntryCompilerParsing {
     /// residual_value { amount = 300 }
     @inlinable
     func parseResidualValue(
-        into meta: inout [String:String],
-        captureInto residual: inout DepreciationResidual
+        into residual: inout DepreciationResidual
     ) throws -> Bool {
         let percentNames = ["residual_percent", "residual_percentage"]
         let isPercent = matchNameToken(percentNames) != nil
@@ -19,8 +18,7 @@ public extension EntryCompilerParsing {
 
         if current == .equals {
             advance()
-            let value = try expectDecimal()
-            residual = isPercent ? .percentage(value) : .amount(value)
+            residual = isPercent ? .percentage(try expectPercentage()) : .amount(try expectMoney())
         } else {
             try expect(.lBrace)
             var found: DepreciationResidual?
@@ -33,7 +31,7 @@ public extension EntryCompilerParsing {
                         throw ParserError.unexpectedToken(current, expected: "one percentage or amount", at: loc())
                     }
                     advance(); try expect(.equals)
-                    found = .percentage(try expectDecimal())
+                    found = .percentage(try expectPercentage())
 
                 case .ident("amount"), .keyword("amount"),
                      .ident("value"), .keyword("value"):
@@ -41,7 +39,7 @@ public extension EntryCompilerParsing {
                         throw ParserError.unexpectedToken(current, expected: "one percentage or amount", at: loc())
                     }
                     advance(); try expect(.equals)
-                    found = .amount(try expectDecimal())
+                    found = .amount(try expectMoney())
 
                 default:
                     throw ParserError.unexpectedToken(current, expected: "percentage or amount", at: loc())
@@ -55,12 +53,6 @@ public extension EntryCompilerParsing {
             residual = found
         }
 
-        switch residual {
-        case .percentage(let value):
-            meta["dep.residual.percent"] = "\(value)"
-        case .amount(let value):
-            meta["dep.residual.amount"] = "\(value)"
-        }
         return true
     }
 }

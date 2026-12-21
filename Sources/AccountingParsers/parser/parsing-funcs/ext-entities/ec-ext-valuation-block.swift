@@ -40,36 +40,20 @@ public extension EntryCompilerParsing {
     func parseAcquisitionCostBlock() throws -> AssetAcquisitionCost {
         try expect(.lBrace)
 
-        var direct: Decimal?
-        var indirect: Decimal = 0
+        var direct: Money?
+        var indirect: Money = .zero
 
         while current != .rBrace && current != .eof {
             switch current {
             case .ident("direct"), .keyword("direct"):
                 advance()
                 try expect(.equals)
-                guard case let .number(n) = current else {
-                    throw ParserError.unexpectedToken(
-                        current,
-                        expected: "number",
-                        at: loc()
-                    )
-                }
-                direct = n
-                advance()
+                direct = try expectMoney()
 
             case .ident("indirect"), .keyword("indirect"):
                 advance()
                 try expect(.equals)
-                guard case let .number(n) = current else {
-                    throw ParserError.unexpectedToken(
-                        current,
-                        expected: "number",
-                        at: loc()
-                    )
-                }
-                indirect = n
-                advance()
+                indirect = try expectMoney()
 
             default:
                 throw ParserError.unexpectedToken(

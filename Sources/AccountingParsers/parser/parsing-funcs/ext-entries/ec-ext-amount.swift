@@ -4,7 +4,7 @@ import Accounting
 // Parsing functions for Entries
 public extension EntryCompilerParsing {
     // ---- Common atoms used across parsers
-    func parseAmountDirective() throws -> (Direction, Decimal) {
+    func parseAmountDirective() throws -> (Direction, Money) {
         guard current == .keyword("debit") || current == .keyword("credit")
            || current == .keyword("dr")    || current == .keyword("cr")
         else {
@@ -13,11 +13,6 @@ public extension EntryCompilerParsing {
         let dir: Direction = (current == .keyword("debit") || current == .keyword("dr")) ? .debit : .credit
         advance()
         try expect(.equals)
-        guard case let .number(n) = current else {
-            throw ParserError.unexpectedToken(current, expected: "number", at: loc())
-        }
-        let amt = n
-        advance()
-        return (dir, amt)
+        return (dir, try expectMoney())
     }
 }

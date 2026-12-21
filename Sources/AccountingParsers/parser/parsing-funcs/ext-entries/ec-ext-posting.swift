@@ -13,7 +13,7 @@ public extension EntryCompilerParsing {
         var entityRef: EntityRef?
         var accountRef: AccountRef?
         var direction: Direction?
-        var amount: Decimal?
+        var amount: Money?
         var adjustment: InventoryAdjustment?
 
         while current != .rBrace && current != .eof {

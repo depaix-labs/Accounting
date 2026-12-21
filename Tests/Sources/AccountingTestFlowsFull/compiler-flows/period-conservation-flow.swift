@@ -41,7 +41,7 @@ extension AccountingTestFlowsSuite {
 
                 let entries: [ResolvedEntry] = events.map { event in
                     let (id, date, change) = event
-                    let amount = Decimal(Swift.abs(change))
+                    let amount = Money(integerLiteral: Swift.abs(change))
                     return ResolvedEntry(
                         id: id, date: .absolute(date),
                         lines: [
@@ -64,7 +64,7 @@ extension AccountingTestFlowsSuite {
                 func bankTotal(_ source: [ResolvedEntry]) -> Decimal {
                     source.reduce(into: Decimal(0)) { total, entry in
                         for line in entry.lines where line.account == bank {
-                            total += line.direction == .debit ? line.amount : -line.amount
+                            total += line.direction == .debit ? line.amount.value : -line.amount.value
                         }
                     }
                 }
@@ -315,8 +315,8 @@ extension AccountingTestFlowsSuite {
                     routing: routing,
                     profitShareCode: profitShareCode,
                     ownershipSlices: [
-                        OwnershipSlice(entityId: 10, percent: Decimal(3) / 5),
-                        OwnershipSlice(entityId: 11, percent: Decimal(2) / 5)
+                        OwnershipSlice(entityId: 10, share: try Percentage(60)),
+                        OwnershipSlice(entityId: 11, share: try Percentage(40))
                     ]
                 )
                 try Expect.equal(

@@ -1,7 +1,7 @@
 import Accounting
 import Foundation
 
-extension OwnerEquity.Rollforward {
+extension EquityRollforward {
     public static func history(
         title: String = "Equity rollforward (backsolved)",
         allPeriods: [EquityPeriod],
@@ -132,7 +132,7 @@ public enum EquityHistoryError: LocalizedError, Equatable {
     }
 }
 
-extension OwnerEquity.Rollforward {
+extension EquityRollforward {
     private struct Slice: Sendable {
         let label: String
         let window: PeriodWindow

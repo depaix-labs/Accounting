@@ -1,7 +1,7 @@
 import Accounting
 import Foundation
 
-extension OwnerEquity.Rollforward {
+extension EquityRollforward {
     public static func allocateProfitForPeriod(
         bundle: StatementBundle,
         chart: CompiledChart,
@@ -22,7 +22,7 @@ extension OwnerEquity.Rollforward {
         let usePosted = absD(aowSum - niTotal) <= 0.01
 
         // Ownership slices (ONLY for NI allocation fallback)
-        let weights = Dictionary(uniqueKeysWithValues: entities.ownershipSlices(asOf: asOf).map { ($0.entityId, $0.percent) })
+        let weights = Dictionary(uniqueKeysWithValues: entities.ownershipSlices(asOf: asOf).map { ($0.entityId, $0.share.fraction) })
         let ownerIds = Set(aow.keys).union(weights.keys)
 
         var used: [Int: Decimal] = [:], eff: [Int: Decimal] = [:]
@@ -32,7 +32,7 @@ extension OwnerEquity.Rollforward {
                 used[oid] = amt
                 eff[oid] = (niTotal == 0) ? 0 : (amt / niTotal)
             }
-            return .init(niTotal: niTotal, usePosted: true, usedAmounts: used, effectivePercents: eff, source: .postedAOW)
+            return .init(niTotal: niTotal, usePosted: true, usedAmounts: used, effectiveShares: eff, source: .postedAOW)
         } else {
             // The same split that put the profit in the balance sheet.
             guard let split = bundle.profitSplit else {
@@ -50,7 +50,7 @@ extension OwnerEquity.Rollforward {
                 niTotal: niTotal,
                 usePosted: false,
                 usedAmounts: used,
-                effectivePercents: eff,
+                effectiveShares: eff,
                 source: split.changes.isEmpty ? .slices(asOf: split.asOf ?? asOf, timeZone: split.timeZone) : .changing(split.changes, timeZone: split.timeZone)
             )
         }

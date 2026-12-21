@@ -47,12 +47,12 @@ public func buildEffectiveEquityAllocation(
             continue
         }
 
-        guard let oe = def.ownerEquity else {
+        guard let ownership = def.ownership else {
             continue
         }
 
-        let divideEntries = oe.divideEntries(on: asOf)
-        guard !divideEntries.isEmpty else {
+        let divisions = ownership.divisions(on: asOf)
+        guard !divisions.isEmpty else {
             continue
         }
 
@@ -73,13 +73,13 @@ public func buildEffectiveEquityAllocation(
                 ?? key.identifier(displaying: .fullchain)
         )
 
-        for entry in divideEntries {
-            let fraction = entry.fraction
+        for division in divisions {
+            let fraction = division.share.fraction
             guard fraction != 0 else {
                 continue
             }
 
-            let resolved = try entities.resolve(entry.owner, at: nil)
+            let resolved = try entities.resolve(division.owner, at: nil)
 
             guard let targetOwnerId = idIndex[resolved.key] else {
                 throw EffectiveEquityAllocationError.missingOwnerID(

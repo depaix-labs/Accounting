@@ -95,7 +95,6 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "commission_date",
         "method",
         "useful_life", 
-        "useful_life_months",
         "residual_value",
         "linked_entry",
         "capex",

@@ -48,6 +48,7 @@ enum AccountingTestFlowsSuite: TestFlowRegistry {
         lspAccountingSurfaceFlow,
         parsingLexingSetsFlow,
         strictInputFlow,
+        valuesFlow,
 
         entryGrammarFlow,
         vatGrammarFlow,

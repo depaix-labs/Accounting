@@ -35,7 +35,7 @@ extension AccountingTestFlowsSuite {
                     _ id: Int,
                     _ entity: EntityKey,
                     _ date: Date,
-                    _ amount: Decimal
+                    _ amount: Money
                 ) -> ResolvedEntry {
                     ResolvedEntry(
                         id: id,
@@ -56,7 +56,7 @@ extension AccountingTestFlowsSuite {
                     method: .straight_line,
                     acquisitionCost: AssetAcquisitionCost(direct: 720),
                     usefulLifeYears: 3,
-                    residual: .percentage(0),
+                    residual: .percentage(.zero),
                     effectiveDate: day(1, 1),
                     account: account,
                     contra: contra

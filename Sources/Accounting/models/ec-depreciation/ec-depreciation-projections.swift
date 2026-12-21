@@ -189,21 +189,21 @@ private func depBuildStraightLineMonthlySlices(
             break
         }
 
-        let currentCumulative = AccountingMoney.round(
+        let currentCumulative = Money.round(
             depreciableBase * Decimal(monthIndex) / Decimal(lifeMonths)
         )
 
-        let depreciation = AccountingMoney.round(
+        let depreciation = Money.round(
             currentCumulative - previousCumulative
         )
 
-        let nbvOpening = AccountingMoney.round(
+        let nbvOpening = Money.round(
             acquisitionCost - previousCumulative
         )
 
         let nbvClosing = max(
             residualAmount,
-            AccountingMoney.round(acquisitionCost - currentCumulative)
+            Money.round(acquisitionCost - currentCumulative)
         )
 
         slices.append(
@@ -244,7 +244,7 @@ private func depAggregateMonthlySlicesIntoQuarterly(
             break
         }
 
-        let depreciation = AccountingMoney.round(
+        let depreciation = Money.round(
             bucket.reduce(Decimal.zero) { partial, slice in
                 partial + slice.depreciation
             }

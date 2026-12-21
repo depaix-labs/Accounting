@@ -8,7 +8,7 @@ public struct ResolvedLine: Hashable, Codable, Sendable {
     /// Distinct project-local posting identity, when the source was resolved through a local catalog.
     public let localAccount: AccountKey?
     public let direction: Direction
-    public let amount: Decimal
+    public let amount: Money
     public let adjustment: InventoryAdjustment?
 
     public let location: Position?
@@ -17,7 +17,7 @@ public struct ResolvedLine: Hashable, Codable, Sendable {
         entity: EntityKey,
         account: AccountKey,
         direction: Direction,
-        amount: Decimal,
+        amount: Money,
         adjustment: InventoryAdjustment?,
         localAccount: AccountKey? = nil,
 
@@ -84,7 +84,7 @@ public struct ResolvedEntry: Hashable, Codable, Sendable {
     public func assertBalancing() throws {
         var sum: Decimal = 0
         for l in lines {
-            sum += (l.direction == .debit ? +l.amount : -l.amount)
+            sum += (l.direction == .debit ? +l.amount.value : -l.amount.value)
         }
         if sum != 0 {
             throw CompilingAssertionError.unbalanced(id: id, delta: sum)

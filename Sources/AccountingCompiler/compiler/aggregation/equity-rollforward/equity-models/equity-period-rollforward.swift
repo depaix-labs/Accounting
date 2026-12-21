@@ -9,7 +9,7 @@ public struct PeriodRollforward: Sendable {
     public let endByOwner: [Int: Decimal]
     public let niTotal: Decimal
     public let winstSource: WinstSource
-    public let allocationNote: [Int: (percent: Decimal, amount: Decimal)]
+    public let allocationNote: [Int: (share: Decimal, amount: Decimal)]
     public let openingTotal: Decimal
     public let closingTotal: Decimal
 
@@ -21,7 +21,7 @@ public struct PeriodRollforward: Sendable {
         endByOwner: [Int: Decimal],
         niTotal: Decimal,
         winstSource: WinstSource,
-        allocationNote: [Int: (percent: Decimal, amount: Decimal)],
+        allocationNote: [Int: (share: Decimal, amount: Decimal)],
         openingTotal: Decimal,
         closingTotal: Decimal
     ) {
