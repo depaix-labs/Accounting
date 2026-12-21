@@ -51,6 +51,7 @@ public struct DepreciationAuditReport: Codable, Sendable {
     public let items: [DepreciationAuditItem]
     public let tolerance: Decimal
     public let horizonEnd: Date
+    public let calendar: Calendar
 
     public var failures: [DepreciationAuditItem] {
         items.filter { $0.coverage == .none }

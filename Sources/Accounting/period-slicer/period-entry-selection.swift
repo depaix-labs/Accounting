@@ -37,7 +37,8 @@ public struct PeriodEntrySelection: Sendable {
                         to: start
                     )!
                     return calendar.dayEnd(previousDay)
-                }
+                },
+                timeZone: calendar.timeZone
             )
         }
 

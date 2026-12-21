@@ -5,7 +5,7 @@ public enum KIAProjection {
     public static func run(
         entities: EntityStore,
         request: KIAProjectionRequest,
-        calendar: Calendar = Calendar(identifier: .gregorian)
+        calendar: Calendar
     ) -> KIAProjectionResult {
         let assessed = KIAAssetAssessor.assess(
             entities: entities,
@@ -25,6 +25,7 @@ public enum KIAProjection {
 
         return KIAProjectionResult(
             taxYear: request.period.taxYear,
+            timeZone: calendar.timeZone,
             qualifyingInvestmentTotal: total,
             deduction: deduction,
             qualifiedAssets: assessed.qualified,

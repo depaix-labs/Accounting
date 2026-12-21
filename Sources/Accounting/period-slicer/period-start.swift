@@ -76,9 +76,9 @@ public func nextPeriodStart(
 public func labelForPeriodStart(
     _ start: Date,
     kind: PeriodKind,
-    calendar base: Calendar = .init(identifier: .gregorian)
+    calendar base: Calendar
 ) -> String {
-    let cal = (kind == .week) ? isoWeekCalendar(base) : base
+    let cal = (kind == .week) ? periodCalendar(timeZone: base.timeZone) : base
 
     switch kind {
     case .year:

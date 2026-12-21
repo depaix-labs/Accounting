@@ -36,6 +36,7 @@ extension AssetViews {
                 for row in rows {
                     render(
                         row,
+                        timeZone: report.timeZone,
                         into: &lines
                     )
                     lines.append("")
@@ -51,6 +52,7 @@ extension AssetViews {
 
         private static func render(
             _ row: AssetValidationRow,
+            timeZone: TimeZone,
             into lines: inout [String]
         ) {
             let marker = issueMarker(for: row)
@@ -64,13 +66,13 @@ extension AssetViews {
             }
 
             if let acquisitionDate = row.acquisitionDate {
-                lines.append("    Acquisition date: \(fmtDate(acquisitionDate))")
+                lines.append("    Acquisition date: \(localDateString(acquisitionDate, timeZone: timeZone))")
             } else {
                 lines.append("    Acquisition date: —")
             }
 
             if let commissionDate = row.commissionDate {
-                lines.append("    Commission date: \(fmtDate(commissionDate))")
+                lines.append("    Commission date: \(localDateString(commissionDate, timeZone: timeZone))")
             } else {
                 lines.append("    Commission date: —")
             }
@@ -117,7 +119,7 @@ extension AssetViews {
                     let entryID = match.entryId.map(String.init) ?? "—"
 
                     lines.append(
-                        "        - entry \(entryID) | \(fmtDate(match.date)) | \(direction) | \(fmt(match.amount))"
+                        "        - entry \(entryID) | \(localDateString(match.date, timeZone: timeZone)) | \(direction) | \(fmt(match.amount))"
                     )
                 }
             }
@@ -217,13 +219,5 @@ extension AssetViews {
                 ?? value.description
         }
 
-        private static func fmtDate(
-            _ date: Date
-        ) -> String {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd"
-            return formatter.string(from: date)
-        }
     }
 }

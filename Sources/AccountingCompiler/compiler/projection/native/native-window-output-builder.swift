@@ -13,7 +13,7 @@ public extension NativeOutputBuilder {
         cut: AssembleCut,
         omslag: OmslagMode,
         entity: BusinessEntity = .vof,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) throws -> NativeCompileOutput {
         let prepared = try PeriodAssembler.prepareValidatedPeriod(
             windows: windows,

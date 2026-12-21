@@ -6,7 +6,7 @@ public enum KIAAssetAssessor {
         entities: EntityStore,
         taxYear: Int,
         config: KIAConfig,
-        calendar: Calendar = Calendar(identifier: .gregorian)
+        calendar: Calendar
     ) -> KIAAssessmentResult {
         var qualified: [KIAQualifiedAsset] = []
         var excluded: [KIAExcludedAsset] = []

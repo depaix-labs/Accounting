@@ -24,9 +24,7 @@ extension VATCommand {
                 settings: context.settings
             )
 
-            let calendar = periodCalendar(
-                timeZone: context.settings.entry.defaultTimezone
-            )
+            let calendar = context.calendar
 
             let periodLabel = VATCommand.makePeriodLabel(
                 request: options.period,

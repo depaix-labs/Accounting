@@ -89,7 +89,8 @@ extension AccountingTestFlowsSuite {
                 let report = try VATFilingBuilder.build(
                     resolvedEntries: entries, chart: chart,
                     window: PeriodWindow(
-                        from: day(2026, 4, 1), to: day(2026, 6, 30).addingTimeInterval(86399)
+                        from: day(2026, 4, 1), to: day(2026, 6, 30).addingTimeInterval(86399),
+                        timeZone: calendar.timeZone
                     ),
                     targetPeriod: q2, statusQuarter: nil,
                     balanceSheetNetPosition: nil, calendar: calendar
@@ -120,7 +121,8 @@ extension AccountingTestFlowsSuite {
                     return try VATFilingBuilder.build(
                         resolvedEntries: entries, chart: chart,
                         window: PeriodWindow(
-                            from: day(2026, 4, 1), to: day(2026, 6, 30).addingTimeInterval(86399)
+                            from: day(2026, 4, 1), to: day(2026, 6, 30).addingTimeInterval(86399),
+                        timeZone: calendar.timeZone
                         ),
                         targetPeriod: q2, statusQuarter: nil,
                         balanceSheetNetPosition: nil, calendar: calendar
@@ -173,7 +175,8 @@ extension AccountingTestFlowsSuite {
                     ],
                     chart: chart,
                     window: PeriodWindow(
-                        from: day(2026, 7, 1), to: day(2026, 9, 30).addingTimeInterval(86399)
+                        from: day(2026, 7, 1), to: day(2026, 9, 30).addingTimeInterval(86399),
+                        timeZone: calendar.timeZone
                     ),
                     targetPeriod: VATPeriod(year: 2026, quarter: .q3), statusQuarter: nil,
                     balanceSheetNetPosition: nil, calendar: calendar

@@ -203,15 +203,18 @@ public struct VATStatusReport: Sendable, Codable, SectionedPresentableOutput {
     public let title: String
     public let quarters: [VATStatusQuarter]
     public let tolerance: Decimal
+    public let timeZone: TimeZone
 
     public init(
         title: String,
         quarters: [VATStatusQuarter],
-        tolerance: Decimal
+        tolerance: Decimal,
+        timeZone: TimeZone
     ) {
         self.title = title
         self.quarters = quarters
         self.tolerance = tolerance
+        self.timeZone = timeZone
     }
 
     public var flaggedQuarters: [VATStatusQuarter] {

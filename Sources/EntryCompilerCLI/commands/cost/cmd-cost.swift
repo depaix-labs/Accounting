@@ -31,9 +31,7 @@ enum CostCommand: ArgumentCommand {
                 timeZone: context.settings.entry.defaultTimezone
             )
 
-            let calendar = periodCalendar(
-                timeZone: context.settings.entry.defaultTimezone
-            )
+            let calendar = context.calendar
 
             let current = try NativeOutputBuilder.buildPeriodOutput(
                 result: context.result,

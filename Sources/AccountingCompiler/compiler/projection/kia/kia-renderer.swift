@@ -69,7 +69,7 @@ public enum KIARenderer {
                 if let details = asset.details, !details.isEmpty {
                     lines.append("    Details: \(details)")
                 }
-                lines.append("    Date: \(dateString(asset.acquisitionDate))")
+                lines.append("    Date: \(localDateString(asset.acquisitionDate, timeZone: result.timeZone))")
                 lines.append("    Total amount: \(fmt(asset.totalAmount))")
                 lines.append("    Qualifying amount: \(fmt(asset.qualifyingAmount))")
 
@@ -111,7 +111,7 @@ public enum KIARenderer {
                 lines.append(record.entityKey.identifier(displaying: .fullchain))
                 lines.append("    Display name: \(record.displayName)")
                 lines.append("    Candidate: \(record.wasCandidate ? "yes" : "no")")
-                lines.append("    Commission date: \(record.commissionDate.map(dateString) ?? "—")")
+                lines.append("    Commission date: \(record.commissionDate.map { localDateString($0, timeZone: result.timeZone) } ?? "—")")
                 lines.append("    Acquisition cost: \(record.acquisitionCost.map(fmt) ?? "—")")
                 lines.append("    Share summary: \(record.shareSummary ?? "—")")
                 lines.append("    Outcome: \(outcomeString(record.outcome))")
@@ -200,13 +200,6 @@ public enum KIARenderer {
         nf.minimumFractionDigits = 2
         nf.maximumFractionDigits = 2
         return nf.string(from: value as NSDecimalNumber) ?? value.description
-    }
-
-    private static func dateString(_ date: Date) -> String {
-        let df = DateFormatter()
-        df.locale = Locale(identifier: "en_US_POSIX")
-        df.dateFormat = "yyyy-MM-dd"
-        return df.string(from: date)
     }
 
     private static func reasonString(_ reason: KIAQualificationReason) -> String {

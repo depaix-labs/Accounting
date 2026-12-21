@@ -22,9 +22,7 @@ enum AssetsAcquiredCommand: ParsedArgumentCommand {
             timeZone: context.settings.entry.defaultTimezone
         )
 
-        let calendar = periodCalendar(
-            timeZone: context.settings.entry.defaultTimezone
-        )
+        let calendar = context.calendar
 
         let report = try AssetViews.AcquiredAssetsBuilder.build(
             result: context.result,

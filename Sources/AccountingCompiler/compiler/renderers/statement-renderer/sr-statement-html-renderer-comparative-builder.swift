@@ -557,7 +557,7 @@ extension StatementHTMLRenderer {
     static func comparativeColumnTitle(
         for period: PeriodAssembleResultPeriod
     ) -> String {
-        let calendar = Calendar(identifier: .gregorian)
+        let calendar = periodCalendar(timeZone: period.range.timeZone)
 
         switch (period.range.from, period.range.to) {
         case let (.some(from), .some(to)):

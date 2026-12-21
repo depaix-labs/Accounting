@@ -19,12 +19,12 @@ extension EntryCompilerDefaults {
 
             let quarter = YearQuarter.lastCompleted(
                 timeZone: timeZone,
-                calendar: Calendar(identifier: .gregorian)
+                calendar: periodCalendar(timeZone: timeZone)
             )
 
             return quarter.startDate(
                 timeZone: timeZone,
-                calendar: Calendar(identifier: .gregorian)
+                calendar: periodCalendar(timeZone: timeZone)
             )
         }
     }
@@ -136,9 +136,7 @@ extension EntryCompilerSlugs {
             )
 
         default:
-            return window.filenameSlug(
-                timeZone: timeZone
-            )
+            return window.filenameSlug()
         }
     }
 }

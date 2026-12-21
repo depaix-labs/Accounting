@@ -101,7 +101,8 @@ extension AccountingTestFlowsSuite {
                         entities: EntityStore([:]),
                         accounts: AccountStore(nodes: []),
                         resolvedEntries: [unresolved],
-                        through: fixedEnd
+                        through: fixedEnd,
+                        options: .init(calendar: periodCalendar(timeZone: .gmt))
                     )
                     try Expect.true(false, "audit rejects unresolved posting dates")
                 } catch let error as DepreciationAuditHorizonError {
@@ -112,7 +113,8 @@ extension AccountingTestFlowsSuite {
                     entities: EntityStore([:]),
                     accounts: AccountStore(nodes: []),
                     resolvedEntries: [],
-                    through: fixedEnd
+                    through: fixedEnd,
+                    options: .init(calendar: periodCalendar(timeZone: .gmt))
                 )
                 try Expect.equal(emptyReport.horizonEnd, fixedEnd, "explicit horizon permits empty ledger")
             }

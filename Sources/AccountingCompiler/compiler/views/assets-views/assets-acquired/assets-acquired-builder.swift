@@ -7,7 +7,7 @@ extension AssetViews {
             result: EntryCompileDriver.Result,
             period: PeriodWindow,
             anchor: Date,
-            calendar: Calendar = Calendar(identifier: .gregorian)
+            calendar: Calendar
         ) throws -> AcquiredAssetsReport {
             let entities = try DepreciationResolutionPass.run(
                 on: result.entities,

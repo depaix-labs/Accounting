@@ -38,7 +38,7 @@ public extension EntityStore {
     func projectDepreciation(
         through endDate: Date,
         granularity: DepreciationGranularity = .monthly,
-        calendar: Calendar = .init(identifier: .gregorian)
+        calendar: Calendar
     ) throws -> [EntityKey: [DepreciationSlice]] {
         let map = try collectDepreciationOrThrow()
         var out: [EntityKey: [DepreciationSlice]] = [:]

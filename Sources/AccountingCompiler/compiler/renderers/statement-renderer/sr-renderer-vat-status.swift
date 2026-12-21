@@ -242,7 +242,7 @@ public extension StatementHTMLRenderer {
                                                     }
                                                     HTML.td {
                                                         HTML.text(
-                                                            fmtVATStatusDate(entry.postingDate)
+                                                            localDateString(entry.postingDate, timeZone: report.timeZone)
                                                         )
                                                     }
                                                     HTML.td {
@@ -450,15 +450,4 @@ private func fmtVATStatusAmount(
 
     return formatter.string(from: value as NSDecimalNumber)
         ?? value.description
-}
-
-@inline(__always)
-private func fmtVATStatusDate(
-    _ date: Date
-) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "en_US_POSIX")
-    formatter.timeZone = TimeZone(secondsFromGMT: 0)
-    formatter.dateFormat = "yyyy-MM-dd"
-    return formatter.string(from: date)
 }

@@ -12,9 +12,7 @@ extension EntryCompilerSlugs {
             "assets-overview",
             kind.rawValue,
             toDate ? "to-date" : nil,
-            window.filenameSlug(
-                timeZone: timeZone
-            ),
+            window.filenameSlug(),
         ]
         .compactMap { $0 }
         .joined(separator: "-")
@@ -30,9 +28,7 @@ extension EntryCompilerSlugs {
             "assets-shares",
             kind.rawValue,
             history ? "history" : nil,
-            window.filenameSlug(
-                timeZone: timeZone
-            ),
+            window.filenameSlug(),
         ]
         .compactMap { $0 }
         .joined(separator: "-")

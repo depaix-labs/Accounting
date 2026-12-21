@@ -113,13 +113,16 @@ public struct AssetValidationRow: Sendable {
 
 public struct AssetValidationReport: PresentableOutput {
     public let rows: [AssetValidationRow]
+    public let timeZone: TimeZone
     public let diagnosticsCounts: [String: Int]
 
     public init(
         rows: [AssetValidationRow],
+        timeZone: TimeZone,
         diagnosticsCounts: [String: Int]
     ) {
         self.rows = rows
+        self.timeZone = timeZone
         self.diagnosticsCounts = diagnosticsCounts
     }
 

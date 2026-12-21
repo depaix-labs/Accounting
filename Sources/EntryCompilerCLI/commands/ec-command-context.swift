@@ -6,6 +6,13 @@ struct EntryCompilerCommandContext {
     var root: URL
     var settings: EntryCompilerSettings
     var result: EntryCompileDriver.Result
+
+    /// The calendar for everything this command does with dates, in the zone of the settings.
+    var calendar: Calendar {
+        periodCalendar(
+            timeZone: settings.entry.defaultTimezone
+        )
+    }
 }
 
 enum EntryCompilerCommandContextBuilder {

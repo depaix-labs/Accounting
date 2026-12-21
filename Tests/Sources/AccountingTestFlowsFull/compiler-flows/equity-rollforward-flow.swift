@@ -177,7 +177,8 @@ extension AccountingTestFlowsSuite {
                 // The quarter spans the change on 1 March. 1000 was booked before it, 100 after.
                 let quarter = PeriodWindow(
                     from: calendar.date(from: DateComponents(year: 2025, month: 1, day: 1)),
-                    to: calendar.date(from: DateComponents(year: 2025, month: 4, day: 1))!.addingTimeInterval(-1)
+                    to: calendar.date(from: DateComponents(year: 2025, month: 4, day: 1))!.addingTimeInterval(-1),
+                        timeZone: calendar.timeZone
                 )
 
                 func split(

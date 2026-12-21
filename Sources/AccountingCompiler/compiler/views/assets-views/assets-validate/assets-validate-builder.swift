@@ -5,6 +5,7 @@ extension AssetViews {
     public enum AssetValidationBuilder {
         public static func build(
             result: EntryCompileDriver.Result,
+            timeZone: TimeZone,
             tolerance: Decimal = 0
         ) throws -> AssetValidationReport {
             let entities = try DepreciationResolutionPass.run(
@@ -150,6 +151,7 @@ extension AssetViews {
 
             return .init(
                 rows: rows,
+                timeZone: timeZone,
                 diagnosticsCounts: diagnosticsCounts
             )
         }

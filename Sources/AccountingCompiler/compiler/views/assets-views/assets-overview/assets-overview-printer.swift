@@ -63,6 +63,7 @@ extension AssetViews {
                 lines.append("")
                 render(
                     section: group,
+                    timeZone: overview.period.timeZone,
                     options: options,
                     into: &lines
                 )
@@ -113,6 +114,7 @@ extension AssetViews {
 
         private static func render(
             section group: AssetsOverviewGroup,
+            timeZone: TimeZone,
             options: AssetsOverviewRenderOptions,
             into lines: inout [String]
         ) {
@@ -196,6 +198,7 @@ extension AssetViews {
                     for row in rows {
                         renderDiagnosticRow(
                             row,
+                            timeZone: timeZone,
                             into: &lines
                         )
                         lines.append("")
@@ -346,6 +349,7 @@ extension AssetViews {
 
         private static func renderDiagnosticRow(
             _ row: AssetsOverviewRow,
+            timeZone: TimeZone,
             into lines: inout [String]
         ) {
             lines.append(row.displayName)
@@ -364,13 +368,13 @@ extension AssetViews {
             }
 
             if let acquisitionDate = row.acquisitionDate {
-                lines.append("    Acquisition date: \(fmtDate(acquisitionDate))")
+                lines.append("    Acquisition date: \(localDateString(acquisitionDate, timeZone: timeZone))")
             } else {
                 lines.append("    Acquisition date: —")
             }
 
             if let commissionDate = row.commissionDate {
-                lines.append("    Commission date: \(fmtDate(commissionDate))")
+                lines.append("    Commission date: \(localDateString(commissionDate, timeZone: timeZone))")
             } else {
                 lines.append("    Commission date: —")
             }
@@ -490,14 +494,6 @@ extension AssetViews {
             "\(fmt(value, digits: digits))%"
         }
 
-        private static func fmtDate(
-            _ date: Date
-        ) -> String {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd"
-            return formatter.string(from: date)
-        }
 
         private static func appendShareBreakdown(
             _ breakdown: [AssetsOverviewOwnerShareAmounts],

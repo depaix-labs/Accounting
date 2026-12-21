@@ -106,7 +106,7 @@ public extension DepreciationAuditReport {
             out.append("Amounts:")
             appendTotalsBlock(&out, indent: "  ", totals: totals(for: items))
 
-            let cal = Calendar(identifier: .iso8601)
+            let cal = calendar
 
             if opts.showPerYearAmounts {
                 var byYear: [Int: [DepreciationAuditItem]] = [:]
@@ -158,10 +158,6 @@ public extension DepreciationAuditReport {
                     byPeriod[key, default: []].append(item)
                 }
 
-                let df = ISO8601DateFormatter()
-                if opts.useISODateOnly {
-                    df.formatOptions = [.withFullDate]
-                }
 
                 out.append("")
                 out.append("Per-period amounts:")
@@ -173,8 +169,8 @@ public extension DepreciationAuditReport {
                     return lhs.start < rhs.start
                 }) {
                     let bucket = byPeriod[key] ?? []
-                    let start = df.string(from: key.start)
-                    let end = df.string(from: key.end)
+                    let start = localDateString(key.start, timeZone: calendar.timeZone)
+                    let end = localDateString(key.end.addingTimeInterval(-1), timeZone: calendar.timeZone)
 
                     out.append("  \(start) → \(end)")
                     appendTotalsBlock(&out, indent: "    ", totals: totals(for: bucket))
@@ -191,17 +187,13 @@ public extension DepreciationAuditReport {
         }()
 
         if !failuresToRender.isEmpty {
-            let df = ISO8601DateFormatter()
-            if opts.useISODateOnly {
-                df.formatOptions = [.withFullDate]
-            }
 
             out.append("")
             out.append("Audit items:")
 
             for item in failuresToRender {
-                let start = df.string(from: item.periodStart)
-                let end = df.string(from: item.periodEnd)
+                let start = localDateString(item.periodStart, timeZone: calendar.timeZone)
+                let end = localDateString(item.periodEnd.addingTimeInterval(-1), timeZone: calendar.timeZone)
 
                 out.append("  • \(item.entity.identifier(displaying: .fullchain))")
                 out.append("    account: [\(item.account.code)]")
@@ -228,7 +220,7 @@ public extension DepreciationAuditReport {
                 for d in item.details.prefix(8) {
                     let suffix = d.note.map { "  \($0)" } ?? ""
                     out.append(
-                        "    ↳ [\(d.origin.displayLabel)] entry \(d.entryId ?? "—")  \(df.string(from: d.date))  \(fmt(d.amount))\(suffix)"
+                        "    ↳ [\(d.origin.displayLabel)] entry \(d.entryId ?? "—")  \(localDateString(d.date, timeZone: calendar.timeZone))  \(fmt(d.amount))\(suffix)"
                     )
                 }
 

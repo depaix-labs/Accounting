@@ -38,32 +38,14 @@ enum KIACommand: ArgumentCommand {
             _ options: Options,
             invocation: ParsedInvocation
         ) async throws {
-            let provided = URL(
-                fileURLWithPath: options.project.resolvedPath,
-                isDirectory: true
+            let context = try await EntryCompilerCommandContextBuilder.build(
+                project: options.project,
+                trace: false,
+                verbose: options.verbose
             )
-
-            let root = EntryCompilerProject.findRoot(
-                startingAt: provided
-            ) ?? provided
-
-            let compiled = try await EntryCompileDriver.compile(
-                projectRoot: root,
-                setting: .init(
-                    entities: true,
-                    accounts: true,
-                    transactions: true,
-                    entries: true,
-                    assertion: true,
-                    loc_trace: false
-                ),
-                verbose: false
-            )
-
-            EntryPlaceholderCLIReporter.emit(entries: compiled.entries, verbose: options.verbose)
 
             let resolvedYear = options.year
-                ?? Calendar(identifier: .gregorian).component(
+                ?? context.calendar.component(
                     .year,
                     from: Date()
                 )
@@ -84,8 +66,9 @@ enum KIACommand: ArgumentCommand {
             )
 
             let result = KIAProjection.run(
-                entities: compiled.entities,
-                request: request
+                entities: context.result.entities,
+                request: request,
+                calendar: context.calendar
             )
 
             print(
@@ -110,7 +93,7 @@ enum KIACommand: ArgumentCommand {
             )
 
             try await EntryCompilerPDFWriter.write(
-                root: root,
+                root: context.root,
                 filename: "kia-\(resolvedYear).pdf",
                 html: html,
                 options: options.pdf

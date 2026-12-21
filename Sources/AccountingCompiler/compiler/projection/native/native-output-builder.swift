@@ -58,7 +58,7 @@ public enum NativeOutputBuilder {
         cut: AssembleCut,
         omslag: OmslagMode,
         entity: BusinessEntity = .vof,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) throws -> NativePeriodCompileOutput {
         try buildPeriodOutput(
             result: result,

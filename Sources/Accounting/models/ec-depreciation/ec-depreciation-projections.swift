@@ -29,7 +29,7 @@ public extension DepreciationConfig {
         startDate: Date,
         startConvention: DepreciationStartConvention = .firstFullMonth,
         granularity: DepreciationGranularity = .monthly,
-        calendar: Calendar = .init(identifier: .gregorian)
+        calendar: Calendar
     ) -> [DepreciationSlice] {
         let lifeMonths = usefulLifeMonths
         guard lifeMonths > 0 else {

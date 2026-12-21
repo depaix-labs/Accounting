@@ -121,15 +121,18 @@ public struct VATAuditReport: Sendable, Codable, SectionedPresentableOutput {
     public let title: String
     public let quarters: [VATAuditQuarter]
     public let tolerance: Decimal
+    public let timeZone: TimeZone
 
     public init(
         title: String,
         quarters: [VATAuditQuarter],
-        tolerance: Decimal
+        tolerance: Decimal,
+        timeZone: TimeZone
     ) {
         self.title = title
         self.quarters = quarters
         self.tolerance = tolerance
+        self.timeZone = timeZone
     }
 
     public var totalLedgerOwed: Decimal {

@@ -33,9 +33,7 @@ enum MetaCommand: ArgumentCommand {
                 timeZone: context.settings.entry.defaultTimezone
             )
 
-            let calendar = periodCalendar(
-                timeZone: context.settings.entry.defaultTimezone
-            )
+            let calendar = context.calendar
 
             let report = try MetaAuditRunner.run(
                 result: context.result,

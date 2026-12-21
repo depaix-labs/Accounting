@@ -11,7 +11,7 @@ public extension Array where Element == ResolvedEntry {
         projections: [EntityKey: [DepreciationSlice]],
         configs: [EntityKey: DepreciationConfig],
         granularity: DepreciationGranularity,
-        calendar: Calendar = .init(identifier: .gregorian),
+        calendar: Calendar,
         tolerance: Decimal = 0.01,
         tolerateAggregateIntraQuarter: Bool = true,
         horizonEnd: Date,
@@ -126,7 +126,8 @@ public extension Array where Element == ResolvedEntry {
         return DepreciationAuditReport(
             items: items,
             tolerance: tolerance,
-            horizonEnd: horizonEnd
+            horizonEnd: horizonEnd,
+            calendar: calendar
         )
     }
 
@@ -205,6 +206,6 @@ private func depreciationOriginNote(
 }
 
 private func entryIdString(_ e: ResolvedEntry) -> String? {
-    return String(describing: e.id)
+    return e.id.map(String.init)
 }
 

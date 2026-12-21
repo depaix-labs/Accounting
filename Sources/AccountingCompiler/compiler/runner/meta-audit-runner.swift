@@ -17,11 +17,7 @@ public enum MetaAuditRunner {
         entity: BusinessEntity = .vof,
         equityComparePrevious: Bool = false,
         reconciliationTolerance: Decimal = 0,
-        depreciationOptions: DepreciationAuditRunner.Options = .init(
-            granularity: .monthly,
-            tolerance: 0,
-            tolerateAggregateIntraQuarter: true
-        )
+        depreciationOptions: DepreciationAuditRunner.Options
     ) throws -> MetaAuditReport {
         let shape = reported.effectiveShape
         let anchor = reported.anchor
@@ -64,10 +60,7 @@ public enum MetaAuditRunner {
             tolerance: reconciliationTolerance
         )
 
-        var kiaCalendar = Calendar(identifier: .gregorian)
-        kiaCalendar.timeZone = settings.entry.defaultTimezone
-
-        let taxYear = kiaCalendar.component(
+        let taxYear = calendar.component(
             .year,
             from: anchor
         )
@@ -90,7 +83,7 @@ public enum MetaAuditRunner {
                     period: .init(taxYear: taxYear),
                     config: kiaConfig
                 ),
-                calendar: kiaCalendar
+                calendar: calendar
             )
 
             return .init(
@@ -152,8 +145,7 @@ public enum MetaAuditRunner {
         omslag: OmslagMode,
         entity: BusinessEntity
     ) throws -> MetaAuditEquitySection {
-        var equityCalendar = Calendar(identifier: .gregorian)
-        equityCalendar.timeZone = settings.entry.defaultTimezone
+        let equityCalendar = periodCalendar(timeZone: settings.entry.defaultTimezone)
 
         let source = try PeriodSource(result)
 

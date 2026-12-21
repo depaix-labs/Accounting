@@ -24,7 +24,8 @@ extension AccountingTestFlowsSuite {
                 let q2 = VATPeriod(year: 2026, quarter: .q2)
                 let q2Window = PeriodWindow(
                     from: day(2026, 4, 1),
-                    to: day(2026, 7, 1).addingTimeInterval(-1)
+                    to: day(2026, 7, 1).addingTimeInterval(-1),
+                        timeZone: cal.timeZone
                 )
                 let report = try VATFilingBuilder.build(
                     resolvedEntries: driver.resolved, chart: chart,

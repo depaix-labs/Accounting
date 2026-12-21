@@ -10,7 +10,7 @@ public enum DepreciationAuditHorizon {
     /// Empty or unresolved input cannot silently acquire the current month.
     public static func endOfMonth(
         using entries: [ResolvedEntry],
-        calendar: Calendar = .init(identifier: .gregorian)
+        calendar: Calendar
     ) throws -> Date {
         guard entries.allSatisfy({
             if case .absolute = $0.date { return true }
@@ -32,7 +32,7 @@ public enum DepreciationAuditHorizon {
     // new for going past entries end?
     public static func endOfMonth(
         containing date: Date,
-        calendar: Calendar = .init(identifier: .gregorian)
+        calendar: Calendar
     ) -> Date {
         let startOfMonth = calendar.date(
             from: calendar.dateComponents([.year, .month], from: date)

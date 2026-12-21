@@ -193,7 +193,7 @@ public extension KIARenderer {
                             }
 
                             HTML.td(["class": "col-date"]) {
-                                HTML.text(kiaDateString(asset.acquisitionDate))
+                                HTML.text(localDateString(asset.acquisitionDate, timeZone: result.timeZone))
                             }
 
                             HTML.td(["class": "col-money"]) {
@@ -325,7 +325,7 @@ public extension KIARenderer {
                                 HTML.text(record.wasCandidate ? "yes" : "no")
                             }
                             HTML.td(["style": "white-space: nowrap;"]) {
-                                HTML.text(record.commissionDate.map(kiaDateString) ?? "—")
+                                HTML.text(record.commissionDate.map { localDateString($0, timeZone: result.timeZone) } ?? "—")
                             }
                             HTML.td(["style": "text-align: right; white-space: nowrap;"]) {
                                 HTML.text(record.acquisitionCost.map { kiaFmt($0, currencySymbol: currencySymbol) } ?? "—")
@@ -492,15 +492,6 @@ private func kiaReasonString(
     case .notAssetCandidate:
         return "not asset candidate"
     }
-}
-
-private func kiaDateString(
-    _ date: Date
-) -> String {
-    let formatter = DateFormatter()
-    formatter.locale = Locale(identifier: "nl_NL")
-    formatter.dateFormat = "yyyy-MM-dd"
-    return formatter.string(from: date)
 }
 
 private func kiaFmt(

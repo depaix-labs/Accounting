@@ -119,11 +119,15 @@ extension OwnerEquity.Rollforward {
 
 public enum EquityHistoryError: LocalizedError, Equatable {
     case customRange
+    /// The statements weren't assembled from dated entries, so their profit can't be divided.
+    case undatedBundle
 
     public var errorDescription: String? {
         switch self {
         case .customRange:
             "Equity is solved period by period from the first entry, so it can't cover a custom range. Use year, half, quarter, month or week with --anchor."
+        case .undatedBundle:
+            "Equity needs statements that were assembled from dated entries."
         }
     }
 }
@@ -148,7 +152,7 @@ extension OwnerEquity.Rollforward {
             return [
                 Slice(
                     label: "lifetime",
-                    window: PeriodWindow(from: nil, to: nil),
+                    window: PeriodWindow(from: nil, to: nil, timeZone: calendar.timeZone),
                     asOf: endAsOf
                 ),
             ]
@@ -181,7 +185,7 @@ extension OwnerEquity.Rollforward {
             slices.append(
                 Slice(
                     label: labelForPeriodStart(start, kind: kind, calendar: calendar),
-                    window: PeriodWindow(from: start, to: end),
+                    window: PeriodWindow(from: start, to: end, timeZone: calendar.timeZone),
                     asOf: end
                 )
             )

@@ -4,10 +4,10 @@ extension PeriodAnchorParser {
     public static func parse(
         _ raw: String,
         kind: PeriodKind,
-        timeZone: TimeZone = .current,
-        calendar base: Calendar = defaultCalendar()
+        timeZone: TimeZone,
+        calendar base: Calendar? = nil
     ) throws -> Date {
-        var calendar = base
+        var calendar = base ?? periodCalendar(timeZone: timeZone)
         calendar.timeZone = timeZone
 
         let trimmed = raw.trimmingCharacters(

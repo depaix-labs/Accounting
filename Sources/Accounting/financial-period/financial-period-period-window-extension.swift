@@ -6,7 +6,7 @@ public extension PeriodWindow {
     }
 
     func inclusiveDayCount(
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) -> Int? {
         guard let from, let to else {
             return nil

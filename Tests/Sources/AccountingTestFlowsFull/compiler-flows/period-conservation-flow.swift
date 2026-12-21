@@ -141,7 +141,8 @@ extension AccountingTestFlowsSuite {
                                     to: start
                                 )!
                                 return calendar.dayEnd(previousDay)
-                            }
+                            },
+                            timeZone: calendar.timeZone
                         )
                         let expectedPreviousHistorical = filterEntries(
                             entries,

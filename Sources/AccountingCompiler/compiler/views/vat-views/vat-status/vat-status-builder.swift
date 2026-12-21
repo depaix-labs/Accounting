@@ -267,7 +267,8 @@ public enum VATStatusBuilder {
         return .init(
             title: title,
             quarters: quarters,
-            tolerance: tolerance
+            tolerance: tolerance,
+            timeZone: calendar.timeZone
         )
     }
 }

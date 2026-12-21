@@ -6,15 +6,13 @@ public struct DepreciationAuditRunner {
         public var granularity: DepreciationGranularity = .monthly
         public var tolerance: Decimal = 0.01
         public var tolerateAggregateIntraQuarter: Bool = true
-        public var calendar: Calendar = .init(identifier: .gregorian)
-
-        public init() {}
+        public var calendar: Calendar
 
         public init(
             granularity: DepreciationGranularity = .monthly,
             tolerance: Decimal = 0.01,
             tolerateAggregateIntraQuarter: Bool = true,
-            calendar: Calendar = .init(identifier: .gregorian)
+            calendar: Calendar
         ) {
             self.granularity = granularity
             self.tolerance = tolerance
@@ -30,7 +28,7 @@ public struct DepreciationAuditRunner {
         accounts: AccountStore,
         resolvedEntries: [ResolvedEntry],
         through auditEnd: Date? = nil,
-        options: Options = .init()
+        options: Options
     ) throws -> DepreciationAuditReport {
         // A resolved-entry audit must not silently reinterpret inferred dates as today.
         guard resolvedEntries.allSatisfy({
@@ -83,7 +81,7 @@ public extension DepreciationAuditRunner {
         ),
         verbose: Bool = false,
         through auditEnd: Date? = nil,
-        options: Options = .init()
+        options: Options
     ) throws -> DepreciationAuditReport {
         let result = try EntryCompileDriver.compile(
             projectRoot: projectRoot,

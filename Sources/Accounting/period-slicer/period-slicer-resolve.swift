@@ -6,7 +6,7 @@ extension PeriodSlicer {
         anchor: Date = Date(),
         customFrom: Date? = nil,
         customTo: Date? = nil,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) -> PeriodWindows {
         let cal = calendar
 
@@ -66,7 +66,7 @@ extension PeriodSlicer {
             let len = (cal.dateComponents([.day], from: dayStart(f), to: dayStart(t)).day ?? 0) + 1
             let pTo = dayEnd(cal.date(byAdding: .day, value: -1, to: f)!)
             let pFrom = dayStart(cal.date(byAdding: .day, value: -(len - 1), to: pTo)!)
-            return .init(from: pFrom, to: pTo)
+            return .init(from: pFrom, to: pTo, timeZone: cal.timeZone)
         }
 
         func previousNaturalWindow(
@@ -109,7 +109,7 @@ extension PeriodSlicer {
                 cal.date(byAdding: .day, value: -1, to: currentStart)!
             )
 
-            return .init(from: prevStart, to: prevEnd)
+            return .init(from: prevStart, to: prevEnd, timeZone: cal.timeZone)
         }
 
         func previousComparableWindow(
@@ -157,7 +157,8 @@ extension PeriodSlicer {
 
                 return .init(
                     from: prevFrom,
-                    to: resolvedTo
+                    to: resolvedTo,
+                    timeZone: cal.timeZone
                 )
             }
         }
@@ -168,48 +169,49 @@ extension PeriodSlicer {
         let window: PeriodWindow = {
             switch shape.kind {
             case .lifetime:
-                return .init(from: nil, to: nil)
+                return .init(from: nil, to: nil, timeZone: cal.timeZone)
 
             case .custom:
                 // toDate flag is ignored for custom
                 let f = customFrom.map(dayStart)
                 let t = customTo.map(dayEnd)
-                return .init(from: f, to: t)
+                return .init(from: f, to: t, timeZone: cal.timeZone)
 
             case .year:
                 let f = startOfYear(a)
                 let t = shape.rangeToDate ? dayEnd(a) : endOfYear(a)
-                return .init(from: f, to: t)
+                return .init(from: f, to: t, timeZone: cal.timeZone)
 
             case .half:
                 let f = startOfHalf(a)
                 let t = shape.rangeToDate ? dayEnd(a) : endOfHalf(fromStart: f)
-                return .init(from: f, to: t)
+                return .init(from: f, to: t, timeZone: cal.timeZone)
 
             case .quarter:
                 let f = startOfQuarter(a)
                 let t = shape.rangeToDate ? dayEnd(a) : endOfQuarter(fromStart: f)
-                return .init(from: f, to: t)
+                return .init(from: f, to: t, timeZone: cal.timeZone)
 
             case .month:
                 let f = startOfMonth(a)
                 let t = shape.rangeToDate ? dayEnd(a) : endOfMonth(fromStart: f)
-                return .init(from: f, to: t)
+                return .init(from: f, to: t, timeZone: cal.timeZone)
 
             case .week:
                 let f = startOfISOWeek(a)
                 let t = shape.rangeToDate ? dayEnd(a) : endOfISOWeek(fromStart: f)
-                return .init(from: f, to: t)
+                return .init(from: f, to: t, timeZone: cal.timeZone)
             }
         }()
 
         let historical = window.from.map { start in
             PeriodWindow(
                 from: nil,
-                to: dayEnd(cal.date(byAdding: .day, value: -1, to: start)!)
+                to: dayEnd(cal.date(byAdding: .day, value: -1, to: start)!),
+                timeZone: cal.timeZone
             )
         }
-        let ytd = PeriodWindow(from: nil, to: window.to)
+        let ytd = PeriodWindow(from: nil, to: window.to, timeZone: cal.timeZone)
         let prev = previousComparableWindow(
             shape: shape,
             current: window

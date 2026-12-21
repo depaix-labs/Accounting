@@ -4,10 +4,10 @@ extension PeriodAnchorParser {
     public static func parseFullDate(
         _ raw: String,
         label: String = "--date",
-        timeZone: TimeZone = .current,
-        calendar base: Calendar = defaultCalendar()
+        timeZone: TimeZone,
+        calendar base: Calendar? = nil
     ) throws -> Date {
-        var calendar = base
+        var calendar = base ?? periodCalendar(timeZone: timeZone)
         calendar.timeZone = timeZone
 
         guard let date = try parseFullDateIfPresent(
@@ -292,13 +292,5 @@ extension PeriodAnchorParser {
         case .custom, .lifetime:
             return "YYYY-MM-DD"
         }
-    }
-
-    public static func defaultCalendar(
-        timeZone: TimeZone = .current
-    ) -> Calendar {
-        periodCalendar(
-            timeZone: timeZone
-        )
     }
 }

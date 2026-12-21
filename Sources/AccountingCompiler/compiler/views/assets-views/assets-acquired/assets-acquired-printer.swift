@@ -13,7 +13,7 @@ extension AssetViews {
             lines.append(title)
             lines.append(String(repeating: "─", count: title.count))
             lines.append("Period: \(report.period.string())")
-            lines.append("Anchor: \(fmtDate(report.anchor))")
+            lines.append("Anchor: \(localDateString(report.anchor, timeZone: report.period.timeZone))")
             lines.append("Assets acquired: \(report.rows.count)")
             lines.append("Total acquisition cost: \(fmt(report.totalAcquisitionCost))")
 
@@ -39,6 +39,7 @@ extension AssetViews {
                 for row in report.rows {
                     render(
                         row,
+                        timeZone: report.period.timeZone,
                         into: &lines
                     )
                     lines.append("")
@@ -54,11 +55,12 @@ extension AssetViews {
 
         private static func render(
             _ row: AcquiredAssetRow,
+            timeZone: TimeZone,
             into lines: inout [String]
         ) {
             let marker = issueMarker(for: row)
             lines.append(
-                "\(fmtDate(row.purchaseDate)) — \(row.displayName)\(marker.isEmpty ? "" : " \(marker)")"
+                "\(localDateString(row.purchaseDate, timeZone: timeZone)) — \(row.displayName)\(marker.isEmpty ? "" : " \(marker)")"
             )
             lines.append("    Key: \(row.entityKey.identifier(displaying: .fullchain))")
 
@@ -80,13 +82,13 @@ extension AssetViews {
             }
 
             if let acquisitionDate = row.acquisitionDate {
-                lines.append("    Acquisition date: \(fmtDate(acquisitionDate))")
+                lines.append("    Acquisition date: \(localDateString(acquisitionDate, timeZone: timeZone))")
             } else {
                 lines.append("    Acquisition date: —")
             }
 
             if let commissionDate = row.commissionDate {
-                lines.append("    Commission date: \(fmtDate(commissionDate))")
+                lines.append("    Commission date: \(localDateString(commissionDate, timeZone: timeZone))")
             } else {
                 lines.append("    Commission date: —")
             }
@@ -199,13 +201,5 @@ extension AssetViews {
             "\(fmt(value, digits: digits))%"
         }
 
-        private static func fmtDate(
-            _ date: Date
-        ) -> String {
-            let formatter = DateFormatter()
-            formatter.locale = Locale(identifier: "en_US_POSIX")
-            formatter.dateFormat = "yyyy-MM-dd"
-            return formatter.string(from: date)
-        }
     }
 }

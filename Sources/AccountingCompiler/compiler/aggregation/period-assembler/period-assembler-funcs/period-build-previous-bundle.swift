@@ -29,7 +29,8 @@ extension PeriodAssembler {
                 )!
 
                 return calendar.dayEnd(previousDay)
-            }
+            },
+            timeZone: calendar.timeZone
         )
 
         var ePrevWin: [ResolvedEntry] = []

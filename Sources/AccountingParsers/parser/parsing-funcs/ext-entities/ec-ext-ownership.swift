@@ -18,7 +18,7 @@ public extension EntryCompilerParsing {
     ///   ownership.initial.date / ownership.initial.pct
     ///   ownership.<idx>.date / ownership.<idx>.pct
     @inlinable
-    func parseOwnershipBlock(into meta: inout [String:String], tz: TimeZone = .current) throws -> Bool {
+    func parseOwnershipBlock(into meta: inout [String:String], tz: TimeZone) throws -> Bool {
         guard current == .keyword("ownership") || current == .ident("ownership") else { return false }
         advance()
         try beginBlock()
@@ -61,7 +61,7 @@ public extension EntryCompilerParsing {
     @inlinable
     func parseOwnershipRollforward(
         into meta: inout [String:String],
-        tz: TimeZone = .current
+        tz: TimeZone
     ) throws -> Bool {
         guard current == .keyword("rollforward") || current == .ident("rollforward") else {
             return false

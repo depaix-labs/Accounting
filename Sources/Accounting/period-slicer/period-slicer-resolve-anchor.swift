@@ -5,7 +5,7 @@ public extension PeriodSlicer {
         shape: PeriodShape,
         anchor rawAnchor: String?,
         defaultAnchor: @autoclosure () -> Date = Date(),
-        timeZone: TimeZone = .current
+        timeZone: TimeZone
     ) throws -> ResolvedPeriodAnchorRequest {
         let resolvedAnchor: Date
 

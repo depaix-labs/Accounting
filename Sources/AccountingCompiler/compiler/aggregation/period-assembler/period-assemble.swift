@@ -16,7 +16,7 @@ public enum PeriodAssembler {
         ),
         omslag: OmslagMode = .apply,
         entity: BusinessEntity = .vof,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) throws -> PeriodAssembleResult {
         let prepared = try prepareValidatedPeriod(
             shape: shape,
@@ -94,7 +94,7 @@ public enum PeriodAssembler {
         ),
         omslag: OmslagMode = .apply,
         entity: BusinessEntity = .vof,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) async throws -> PeriodAssembleResult {
         let prepared = try prepareValidatedPeriod(
             shape: shape,

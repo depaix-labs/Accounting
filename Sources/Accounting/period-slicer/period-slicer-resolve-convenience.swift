@@ -8,7 +8,7 @@ extension PeriodSlicer {
         customTo rawCustomTo: String?,
         defaultAnchor: @autoclosure () -> Date = Date(),
         now: Date = Date(),
-        timeZone: TimeZone = .current
+        timeZone: TimeZone
     ) throws -> ResolvedPeriodRequest {
         let calendar = periodCalendar(
             timeZone: timeZone

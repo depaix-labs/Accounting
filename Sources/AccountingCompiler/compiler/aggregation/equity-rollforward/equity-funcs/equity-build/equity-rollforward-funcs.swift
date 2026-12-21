@@ -33,7 +33,12 @@ extension OwnerEquity.Rollforward {
                 eff[oid] = (niTotal == 0) ? 0 : (amt / niTotal)
             }
             return .init(niTotal: niTotal, usePosted: true, usedAmounts: used, effectivePercents: eff, source: .postedAOW)
-        } else if let split = bundle.profitSplit {
+        } else {
+            // The same split that put the profit in the balance sheet.
+            guard let split = bundle.profitSplit else {
+                throw EquityHistoryError.undatedBundle
+            }
+
             for case (let oid?, let amount) in split.amounts {
                 used[oid] = -amount
             }
@@ -46,16 +51,8 @@ extension OwnerEquity.Rollforward {
                 usePosted: false,
                 usedAmounts: used,
                 effectivePercents: eff,
-                source: split.changes.isEmpty ? .slices(asOf: split.asOf ?? asOf) : .changing(split.changes)
+                source: split.changes.isEmpty ? .slices(asOf: split.asOf ?? asOf, timeZone: split.timeZone) : .changing(split.changes, timeZone: split.timeZone)
             )
-        } else {
-            for oid in ownerIds {
-                let p = weights[oid] ?? 0
-                let amt = niTotal * p
-                used[oid] = amt
-                eff[oid] = p
-            }
-            return .init(niTotal: niTotal, usePosted: false, usedAmounts: used, effectivePercents: eff, source: .slices(asOf: asOf))
         }
     }
 

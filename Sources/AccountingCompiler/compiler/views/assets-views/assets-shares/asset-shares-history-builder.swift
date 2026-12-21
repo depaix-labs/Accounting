@@ -136,7 +136,8 @@ public extension AssetViews {
 
             return .init(
                 from: from,
-                to: to
+                to: to,
+                timeZone: calendar.timeZone
             )
         }
     }

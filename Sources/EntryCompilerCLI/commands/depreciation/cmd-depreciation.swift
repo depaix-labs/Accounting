@@ -49,22 +49,21 @@ enum DepreciationCommand: BoundArgumentCommand {
         _ options: Options,
         invocation: ParsedInvocation
     ) async throws {
-        let provided = URL(
-            fileURLWithPath: options.project.resolvedPath,
-            isDirectory: true
+        let context = try await EntryCompilerCommandContextBuilder.build(
+            project: options.project,
+            trace: false,
+            verbose: options.verbose
         )
 
-        let root = EntryCompilerProject.findRoot(
-            startingAt: provided
-        ) ?? provided
-
         let report = try DepreciationAuditRunner.run(
-            projectRoot: root,
-            verbose: options.verbose,
+            entities: context.result.entities,
+            accounts: context.result.accounts,
+            resolvedEntries: context.result.resolved,
             options: .init(
                 granularity: .monthly,
                 tolerance: options.tolerance,
-                tolerateAggregateIntraQuarter: true
+                tolerateAggregateIntraQuarter: true,
+                calendar: context.calendar
             )
         )
 
@@ -171,8 +170,7 @@ enum DepreciationCommand: BoundArgumentCommand {
 
             EntryPlaceholderCLIReporter.emit(entries: compiled.entries, verbose: options.verbose)
 
-            var calendar = Calendar(identifier: .gregorian)
-            calendar.timeZone = settings.entry.defaultTimezone
+            let calendar = periodCalendar(timeZone: settings.entry.defaultTimezone)
 
             let months: DepreciationMonths
             if let month = options.month {

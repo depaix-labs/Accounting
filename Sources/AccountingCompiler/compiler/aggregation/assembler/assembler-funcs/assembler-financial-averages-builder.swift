@@ -12,7 +12,7 @@ public enum FinancialAveragesBuilder {
         from inputs: FinancialRatioInputs,
         selection: FinancialPeriodUnitSelection,
         range: PeriodWindow,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) -> FinancialAverages? {
         guard selection.canCompareRealRange else {
             return nil

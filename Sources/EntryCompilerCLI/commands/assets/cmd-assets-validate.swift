@@ -19,6 +19,7 @@ enum AssetsValidateCommand: BoundArgumentCommand {
 
         let report = try AssetViews.AssetValidationBuilder.build(
             result: context.result,
+            timeZone: context.calendar.timeZone,
             tolerance: options.tolerance
         )
 

@@ -19,6 +19,7 @@ public struct ProfitSplit: Sendable, Equatable {
     public let changes: [Date]
     /// The last day whose ownership was used; nil when there was no profit.
     public let asOf: Date?
+    public let timeZone: TimeZone
 
     public var total: Decimal {
         amounts.values.reduce(0, +)
@@ -94,7 +95,8 @@ public extension EntityStore {
         return ProfitSplit(
             amounts: amounts,
             changes: used.isEmpty ? [] : Array(changes[used[0]..<used[used.count - 1]]),
-            asOf: used.last.flatMap { intervals[$0]?.date }
+            asOf: used.last.flatMap { intervals[$0]?.date },
+            timeZone: calendar.timeZone
         )
     }
 

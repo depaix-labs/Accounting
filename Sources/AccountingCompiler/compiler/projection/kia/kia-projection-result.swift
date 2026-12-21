@@ -3,6 +3,7 @@ import Foundation
 
 public struct KIAProjectionResult: Sendable {
     public let taxYear: Int
+    public let timeZone: TimeZone
     public let qualifyingInvestmentTotal: Decimal
     public let deduction: Decimal
     public let qualifiedAssets: [KIAQualifiedAsset]
@@ -11,6 +12,7 @@ public struct KIAProjectionResult: Sendable {
 
     public init(
         taxYear: Int,
+        timeZone: TimeZone,
         qualifyingInvestmentTotal: Decimal,
         deduction: Decimal,
         qualifiedAssets: [KIAQualifiedAsset],
@@ -18,6 +20,7 @@ public struct KIAProjectionResult: Sendable {
         diagnostics: [KIADiagnosticRecord]
     ) {
         self.taxYear = taxYear
+        self.timeZone = timeZone
         self.qualifyingInvestmentTotal = qualifyingInvestmentTotal
         self.deduction = deduction
         self.qualifiedAssets = qualifiedAssets

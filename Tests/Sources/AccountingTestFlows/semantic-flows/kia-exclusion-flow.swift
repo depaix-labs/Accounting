@@ -54,7 +54,8 @@ extension AccountingTestFlowsSuite {
                 let result = KIAAssetAssessor.assess(
                     entities: entities,
                     taxYear: 2024,
-                    config: config
+                    config: config,
+                    calendar: periodCalendar(timeZone: ECModelFixtures.utc)
                 )
 
                 try Expect.equal(result.qualified.map(\.totalAmount), [3000], "kia.only-the-van")

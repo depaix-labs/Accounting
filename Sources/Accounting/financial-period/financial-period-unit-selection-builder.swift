@@ -4,7 +4,7 @@ public enum FinancialPeriodUnitSelectionBuilder {
     public static func build(
         shape: PeriodShape,
         range: PeriodWindow,
-        calendar: Calendar = periodCalendar()
+        calendar: Calendar
     ) -> FinancialPeriodUnitSelection {
         let currentUnit = currentFinancialUnit(
             for: shape.kind

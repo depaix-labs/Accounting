@@ -1,9 +1,11 @@
 import Foundation
 
 /// Canonical calendar for period slicing / period labeling / anchor parsing.
-/// Monday-first, ISO week semantics, with an explicit timezone.
+/// Monday-first, ISO week semantics. The time zone is the one from the project's settings
+/// (`entry { default_timezone }`): it decides on which day, and so in which period, something falls.
+/// There is no default on purpose; the machine's zone must never decide that.
 public func periodCalendar(
-    timeZone: TimeZone = .current,
+    timeZone: TimeZone,
     base: Calendar = .init(identifier: .iso8601)
 ) -> Calendar {
     var calendar = base
@@ -11,17 +13,6 @@ public func periodCalendar(
     calendar.firstWeekday = 2
     calendar.minimumDaysInFirstWeek = 4
     return calendar
-}
-
-/// Backwards-compatible alias if older call sites still reference this helper.
-public func isoWeekCalendar(
-    _ base: Calendar = .init(identifier: .iso8601),
-    timeZone: TimeZone = .current
-) -> Calendar {
-    periodCalendar(
-        timeZone: timeZone,
-        base: base
-    )
 }
 
 public extension Calendar {
@@ -49,16 +40,5 @@ public extension Calendar {
         calendar: Calendar
     ) -> Date {
         calendar.dayEnd(date)
-    }
-}
-
-@available(
-    *,
-    message: "Used previously by PeriodAssembler. Use period-calendar.swift based APIs instead. Kept around for regression rollback."
-)
-public extension Calendar {
-    static var iso8601: Calendar { 
-        var c = Calendar(identifier: .iso8601)
-        c.firstWeekday = 2; return c 
     }
 }

@@ -6,7 +6,7 @@ extension AssetViews {
         public static func build(
             result: EntryCompileDriver.Result,
             period: PeriodWindow,
-            calendar: Calendar = Calendar(identifier: .gregorian)
+            calendar: Calendar
         ) throws -> AssetsOverview {
             let entities = try DepreciationResolutionPass.run(
                 on: result.entities,
