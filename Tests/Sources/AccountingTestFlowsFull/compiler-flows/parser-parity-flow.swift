@@ -62,6 +62,70 @@ enum ParserParity {
         return (files, count, differences)
     }
 
+    static func oldEntities(_ source: String, file: URL, timeZone: TimeZone) throws -> [EntityDef] {
+        var lexer = EntryCompilerLexer(source: source, flavor: .entities)
+        let prepared = try lexer.prepareTokenStream(filePath: file.path)
+        return try EntryCompilerEntitiesFileParser(
+            tokens: prepared.tokens,
+            defaultTZ: timeZone,
+            fileURL: file,
+            lineMap: prepared.lineMap,
+            spanMap: prepared.spanMap
+        ).parseEntitiesFile()
+    }
+
+    /// Entities as JSON without their location, which only the new reader keeps.
+    static func json(_ entities: [EntityDef]) throws -> [String] {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        return try entities.map { entity in
+            var entity = entity
+            entity.location = nil
+            return String(decoding: try encoder.encode(entity), as: UTF8.self)
+        }
+    }
+
+    static func compareEntities(project root: URL) throws -> (files: Int, entities: Int, differences: [Difference]) {
+        let project = EntryCompilerProject(root: root)
+        let settings = try EntryCompilerSettingsLoader.load(from: project, trace: false)
+        let timeZone = settings.entry.defaultTimezone
+        let reader = ECEntitiesReader(timeZone: timeZone)
+        var differences: [Difference] = []
+        var files = 0
+        var count = 0
+
+        for url in try project.ecFileURLs(at: project.url(ProjectLayout.entities)) {
+            files += 1
+            let source = try project.readECSource(at: url)
+            let name = url.path.replacingOccurrences(of: root.path + "/", with: "")
+            let before = Result { try json(oldEntities(source, file: url, timeZone: timeZone)) }
+            let after = Result { try json(reader.read(source, file: url)) }
+
+            switch (before, after) {
+            case (.success(let old), .success(let new)):
+                count += old.count
+                guard old.count == new.count else {
+                    differences.append(.init(file: name, what: "\(old.count) entities, now \(new.count)"))
+                    continue
+                }
+                for (a, b) in zip(old, new) where a != b {
+                    let start = zip(a, b).prefix { $0 == $1 }.count
+                    differences.append(.init(
+                        file: name,
+                        what: "\n    old …\(a.dropFirst(max(0, start - 60)).prefix(300))\n    new …\(b.dropFirst(max(0, start - 60)).prefix(300))"
+                    ))
+                }
+            case (.failure, .failure):
+                continue
+            case (.failure(let error), .success):
+                differences.append(.init(file: name, what: "only the old parser refuses: \(error)"))
+            case (.success, .failure(let error)):
+                differences.append(.init(file: name, what: "only the new parser refuses: \(error)"))
+            }
+        }
+        return (files, count, differences)
+    }
+
     /// The first field that differs, both ways.
     static func diff(_ a: Entry, _ b: Entry) -> String {
         let fields: [(String, String, String)] = [
@@ -98,6 +162,20 @@ extension AccountingTestFlowsSuite {
                     print("parity \(root.lastPathComponent): \(files) files, \(entries) entries, \(differences.count) differences")
                     for difference in differences.prefix(25) { print("  " + difference.description) }
                     try Expect.equal(differences.count, 0, "parity.\(root.lastPathComponent)")
+                }
+            }
+            Step("the grammar reads every entity like the old parser") {
+                var roots = [URL(fileURLWithPath: #filePath)
+                    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                    .deletingLastPathComponent().appendingPathComponent("Fixtures/accounting-example")]
+                if let extra = ProcessInfo.processInfo.environment["EC_PARITY_PROJECT"], !extra.isEmpty {
+                    roots.append(URL(fileURLWithPath: extra))
+                }
+                for root in roots {
+                    let (files, entities, differences) = try ParserParity.compareEntities(project: root)
+                    print("parity entities \(root.lastPathComponent): \(files) files, \(entities) entities, \(differences.count) differences")
+                    for difference in differences.prefix(25) { print("  " + difference.description) }
+                    try Expect.equal(differences.count, 0, "parity.entities.\(root.lastPathComponent)")
                 }
             }
         }

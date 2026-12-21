@@ -40,6 +40,19 @@ public enum ECGrammar {
     ]
 
     /// Any whitespace, also a non-breaking space pasted in from elsewhere.
+    /// The words the old lexer made keywords in entity files; an alias run stops at them.
+    static let entityKeywords: [String] = [
+        "id", "details", "date", "infer", "timezone", "true", "false", "reference", "placeholder",
+        "use", "code", "alias", "rollforward", "identifiers", "metadata", "amount", "currency",
+        "year", "month", "day", "domain", "content", "variant", "subvariant", "trait", "collapses",
+        "ownership", "change", "effective_date", "percentage",
+        "asset", "depreciation", "valuation", "acquisition_cost", "direct", "indirect", "commission_date",
+        "method", "useful_life", "residual_value", "linked_entry", "capex", "acquisition", "acquisition_date",
+        "aggregation", "chart", "find", "version", "major", "minor", "entity", "label", "reason", "display",
+    ]
+
+    static let nonKeyword = "(?!(?:\(entityKeywords.joined(separator: "|")))$)[\\p{L}_][\\p{L}\\p{N}_/-]*"
+
     static let extras: [E] = [.pattern("\\s+"), t("line_comment")]
 
     /// References, dates and the other pieces several files share.
@@ -53,7 +66,7 @@ public enum ECGrammar {
         )),
         .init(name: "word_run", expression: some(any(t("identifier"), t("number")))),
         .init(name: "alias", expression: seq(p("word_run"), many(seq(l("#"), p("word_run"))))),
-        .init(name: "entity_ref", expression: any(p("placeholder"), p("path"))),
+        .init(name: "entity_ref", expression: any(p("placeholder"), seq(l("("), p("path"), l(")")), p("path"))),
         .init(name: "placeholder", expression: seq(l("placeholder"), l("("), .field("kind", t("identifier")), l(")"))),
         .init(name: "account_ref", expression: any(
             seq(l("account"), l("("), p("path"), l(")")),
@@ -61,6 +74,16 @@ public enum ECGrammar {
             p("path")
         )),
         .init(name: "date_value", expression: any(t("date"), p("date_block"))),
+        // A run of words that aren't keywords, joined: `20x4mm`, `iphone 15`. What the old parser
+        // read for an alias after `unit`, `variant` and `use alias` inside them.
+        .init(name: "alias_run", expression: any(
+            seq(l("("), some(any(.pattern(nonKeyword), t("number"))), l(")")),
+            some(any(.pattern(nonKeyword), t("number")))
+        )),
+        // Words joined with spaces: `kia { excluded { Passenger car } }`.
+        .init(name: "words", expression: seq(
+            l("{"), many(any(t("quoted"), t("date"), t("number"), t("identifier"), l("."), l("#"))), l("}")
+        )),
         .init(name: "date_block", expression: seq(l("{"), many(p("date_part")), l("}"))),
         .init(name: "date_part", expression: seq(
             .field("unit", any(l("year"), l("month"), l("day"))), l("="),
@@ -168,6 +191,123 @@ public enum ECGrammar {
                 .init(name: "select", expression: block(
                     "select",
                     seq(l("group"), l("="), .field("group", any(t("identifier"), t("quoted"), t("number"))))
+                )),
+            ] + shared,
+            terminals: terminals,
+            extras: extras,
+            word: "identifier"
+        )
+    }
+
+    /// `config/entities/**.ec`: a list of `entity { … }`.
+    public static func entities() throws -> Grammar.Language {
+        let date = any(seq(l("="), p("date_value")), p("date_value"))
+        return try Grammar.Language(
+            name: "ec_entities",
+            start: "source_file",
+            productions: [
+                .init(name: "source_file", expression: many(p("entity"))),
+                .init(name: "entity", expression: block("entity", p("entity_item"))),
+                .init(name: "entity_item", expression: any(
+                    p("use_alias"), p("type_directive"), p("domain_directive"), p("content"),
+                    p("ownership"), p("rollforward"), l("collapses"), t("free_text"), p("metadata"),
+                    p("depreciation"), p("variant"), p("unit")
+                )),
+                .init(name: "use_alias", expression: seq(l("use"), l("alias"), any(seq(l("("), p("path"), l(")")), p("path")))),
+                .init(name: "type_directive", expression: seq(l("type"), .field("value", t("identifier")))),
+                .init(name: "domain_directive", expression: seq(l("domain"), .field("value", t("identifier")))),
+                .init(name: "content", expression: block(
+                    "content",
+                    seq(p("path"), l("="), .field("value", t("number")), opt(l(",")))
+                )),
+                .init(name: "ownership", expression: block("ownership", p("ownership_date"), p("ownership_share"))),
+                .init(name: "ownership_date", expression: seq(any(l("effective_date"), l("date")), date)),
+                .init(name: "ownership_share", expression: seq(l("percentage"), opt(l("=")), .field("value", t("number")))),
+                .init(name: "rollforward", expression: block("rollforward", p("change"))),
+                .init(name: "change", expression: block(
+                    "change", p("ownership_date"), p("ownership_share"), t("free_text"), p("divide")
+                )),
+                .init(name: "divide", expression: block("divide", p("division"))),
+                .init(name: "division", expression: any(
+                    seq(l("to"), l("("), p("entity_ref"), l(")"), l("="), .field("value", t("number"))),
+                    seq(p("divide_path"), l("("), .field("value", t("number")), l(")"))
+                )),
+                .init(name: "divide_path", expression: seq(
+                    .field("segment", t("identifier")),
+                    many(seq(any(l("."), l("->")), .field("segment", t("identifier"))))
+                )),
+                .init(name: "depreciation", expression: block(
+                    "depreciation",
+                    seq(l("method"), l("="), .field("method", t("identifier"))),
+                    seq(any(l("useful_life_years"), l("useful_life")), l("="), .field("life", t("number"))),
+                    p("residual"),
+                    seq(l("account"), l("="), .field("account", p("account_ref"))),
+                    seq(any(l("contra"), l("contra_account")), l("="), .field("contra", p("account_ref"))),
+                    .field("rollforward", l("rollforward"))
+                )),
+                .init(name: "residual", expression: seq(
+                    .field("name", any(
+                        l("residual_percent"), l("residual_percentage"),
+                        l("residual_value"), l("residual"), l("salvage_value")
+                    )),
+                    any(
+                        seq(l("="), .field("value", t("number"))),
+                        seq(l("{"), many(seq(
+                            .field("unit", any(l("percent"), l("percentage"), l("amount"), l("value"))),
+                            l("="), .field("value", t("number"))
+                        )), l("}"))
+                    )
+                )),
+                .init(name: "variant", expression: seq(
+                    l("variant"), opt(p("alias_run")), l("{"),
+                    many(any(seq(l("use"), l("alias"), p("alias_run")), p("metadata"), t("free_text"), p("subvariant"))),
+                    l("}")
+                )),
+                .init(name: "subvariant", expression: seq(
+                    l("subvariant"), opt(p("alias_run")), l("{"),
+                    many(any(seq(l("use"), l("alias"), p("alias_run")), p("metadata"), t("free_text"), p("trait"))),
+                    l("}")
+                )),
+                .init(name: "trait", expression: seq(
+                    l("trait"), opt(p("alias_run")), l("{"),
+                    many(any(seq(l("use"), l("alias"), p("alias_run")), p("metadata"), t("free_text"))),
+                    l("}")
+                )),
+                .init(name: "unit", expression: seq(
+                    l("unit"), opt(seq(l("of"), .field("owner", p("alias_run")))), opt(p("alias_run")), l("{"),
+                    many(any(
+                        seq(l("use"), l("alias"), p("alias_run")),
+                        seq(l("of"), .field("owner", p("alias_run"))),
+                        t("free_text"), p("metadata"), p("profile"), p("depreciation"), p("kia")
+                    )),
+                    l("}")
+                )),
+                .init(name: "profile", expression: block(
+                    "profile",
+                    seq(l("acquisition"), p("acquisition")),
+                    seq(.field("date", any(l("acquisition_date"), l("commission_date"))), p("date_block")),
+                    seq(l("valuation"), p("valuation"))
+                )),
+                .init(name: "acquisition", expression: seq(l("{"), many(any(
+                    seq(any(l("date"), l("effective_date"), l("acquisition_date")), p("date_block")),
+                    seq(l("entry"), l("="), .field("entry", t("number"))),
+                    seq(l("account"), l("="), p("account_ref")),
+                    seq(l("valuation"), p("valuation"))
+                )), l("}"))),
+                .init(name: "valuation", expression: seq(l("{"), many(seq(l("acquisition_cost"), p("cost"))), l("}"))),
+                .init(name: "cost", expression: seq(l("{"), many(seq(
+                    .field("part", any(l("direct"), l("indirect"))), l("="), .field("value", t("number"))
+                )), l("}"))),
+                .init(name: "kia", expression: block(
+                    "kia",
+                    seq(l("shares"), p("shares")),
+                    seq(l("excluded"), .field("excluded", p("words")))
+                )),
+                .init(name: "shares", expression: seq(l("{"), many(p("share_kind")), l("}"))),
+                .init(name: "share_kind", expression: seq(
+                    .field("kind", any(l("percentage"), l("amount"))), l("{"),
+                    many(seq(p("entity_ref"), l("="), .field("value", t("number")))),
+                    l("}")
                 )),
             ] + shared,
             terminals: terminals,

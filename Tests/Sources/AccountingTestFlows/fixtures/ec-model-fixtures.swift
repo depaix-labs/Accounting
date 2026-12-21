@@ -300,26 +300,9 @@ enum ECModelFixtures {
 
     static func parseEntities(
         _ source: String,
-        fileURL: URL
+        fileURL: URL = entityURL
     ) throws -> [EntityDef] {
-        var lexer = EntryCompilerLexer(
-            source: source,
-            flavor: .entities
-        )
-
-        let prepared = try lexer.prepareTokenStream(
-            filePath: fileURL.path
-        )
-
-        let parser = EntryCompilerEntitiesFileParser(
-            tokens: prepared.tokens,
-            defaultTZ: utc,
-            fileURL: fileURL,
-            lineMap: prepared.lineMap,
-            spanMap: prepared.spanMap
-        )
-
-        return try parser.parseEntitiesFile()
+        try ECEntitiesReader(timeZone: utc).read(source, file: fileURL)
     }
 
     static func parseTransactions(

@@ -210,7 +210,7 @@ extension AccountingTestFlowsSuite {
                 } catch let error as ParserError {
                     try Expect.equal(
                         error.errorPresentation.message,
-                        "Expected effective_date or percentage, but found 'share'.",
+                        "Expected 'effective_date', 'date', 'percentage' or '}', but found 'share'.",
                         "error.message"
                     )
                     try Expect.equal(

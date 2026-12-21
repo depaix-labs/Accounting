@@ -14,21 +14,8 @@ public enum EntityStoreLoader {
 
         for url in try project.ecFileURLs(at: root) {
                 let src = try project.readECSource(at: url)
-                var lx = EntryCompilerLexer(source: src, flavor: .entities)
-
-                let prepared = try lx.prepareTokenStream(
-                    filePath: url.path
-                )
-
-                let defs = try EntryCompilerEntitiesFileParser(
-                    tokens: prepared.tokens,
-                    defaultTZ: settings.entry.defaultTimezone,
-                    fileURL: url,
-                    lineMap: prepared.lineMap,
-                    spanMap: prepared.spanMap,
-                    verbose: verbose
-                )
-                .parseEntitiesFile()
+                let defs = try ECEntitiesReader(timeZone: settings.entry.defaultTimezone)
+                    .read(src, file: url)
 
                 for d in defs {
                     try builder.add(d)
@@ -68,21 +55,8 @@ public enum EntityStoreLoader {
             for url in urls {
                 group.addTask {
                     let src = try project.readECSource(at: url)
-                    var lx = EntryCompilerLexer(source: src, flavor: .entities)
-
-                    let prepared = try lx.prepareTokenStream(
-                        filePath: url.path
-                    )
-
-                    let defs = try EntryCompilerEntitiesFileParser(
-                        tokens: prepared.tokens,
-                        defaultTZ: settings.entry.defaultTimezone,
-                        fileURL: url,
-                        lineMap: prepared.lineMap,
-                        spanMap: prepared.spanMap,
-                        verbose: verbose
-                    )
-                    .parseEntitiesFile()
+                    let defs = try ECEntitiesReader(timeZone: settings.entry.defaultTimezone)
+                        .read(src, file: url)
 
                     if verbose {
                         fputs("  ✓ \(url.lastPathComponent): \(defs.count) def(s)\n", stderr)

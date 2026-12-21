@@ -228,16 +228,17 @@ enum ECValues {
             }
         }
 
+        let written = node.child("date")?.text.map { "'\($0)'" } ?? "The date block"
         guard let year, let month, let day,
               let partial = try? PartialDate(year: year, month: month, day: day),
               let date = try? partial.resolve(in: timeZone) else {
-            throw syntax.fail("That isn't a valid date.", at: node)
+            throw syntax.fail("\(written) isn't a valid date.", at: node)
         }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
         let found = calendar.dateComponents([.year, .month, .day], from: date)
         guard found.year == year, found.month == month, found.day == day else {
-            throw syntax.fail("That isn't a valid date.", at: node)
+            throw syntax.fail("\(written) isn't a valid date.", at: node)
         }
         return date
     }
@@ -255,6 +256,29 @@ enum ECValues {
             throw syntax.fail("A date is missing.", at: node)
         }
         return .absolute(try date(value, timeZone: timeZone, in: syntax))
+    }
+
+    static func percentage(_ node: GrammarParser.Node, in syntax: ECSyntax) throws -> Percentage {
+        let value = try decimal(node, in: syntax)
+        guard let percentage = try? Percentage(value) else {
+            throw syntax.fail("\(value) isn't a percentage from 0 to 100.", at: node)
+        }
+        return percentage
+    }
+
+    /// `{ Passenger car }` as the old parser joined it: words with one space, `.` and `#` attached.
+    static func words(_ node: GrammarParser.Node) -> String {
+        var out = ""
+        for token in node.children where token.text != "{" && token.text != "}" {
+            if token.text == "." || token.text == "#" {
+                out.append(token.text!)
+                continue
+            }
+            let word = token.name == "quoted" ? unquoted(token.text ?? "") : token.name == "number" ? printed(token.text ?? "") : token.text ?? ""
+            if !out.isEmpty { out.append(" ") }
+            out.append(word)
+        }
+        return out
     }
 
     // MARK: References
