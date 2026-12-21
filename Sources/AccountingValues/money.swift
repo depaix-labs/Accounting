@@ -5,7 +5,7 @@ import Primitives
 ///
 /// Amounts that are read or booked are `Money`. A sum or a share of them is a plain `Decimal`,
 /// which `Money.round` brings back to cents.
-public struct Money: DecimalInvariant, Hashable, Comparable, Sendable {
+public struct Money: CodableInvariant, Hashable, Comparable, Sendable {
     public typealias Raw = Decimal
 
     public enum Error: Swift.Error, Equatable, Sendable {

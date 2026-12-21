@@ -5,7 +5,7 @@ import Primitives
 ///
 /// To take that part of an amount, multiply by `fraction`. There is no conversion that guesses
 /// whether a bare number was meant as 60 or as 0.6.
-public struct Percentage: DecimalInvariant, Hashable, Comparable, Sendable {
+public struct Percentage: CodableInvariant, Hashable, Comparable, Sendable {
     public typealias Raw = Decimal
 
     public enum Error: Swift.Error, Equatable, Sendable {

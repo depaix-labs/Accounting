@@ -2,7 +2,7 @@ import Foundation
 import Primitives
 
 /// How long an asset is used, in years. Part of a month counts as a whole one.
-public struct UsefulLife: DecimalInvariant, Hashable, Sendable {
+public struct UsefulLife: CodableInvariant, Hashable, Sendable {
     public typealias Raw = Decimal
 
     public enum Error: Swift.Error, Equatable, Sendable {

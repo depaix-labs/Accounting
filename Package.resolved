@@ -1,5 +1,5 @@
 {
-  "originHash" : "07cd8bc00d82ef8249970f95f4a9881d7fbb2c91db00687ae6efb51b530eed43",
+  "originHash" : "f325ee12473ddd1eb8f239148d76ff1edba9daebc56db32156e8a44fc7d88cc5",
   "pins" : [
     {
       "identity" : "ansi",
@@ -241,7 +241,7 @@
       "location" : "https://github.com/swift-lco/Primitives.git",
       "state" : {
         "branch" : "master",
-        "revision" : "f0671780973467b9640bafacbba6aea3d8bc7dfa"
+        "revision" : "c31ebf5e78e2bd254c9d678cc08b6edbfce9b8c7"
       }
     },
     {
