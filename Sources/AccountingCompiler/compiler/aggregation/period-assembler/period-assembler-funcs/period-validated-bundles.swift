@@ -11,6 +11,8 @@ public struct PeriodSource: Sendable {
     public let result: EntryCompileDriver.Result
     public let chart: CompiledChart
     let postingIndex: RGSPeriodPostingIndex
+    /// Per resolved entry, what it adds to the result (ledger sign).
+    private let incomeByEntry: [Decimal]
 
     public init(
         _ result: EntryCompileDriver.Result
@@ -24,14 +26,41 @@ public struct PeriodSource: Sendable {
             entries: result.resolved,
             entityId: { entityIDs[$0] }
         )
+
+        let maps = try RGSAssembler.makeMaps(
+            from: chart.ensuringIndex(enrichNodes: true, strict: false)
+        )
+        self.incomeByEntry = postingIndex.totals {
+            maps.kindById[$0] == .income
+        }
+    }
+
+    /// The profit of the entries in `view`, divided over the owners.
+    func split(
+        _ view: RGSPeriodResolvedSeedView,
+        calendar: Calendar
+    ) -> ProfitSplit {
+        result.entities.split(
+            view.entryOffsets.compactMap { offset in
+                absDate(result.resolved[offset].date).map {
+                    ($0, incomeByEntry[offset])
+                }
+            },
+            rule: result.profitSplit,
+            calendar: calendar
+        )
     }
 }
 
 extension PeriodAssembler {
     struct PreparedValidatedPeriod: Sendable {
-        let chart: CompiledChart
+        let source: PeriodSource
         let windows: PeriodWindows
         let sources: RGSPeriodResolvedSeedProjection
+
+        var chart: CompiledChart {
+            source.chart
+        }
     }
 
     /// Build one authoritative posting index and derive every reporting view
@@ -80,7 +109,7 @@ extension PeriodAssembler {
         )
 
         return PreparedValidatedPeriod(
-            chart: source.chart,
+            source: source,
             windows: windows,
             sources: try source.postingIndex.project(selection)
         )
@@ -97,10 +126,6 @@ extension PeriodAssembler {
         shape: PeriodShape,
         calendar: Calendar
     ) throws -> StatementBundle {
-        let ownership = result.entities.ownershipSlices(
-            asOf: prepared.windows.window.to ?? anchor
-        )
-
         let bundle = try assembleSplitResolvedSeeds(
             chart: prepared.chart,
             incomeWindow: prepared.sources.window,
@@ -110,7 +135,8 @@ extension PeriodAssembler {
             cut: cut,
             omslag: omslag,
             entity: entity,
-            ownershipSlices: ownership
+            profit: prepared.source.split(prepared.sources.window, calendar: calendar),
+            openingProfit: prepared.source.split(prepared.sources.historical, calendar: calendar)
         )
 
         return attachFinancialAverages(
@@ -142,10 +168,6 @@ extension PeriodAssembler {
             throw PeriodValidatedAssemblyError.missingPreviousSourceSelection
         }
 
-        let ownership = result.entities.ownershipSlices(
-            asOf: previousWindow.to ?? anchor
-        )
-
         let bundle = try assembleSplitResolvedSeeds(
             chart: prepared.chart,
             incomeWindow: previous,
@@ -155,7 +177,8 @@ extension PeriodAssembler {
             cut: cut,
             omslag: omslag,
             entity: entity,
-            ownershipSlices: ownership
+            profit: prepared.source.split(previous, calendar: calendar),
+            openingProfit: prepared.source.split(historical, calendar: calendar)
         )
 
         return PeriodAssembleResultPeriod(

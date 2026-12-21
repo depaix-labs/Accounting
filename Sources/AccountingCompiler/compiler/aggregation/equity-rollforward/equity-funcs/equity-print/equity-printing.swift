@@ -115,6 +115,16 @@ public func printPeriod(
     print("Winst source: \(rows.winstSource)")
     print("• Net income (total, injected): \(fmtDec(rows.niTotal, digits: d))")
 
+    if rows.niTotal != 0 {
+        let names = ownerNameMap(entities)
+        let shares = rows.allocationNote
+            .filter { $0.value.1 != 0 }
+            .sorted { $0.key < $1.key }
+            .map { "\(names[$0.key] ?? "owner#\($0.key)") \(fmtPct($0.value.0, digits: 2))" }
+
+        print("• Shares of it, before reallocation: \(shares.joined(separator: ", "))")
+    }
+
     for (sectionIndex, section) in table.sections.enumerated() {
         if sectionIndex > 0 {
             print("")

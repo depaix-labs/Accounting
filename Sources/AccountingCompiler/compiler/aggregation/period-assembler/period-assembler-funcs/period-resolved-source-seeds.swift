@@ -109,6 +109,19 @@ public struct RGSPeriodPostingIndex: Sendable {
         self.postingOffsetsByEntry = offsets
     }
 
+    /// Per entry, the total of its postings on the accounts that `includes` selects.
+    func totals(
+        includes: (Int) -> Bool
+    ) -> [Decimal] {
+        postingOffsetsByEntry.map { offsets in
+            offsets.reduce(Decimal(0)) { total, offset in
+                includes(accountIdByPosting[offset])
+                    ? total + batch.postings[offset].amount
+                    : total
+            }
+        }
+    }
+
     /// Build reporting views from the exact source collection validated above.
     /// A different entry collection cannot silently reuse the posting offsets.
     public func project(

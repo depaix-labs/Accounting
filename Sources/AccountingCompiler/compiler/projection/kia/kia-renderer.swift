@@ -223,6 +223,9 @@ public enum KIARenderer {
         case .missingAcquisitionCost:
             return "Missing acquisition cost"
 
+        case .declaredExcluded(let why):
+            return "Excluded: \(why)"
+
         case .belowMinimumAssetAmount(let amount):
             return "Below minimum qualifying asset amount (€450): \(fmt(amount))"
 

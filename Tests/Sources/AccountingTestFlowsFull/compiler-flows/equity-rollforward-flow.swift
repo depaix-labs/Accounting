@@ -173,6 +173,83 @@ extension AccountingTestFlowsSuite {
                 }
 
                 try Expect.equal(closing.map { $0["Alfa"] }, [500, 350, 400], "reallocation.alfa")
+
+                // The quarter spans the change on 1 March. 1000 was booked before it, 100 after.
+                let quarter = PeriodWindow(
+                    from: calendar.date(from: DateComponents(year: 2025, month: 1, day: 1)),
+                    to: calendar.date(from: DateComponents(year: 2025, month: 4, day: 1))!.addingTimeInterval(-1)
+                )
+
+                func split(
+                    _ rule: ProfitSplitRule
+                ) throws -> [String: Decimal] {
+                    let result = EntryCompileDriver.Result(
+                        entities: driver.entities,
+                        accounts: driver.accounts,
+                        transactions: driver.transactions,
+                        entries: driver.entries,
+                        resolved: driver.resolved,
+                        profitSplit: rule
+                    )
+                    let bundle = try NativeBundleBuilder.buildPeriodBundle(
+                        source: PeriodSource(result),
+                        kind: .quarter,
+                        window: quarter,
+                        cut: AssembleCut(
+                            target: .L3,
+                            includeCodes: [],
+                            includeIntermediates: true,
+                            omitZerosBeyondLevel1: true
+                        ),
+                        omslag: .apply,
+                        calendar: calendar
+                    )
+
+                    return Dictionary(
+                        uniqueKeysWithValues: (bundle.profitSplit?.amounts ?? [:]).map {
+                            (names[$0.key] ?? "?", -$0.value)
+                        }
+                    )
+                }
+
+                try Expect.equal(try split(.by_date), ["Alfa": 450, "Bravo": 450, "Shared": 200], "split.by-date")
+                try Expect.equal(try split(.year_end), ["Alfa": 550, "Bravo": 550], "split.year-end")
+
+                // The rule comes from the settings.
+                let settings = project.root.appendingPathComponent("config/settings.ec")
+                try Expect.equal(driver.profitSplit, .by_date, "split.default")
+                try String(contentsOf: settings, encoding: .utf8)
+                    .replacingOccurrences(
+                        of: "preset = equity_full",
+                        with: "preset = equity_full\n            profit_split = year_end"
+                    )
+                    .write(to: settings, atomically: true, encoding: .utf8)
+                try Expect.equal(
+                    try EntryCompilerSettingsLoader.load(from: project.root, trace: false).statementData?.equity?.profitSplit,
+                    .year_end,
+                    "split.declared"
+                )
+
+                // Nothing can be booked on the shared part once it has ended.
+                let late = driver.resolved.map { entry in
+                    entry.id == 2 ? ResolvedEntry(
+                        id: 2,
+                        date: .absolute(calendar.date(from: DateComponents(year: 2025, month: 3, day: 1))!),
+                        lines: entry.lines,
+                        details: nil,
+                        timezone: nil,
+                        metadata: [:],
+                        transactionReferences: []
+                    ) : entry
+                }
+
+                do {
+                    try driver.entities.assertCollapsedOwnersUnused(in: late, timeZone: calendar.timeZone)
+                    try Expect.true(false, "ended-owner.must-throw")
+                } catch let error as CollapsedOwnerError {
+                    try Expect.equal(error.uses.map(\.entry), [2], "ended-owner.entry")
+                    try Expect.equal(error.uses.map(\.date), ["2025-03-01"], "ended-owner.date")
+                }
                 try Expect.equal(closing.map { $0["Bravo"] }, [500, 350, 400], "reallocation.bravo")
                 try Expect.equal(closing.map { $0["Shared"] ?? 0 }, [0, 0, 0], "reallocation.shared-is-always-divided")
             }

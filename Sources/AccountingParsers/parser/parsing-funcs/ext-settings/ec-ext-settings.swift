@@ -140,6 +140,7 @@ public extension EntryCompilerParsing {
 
         var preset: String?
         var views: [StatementEquityViewSettings] = []
+        var profitSplit: ProfitSplitRule?
 
         while current != .rBrace && current != .eof {
             switch current {
@@ -147,6 +148,20 @@ public extension EntryCompilerParsing {
                 advance()
                 try expect(.equals)
                 preset = try expectNameOrNumberValue()
+
+            case .keyword("profit_split"), .ident("profit_split"):
+                advance()
+                try expect(.equals)
+                let position = loc()
+                let token = current
+                guard let rule = ProfitSplitRule(rawValue: try expectNameOrNumberValue()) else {
+                    throw ParserError.unexpectedToken(
+                        token,
+                        expected: ProfitSplitRule.allCases.map(\.rawValue).joined(separator: " or "),
+                        at: position
+                    )
+                }
+                profitSplit = rule
 
             case .keyword("view"), .ident("view"):
                 views.append(
@@ -156,7 +171,7 @@ public extension EntryCompilerParsing {
             default:
                 throw ParserError.unexpectedToken(
                     current,
-                    expected: "preset or view",
+                    expected: "preset, profit_split or view",
                     at: loc()
                 )
             }
@@ -166,7 +181,8 @@ public extension EntryCompilerParsing {
 
         return StatementEquitySettings(
             preset: preset,
-            views: views
+            views: views,
+            profitSplit: profitSplit
         )
     }
 

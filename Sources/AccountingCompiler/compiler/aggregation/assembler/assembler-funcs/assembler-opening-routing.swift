@@ -180,6 +180,7 @@ public extension RGSAssembler {
         maps: RGSAssemblerResult,
         routing: PeriodOpeningRouting,
         profitShareCode: String?,
+        profit: ProfitSplit? = nil,
         ownershipSlices: [OwnershipSlice] = []
     ) -> [AccEntKey: Decimal] {
         let router = RGSOpeningRouter(
@@ -205,13 +206,17 @@ public extension RGSAssembler {
         }
 
         if let equityTarget = router.equityTarget, historicalNI != 0 {
-            if ownershipSlices.isEmpty {
+            let target = profitShareCode.flatMap {
+                index.byIdentifier[$0]
+            } ?? equityTarget
+
+            if let profit {
+                for (owner, amount) in profit.amounts {
+                    result[AccEntKey(owner == nil ? equityTarget : target, owner), default: 0] += amount
+                }
+            } else if ownershipSlices.isEmpty {
                 result[AccEntKey(equityTarget, nil), default: 0] += historicalNI
             } else {
-                let target = profitShareCode.flatMap {
-                    index.byIdentifier[$0]
-                } ?? equityTarget
-
                 for slice in ownershipSlices where slice.percent != 0 {
                     result[AccEntKey(target, slice.entityId), default: 0] += historicalNI * slice.percent
                 }

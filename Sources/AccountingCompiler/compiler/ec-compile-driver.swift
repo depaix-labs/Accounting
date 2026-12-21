@@ -51,19 +51,22 @@ public struct EntryCompileDriver {
         public let transactions: TransactionStore
         public let entries: [Entry]
         public let resolved: [ResolvedEntry]
+        public let profitSplit: ProfitSplitRule
 
         public init(
             entities: EntityStore,
             accounts: AccountStore,
             transactions: TransactionStore,
             entries: [Entry],
-            resolved: [ResolvedEntry]
+            resolved: [ResolvedEntry],
+            profitSplit: ProfitSplitRule = .by_date
         ) {
             self.entities = entities
             self.accounts = accounts
             self.transactions = transactions
             self.entries = entries
             self.resolved = resolved
+            self.profitSplit = profitSplit
         }
     }
 
@@ -139,6 +142,10 @@ public struct EntryCompileDriver {
                 transactions: transactions,
                 settings: settings
             )
+            try entities.assertCollapsedOwnersUnused(
+                in: resolved,
+                timeZone: defaultTZ
+            )
             vprint(verbose, "  ✓ \(resolved.count) resolved entries")
         }
 
@@ -158,7 +165,8 @@ public struct EntryCompileDriver {
             accounts: accounts,
             transactions: transactions,
             entries: entries,
-            resolved: resolved
+            resolved: resolved,
+            profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date
         )
     }
 
@@ -245,6 +253,10 @@ extension EntryCompileDriver {
                 transactions: transactions,
                 settings: settings
             )
+            try entities.assertCollapsedOwnersUnused(
+                in: resolved,
+                timeZone: defaultTZ
+            )
             vprint(verbose, "  ✓ \(resolved.count) resolved entries")
         }
 
@@ -264,7 +276,8 @@ extension EntryCompileDriver {
             accounts: accounts,
             transactions: transactions,
             entries: entries,
-            resolved: resolved
+            resolved: resolved,
+            profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date
         )
     }
 }

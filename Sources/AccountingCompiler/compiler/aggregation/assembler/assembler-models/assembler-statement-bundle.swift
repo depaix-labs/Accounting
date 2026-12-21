@@ -8,6 +8,8 @@ public struct StatementBundle: Sendable, PresentableOutput {
     public let entity: EntityBreakdown?
     public let analytics: BundleAnalytics?
     public let autoCloseAudit: AutoCloseAudit?
+    /// The period's profit per owner, when the bundle was assembled from dated entries.
+    public let profitSplit: ProfitSplit?
 
     public init(
         balance: [StatementLine],
@@ -15,7 +17,8 @@ public struct StatementBundle: Sendable, PresentableOutput {
         totalsById: [Int: Decimal],
         entity: EntityBreakdown? = nil,
         analytics: BundleAnalytics? = nil,
-        autoCloseAudit: AutoCloseAudit? = nil
+        autoCloseAudit: AutoCloseAudit? = nil,
+        profitSplit: ProfitSplit? = nil
     ) {
         self.balance = balance
         self.income = income
@@ -23,6 +26,7 @@ public struct StatementBundle: Sendable, PresentableOutput {
         self.entity = entity
         self.analytics = analytics
         self.autoCloseAudit = autoCloseAudit
+        self.profitSplit = profitSplit
     }
 }
 
@@ -36,7 +40,8 @@ extension StatementBundle {
             totalsById: totalsById,
             entity: entity,
             analytics: analytics,
-            autoCloseAudit: autoCloseAudit
+            autoCloseAudit: autoCloseAudit,
+            profitSplit: profitSplit
         )
     }
 
@@ -49,7 +54,22 @@ extension StatementBundle {
             totalsById: totalsById,
             entity: entity,
             analytics: analytics,
-            autoCloseAudit: audit
+            autoCloseAudit: audit,
+            profitSplit: profitSplit
+        )
+    }
+
+    public func withProfitSplit(
+        _ split: ProfitSplit?
+    ) -> StatementBundle {
+        .init(
+            balance: balance,
+            income: income,
+            totalsById: totalsById,
+            entity: entity,
+            analytics: analytics,
+            autoCloseAudit: autoCloseAudit,
+            profitSplit: split
         )
     }
 }

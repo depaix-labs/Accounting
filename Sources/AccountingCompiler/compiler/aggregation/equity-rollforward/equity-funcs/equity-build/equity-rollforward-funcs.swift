@@ -33,6 +33,21 @@ extension OwnerEquity.Rollforward {
                 eff[oid] = (niTotal == 0) ? 0 : (amt / niTotal)
             }
             return .init(niTotal: niTotal, usePosted: true, usedAmounts: used, effectivePercents: eff, source: .postedAOW)
+        } else if let split = bundle.profitSplit {
+            for case (let oid?, let amount) in split.amounts {
+                used[oid] = -amount
+            }
+            for oid in ownerIds.union(used.keys) {
+                used[oid, default: 0] += 0
+                eff[oid] = split.share(of: oid) ?? weights[oid] ?? 0
+            }
+            return .init(
+                niTotal: niTotal,
+                usePosted: false,
+                usedAmounts: used,
+                effectivePercents: eff,
+                source: split.changes.isEmpty ? .slices(asOf: asOf) : .changing(split.changes)
+            )
         } else {
             for oid in ownerIds {
                 let p = weights[oid] ?? 0

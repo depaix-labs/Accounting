@@ -3,10 +3,11 @@ import Accounting
 
 public extension EntryCompilerParsing {
     @inlinable
-    func parseKIABlock() throws -> KIADraft {
+    func parseKIABlock() throws -> (shares: KIADraft?, exclusion: String?) {
         try expect(.lBrace)
 
         var draft: KIADraft?
+        var exclusion: String?
 
         while current != .rBrace && current != .eof {
             switch current {
@@ -14,10 +15,13 @@ public extension EntryCompilerParsing {
                 advance()
                 draft = try parseKIASharesBlock()
 
+            case .ident("excluded"), .keyword("excluded"):
+                exclusion = try parseFreeTextBlock(named: "excluded")
+
             default:
                 throw ParserError.unexpectedToken(
                     current,
-                    expected: "shares",
+                    expected: "shares or excluded",
                     at: loc()
                 )
             }
@@ -25,15 +29,15 @@ public extension EntryCompilerParsing {
 
         try expect(.rBrace)
 
-        guard let draft else {
+        guard draft != nil || exclusion != nil else {
             throw ParserError.unexpectedToken(
                 current,
-                expected: "kia shares block",
+                expected: "kia shares or excluded block",
                 at: loc()
             )
         }
 
-        return draft
+        return (draft, exclusion)
     }
 
     @inlinable

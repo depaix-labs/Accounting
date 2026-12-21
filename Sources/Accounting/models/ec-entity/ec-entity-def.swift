@@ -12,6 +12,8 @@ public struct EntityDef: Sendable, Codable {
     public var ownerEquity: OwnerEquity?
     public var kia: KIAConfigAssetAllocation?
     public var kiaDraft: KIADraft?
+    /// Why this asset doesn't count for the KIA, from `kia { excluded { … } }`.
+    public var kiaExclusion: String?
 
     public var collapses: Bool?
 
@@ -28,6 +30,7 @@ public struct EntityDef: Sendable, Codable {
         ownerEquity: OwnerEquity? = nil,
         kia: KIAConfigAssetAllocation? = nil,
         kiaDraft: KIADraft? = nil,
+        kiaExclusion: String? = nil,
         collapses: Bool? = nil,
 
         location: Position? = nil
@@ -42,6 +45,7 @@ public struct EntityDef: Sendable, Codable {
         self.ownerEquity = ownerEquity
         self.kia = kia
         self.kiaDraft = kiaDraft
+        self.kiaExclusion = kiaExclusion
         self.collapses = collapses
         self.location = location
     }

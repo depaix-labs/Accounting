@@ -76,6 +76,8 @@ public extension PeriodAssembler {
         cut: AssembleCut,
         omslag: OmslagMode,
         entity: BusinessEntity,
+        profit: ProfitSplit? = nil,
+        openingProfit: ProfitSplit? = nil,
         ownershipSlices: [OwnershipSlice] = []
     ) throws -> StatementBundle {
         try assembleSplitSourceSeeds(
@@ -89,6 +91,8 @@ public extension PeriodAssembler {
             cut: cut,
             omslag: omslag,
             entity: entity,
+            profit: profit,
+            openingProfit: openingProfit,
             ownershipSlices: ownershipSlices
         )
     }

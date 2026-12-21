@@ -140,13 +140,16 @@ public struct StatementCompanyAddressSettings: Codable, Sendable {
 public struct StatementEquitySettings: Codable, Sendable {
     public var preset: String?
     public var views: [StatementEquityViewSettings]
+    public var profitSplit: ProfitSplitRule?
 
     public init(
         preset: String? = nil,
-        views: [StatementEquityViewSettings] = []
+        views: [StatementEquityViewSettings] = [],
+        profitSplit: ProfitSplitRule? = nil
     ) {
         self.preset = preset
         self.views = views
+        self.profitSplit = profitSplit
     }
 }
 

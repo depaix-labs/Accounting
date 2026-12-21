@@ -10,4 +10,5 @@ public enum KIAQualificationReason: Sendable, Hashable {
     case outsideTaxYear(actualYear: Int?)
     case invalidShareConfiguration(String)
     case notAssetCandidate
+    case declaredExcluded(String)
 }

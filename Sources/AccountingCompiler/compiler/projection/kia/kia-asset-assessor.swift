@@ -114,6 +114,29 @@ public enum KIAAssetAssessor {
                 continue
             }
 
+            if let exclusion = def.kiaExclusion {
+                let reason: KIAQualificationReason = .declaredExcluded(
+                    exclusion.trimmingCharacters(in: .whitespacesAndNewlines)
+                )
+
+                excluded.append(
+                    .init(entityKey: key, reason: reason)
+                )
+
+                diagnostics.append(
+                    KIADiagnosticRecord(
+                        entityKey: key,
+                        displayName: displayName,
+                        wasCandidate: true,
+                        commissionDate: commissionDate,
+                        acquisitionCost: acquisitionCost,
+                        shareSummary: nil,
+                        outcome: .excluded(reason)
+                    )
+                )
+                continue
+            }
+
             guard let acquisitionCost, acquisitionCost > 0 else {
                 let reason: KIAQualificationReason = .missingAcquisitionCost
 

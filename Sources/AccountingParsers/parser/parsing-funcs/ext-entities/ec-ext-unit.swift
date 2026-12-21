@@ -43,6 +43,7 @@ public extension EntryCompilerParsing {
             var details: String?
             var dep: DepreciationConfigDraft?
             var kiaDraft: KIADraft?
+            var kiaExclusion: String?
 
             while current != .rBrace && current != .eof {
                 switch current {
@@ -84,7 +85,7 @@ public extension EntryCompilerParsing {
 
                 case .ident("kia"), .keyword("kia"):
                     advance()
-                    kiaDraft = try parseKIABlock()
+                    (kiaDraft, kiaExclusion) = try parseKIABlock()
 
                 default:
                     throw ParserError.unexpectedToken(
@@ -133,6 +134,7 @@ public extension EntryCompilerParsing {
                 depreciationDraft: dep,
                 kia: nil,
                 kiaDraft: kiaDraft,
+                kiaExclusion: kiaExclusion
             ))
         }
 

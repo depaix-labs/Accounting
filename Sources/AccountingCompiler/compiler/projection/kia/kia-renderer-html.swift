@@ -473,6 +473,9 @@ private func kiaReasonString(
     case .missingAcquisitionCost:
         return "missing acquisition cost"
 
+    case .declaredExcluded(let why):
+        return "excluded: \(why)"
+
     case .belowMinimumAssetAmount(let amount):
         return "below minimum asset amount (\(kiaFmt(amount, currencySymbol: currencySymbol)))"
 

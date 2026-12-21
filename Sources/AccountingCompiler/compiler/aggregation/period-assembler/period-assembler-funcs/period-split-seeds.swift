@@ -17,6 +17,8 @@ public extension PeriodAssembler {
         cut: AssembleCut,
         omslag: OmslagMode,
         entity: BusinessEntity,
+        profit: ProfitSplit? = nil,
+        openingProfit: ProfitSplit? = nil,
         ownershipSlices: [OwnershipSlice] = []
     ) throws -> StatementBundle {
         // maps + index
@@ -142,6 +144,7 @@ public extension PeriodAssembler {
                     maps: maps,
                     routing: entity.periodOpeningRouting,
                     profitShareCode: entity.profitShareCode,
+                    profit: openingProfit,
                     ownershipSlices: ownershipSlices
                 )
             }
@@ -177,7 +180,11 @@ public extension PeriodAssembler {
 
             // --- AE NI overlay: allocate equity overlay by ownership slices (or nil-entity fallback)
             if niOverlay != 0 && !autoCloseAudit.suppressed {
-                if ownershipSlices.isEmpty {
+                if let profit {
+                    for (owner, amount) in profit.amounts {
+                        seedBalanceAE[AccEntKey(equityTargetId, owner), default: 0] += amount
+                    }
+                } else if ownershipSlices.isEmpty {
                     seedBalanceAE[AccEntKey(equityTargetId, nil), default: 0] += niOverlay
                 } else {
                     for s in ownershipSlices where s.percent != 0 {
@@ -228,6 +235,8 @@ public extension PeriodAssembler {
             rolled: rolled
         )
 
-        return bundle.withAutoCloseAudit(autoCloseAudit)
+        return bundle
+            .withAutoCloseAudit(autoCloseAudit)
+            .withProfitSplit(profit)
     }
 }

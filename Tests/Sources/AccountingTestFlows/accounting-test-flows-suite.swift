@@ -38,6 +38,7 @@ enum AccountingTestFlowsSuite: TestFlowRegistry {
         periodRequestFlow,
         vatQuarterOracleFlow,
         depreciationAuditFlow,
+        kiaExclusionFlow,
         argumentSurfaceFlow,
         compilerProjectModelFlow,
         accountingPathWorkspaceFlow,
