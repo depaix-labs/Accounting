@@ -62,13 +62,6 @@ public extension EntryCompilerParsing {
                 case .ident("display"), .keyword("display"):
                     displayName = try parseFreeTextBlock(named: "display")
 
-                // case .ident("display_name"):
-                //     advance(); try expect(.equals)
-                //     guard case let .string(s) = current else {
-                //         throw ParserError.unexpectedToken(current, expected: "string", at: loc())
-                //     }
-                //     displayName = s; advance()
-
                 case .ident("metadata"), .keyword("metadata"):
                     metadata = try parseStringMapBlock(named: "metadata")
 
@@ -101,9 +94,6 @@ public extension EntryCompilerParsing {
                 throw ParserError.unexpectedToken(current, expected: "unit { use alias … } or unit <alias> { … }", at: loc())
             }
 
-            // Compose final alias:
-            // - If owner is present: base#owner#(unit alias and its variants)
-            // - If no owner: preserve old behavior (just the unit alias – back-compat)
             func merged(_ base: EntityAlias, with child: EntityAlias) throws -> EntityAlias {
                 var out = try base.appendingVariant(child.name)
                 if let variants = child.variant {

@@ -34,10 +34,6 @@ public enum RGSPrinter {
         let idx = entities.idIndex
 
         var idToName: [Int?: String] = [nil: "(unassigned)"]
-        // for (key, id) in idx {
-        //     let name = entities.byFull[key]?.displayName ?? key.alias.string
-        //     idToName[id] = name
-        // }
         for (key, id) in idx {
             let fallback = key.identifier(displaying: .fullchain)
             let raw = entities.byFull[key]?.displayName ?? fallback
@@ -85,11 +81,6 @@ public enum RGSPrinter {
                 code: code,
                 style: resolvedOptions.caption
             )
-            // let text = caption(
-            //     label: line.label,
-            //     code: code,
-            //     style: resolvedOptions.caption
-            // )
 
             print("• \(text)  \(total)")
 
@@ -226,106 +217,6 @@ public enum RGSPrinter {
             }
         }
 
-        // let buckets = analytics.l2Buckets
-        // let assetsAnchorSet = Set(buckets.assets)
-        // let liabilitiesAnchorSet = Set(buckets.liabilities)
-        // let equityAnchor = buckets.equity
-
-        // @inline(__always)
-        // func l2AncestorId(of id: Int) -> Int? {
-        //     var cur: Int? = id
-        //     while let c = cur {
-        //         if levelById[c] == 2 {
-        //             return c
-        //         }
-        //         cur = maps.parentById[c]
-        //     }
-        //     return nil
-        // }
-
-        // @inline(__always)
-        // func relativeIndent(of id: Int, anchorId: Int?) -> Int {
-        //     guard let anchor = anchorId else {
-        //         return max(0, Int((levelById[id] ?? 1)) - 1)
-        //     }
-
-        //     var depth = 0
-        //     var cur: Int? = id
-
-        //     while let c = cur, c != anchor {
-        //         depth += 1
-        //         cur = maps.parentById[c]
-        //     }
-
-        //     return max(0, depth)
-        // }
-
-        // var assetsLines: [RGSBalanceBucketsOutput.Line] = []
-        // var equityLines: [RGSBalanceBucketsOutput.Line] = []
-        // var liabilitiesLines: [RGSBalanceBucketsOutput.Line] = []
-        // var otherLines: [RGSBalanceBucketsOutput.Line] = []
-
-        // @inline(__always)
-        // func makeBucketLine(
-        //     _ r: StatementLine,
-        //     anchorId: Int?
-        // ) -> RGSBalanceBucketsOutput.Line {
-        //     RGSBalanceBucketsOutput.Line(
-        //         id: r.id,
-        //         code: codeById[r.id] ?? "",
-        //         label: r.label,
-        //         rawAmount: r.rawAmount,
-        //         amount: r.amount,
-        //         level: Int(r.level),
-        //         relativeIndent: relativeIndent(of: r.id, anchorId: anchorId),
-        //         direction: r.direction,
-        //         orientation: r.orientation
-        //     )
-        // }
-
-        // @inline(__always)
-        // func makeOtherBucketLine(
-        //     _ r: StatementLine
-        // ) -> RGSBalanceBucketsOutput.Line {
-        //     RGSBalanceBucketsOutput.Line(
-        //         id: r.id,
-        //         code: codeById[r.id] ?? "",
-        //         label: r.label,
-        //         rawAmount: r.rawAmount,
-        //         amount: r.amount,
-        //         level: Int(r.level),
-        //         relativeIndent: max(0, Int((levelById[r.id] ?? 1)) - 1),
-        //         direction: r.direction,
-        //         orientation: r.orientation
-        //     )
-        // }
-
-        // for r in bundle.balance {
-        //     guard let anc = l2AncestorId(of: r.id) else {
-        //         if includeOtherBucket {
-        //             let line = makeOtherBucketLine(r)
-        //             otherLines.append(line)
-        //         }
-        //         continue
-        //     }
-
-        //     if let eq = equityAnchor, anc == eq {
-        //         let line = makeBucketLine(r, anchorId: eq)
-        //         equityLines.append(line)
-        //     } else if assetsAnchorSet.contains(anc) {
-        //         let anchor = assetsAnchorSet.first
-        //         let line = makeBucketLine(r, anchorId: anchor)
-        //         assetsLines.append(line)
-        //     } else if liabilitiesAnchorSet.contains(anc) {
-        //         let anchor = liabilitiesAnchorSet.first
-        //         let line = makeBucketLine(r, anchorId: anchor)
-        //         liabilitiesLines.append(line)
-        //     } else if includeOtherBucket {
-        //         let line = makeOtherBucketLine(r)
-        //         otherLines.append(line)
-        //     }
-        // }
-
         func sortByKey(_ a: RGSBalanceBucketsOutput.Line, _ b: RGSBalanceBucketsOutput.Line) -> Bool {
             let ka = maps.sortKeyById[a.id] ?? ""
             let kb = maps.sortKeyById[b.id] ?? ""
@@ -393,7 +284,6 @@ public enum RGSPrinter {
 
             for r in sec.lines {
                 let indent = String(repeating: "  ", count: r.relativeIndent)
-                // let text = caption(for: r, style: options.caption)
 
                 let label = nodeById[r.id]?
                     .presentationLabelIfNeeded(
@@ -473,12 +363,6 @@ public enum RGSPrinter {
                 style: options.caption
             )
 
-            // let text = caption(
-            //     label: r.label,
-            //     code: codeById[r.id] ?? "",
-            //     style: options.caption
-            // )
-
             print("\(indent)• \(text)  \(r.amount)")
         }
     }
@@ -548,11 +432,6 @@ public enum RGSPrinter {
             }
 
             let code = codeById[accId] ?? ""
-            // let text = caption(
-            //     label: line.label,
-            //     code: code,
-            //     style: resolvedOptions.caption
-            // )
 
             let label = nodeById[accId]?
                 .presentationLabelIfNeeded(

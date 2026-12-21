@@ -72,9 +72,6 @@ public extension EntryCompilerParsing {
                 default: 
                     throw ParserError.unexpectedToken(current, expected: "pending|cleared|reconciled|voided", at: loc())
                 }
-                // guard let st = TransactionStatus(rawValue: raw) else {
-                //     throw ParserError.unexpectedToken(current, expected: "pending|cleared|reconciled|voided", at: loc())
-                // }
                 status = try TransactionStatus.parse(from: raw)
 
             default:

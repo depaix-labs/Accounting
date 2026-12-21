@@ -66,18 +66,6 @@ public extension PeriodAssembler {
         var seedBalance = seedOpeningPlain
         for (k, v) in seedWinBal { seedBalance[k, default: 0] += v }
 
-        // // NI overlay from the same source you present (typically WINDOW)
-        // let niOverlay = seedOverlay.reduce(into: Decimal(0)) { acc, kv in
-        //     if maps.kindById[kv.key] == .income { acc += kv.value }
-        // }
-
-        // // Soft suppression: only suppress if WINDOW has manual postings at NI target
-        // let manualAtNiWin = seedWinBal[niId] ?? 0
-        // if niOverlay != 0 && manualAtNiWin == 0 {
-        //     seedBalance[niId,           default: 0] += (-niOverlay) // zero P&L node
-        //     seedBalance[equityTargetId, default: 0] += ( niOverlay) // push into equity container (non-Beg)
-        // }
-
         // replacement for equity problem
 
         // NI overlay from the same source you present (typically WINDOW)
@@ -111,12 +99,6 @@ public extension PeriodAssembler {
         // Roll up by the real hierarchy
         var totalsIncome  = RGSAssembler.rollupAmounts(seedIncome,  parentById: maps.parentById)
         let totalsBalance = RGSAssembler.rollupAmounts(seedBalance, parentById: maps.parentById)
-
-        // // Put period NI onto IS NI line (presentation)
-        // let niWindow = seedIncome.reduce(into: Decimal(0)) { acc, kv in
-        //     if maps.kindById[kv.key] == .income { acc += kv.value }
-        // }
-        // if niWindow != 0 { totalsIncome[niId, default: 0] += niWindow }
 
         // NI repeats the computed income within its own presentation branch,
         // but must not be rolled into the already-authoritative P&L root.
@@ -157,26 +139,6 @@ public extension PeriodAssembler {
             for (k, v) in seedWinBalAE { seedBalanceAE[k, default: 0] += v }
 
             // NI overlay (AE) — push to equity/NI in nil-entity bucket (unless you want to apportion, later)
-
-            // // --- AE NI overlay: allocate equity overlay by ownership slices (or nil-entity fallback)
-            // if niOverlay != 0 && manualAtNiWin == 0 {
-            //     // If you did NOT already overlay the plain (non-AE) seed earlier, uncomment these two lines:
-            //     // seedBalance[niId,           default: 0] += (-niOverlay)
-            //     // seedBalance[equityTargetId, default: 0] += ( niOverlay)
-
-            //     if ownershipSlices.isEmpty {
-            //         // No ownership info → dump to unassigned bucket
-            //         seedBalanceAE[AccEntKey(equityTargetId, nil), default: 0] += niOverlay
-            //     } else {
-            //         // Split overlay across owners by percentage
-            //         for s in ownershipSlices where s.percent != 0 {
-            //             seedBalanceAE[AccEntKey(equityTargetId, s.entityId), default: 0] += (niOverlay * s.percent)
-            //         }
-            //     }
-
-            //     // Zero the NI node in AE space (keep in nil-entity bucket)
-            //     seedBalanceAE[AccEntKey(niId, nil), default: 0] -= niOverlay
-            // }
 
             // --- AE NI overlay: allocate equity overlay by ownership slices (or nil-entity fallback)
             if niOverlay != 0 && !autoCloseAudit.suppressed {

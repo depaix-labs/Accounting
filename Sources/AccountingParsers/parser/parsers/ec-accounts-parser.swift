@@ -50,45 +50,6 @@ public final class EntryCompilerAccountsFileParser: EntryCompilerParsing {
     }
 }
 
-// // indexing for ec-editor/
-// public extension EntryCompilerAccountsFileParser {
-//     func parseAccountsFileIndexed() throws -> [ECIndexedAccountDefinition] {
-//         core.trace("parsing accounts file indexed: \(fileURL?.lastPathComponent ?? "<memory>")")
-
-//         var out: [ECIndexedAccountDefinition] = []
-
-//         while current != .eof {
-//             switch current {
-//             case .keyword("account"):
-//                 let start = loc()
-//                 core.trace("• account override block @ \(start)")
-
-//                 let def = try parseAccountOverrideBlock()
-
-//                 out.append(
-//                     ECIndexedAccountDefinition(
-//                         def: def,
-//                         location: ECDefinitionResult(
-//                             file: start.file ?? fileURL?.path ?? "<memory>",
-//                             line: start.line,
-//                             column: start.column
-//                         )
-//                     )
-//                 )
-
-//             default:
-//                 throw ParserError.unexpectedToken(
-//                     current,
-//                     expected: "account { … }",
-//                     at: loc()
-//                 )
-//             }
-//         }
-
-//         return out
-//     }
-// }
-
 public extension EntryCompilerParsing {
     @inlinable
     func parseAccountOverrideBlock() throws -> AccountDef {
@@ -116,18 +77,6 @@ public extension EntryCompilerParsing {
                 label = try parseScalarOrFreeTextField(
                     named: "label"
                 )
-
-            // case .keyword("label"):
-            //     advance()
-            //     if current == .lBrace {
-            //         label = try parseFreeTextBlock(named: "label")
-            //     } else {
-            //         try expect(.equals)
-            //         guard case let .string(s) = current else {
-            //             throw ParserError.unexpectedToken(current, expected: "string", at: loc())
-            //         }
-            //         label = s; advance()
-            //     }
 
             case .keyword("direction"):
                 advance(); try expect(.equals)

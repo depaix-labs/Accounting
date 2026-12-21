@@ -31,21 +31,6 @@ public struct EntryCompilerProject: Sendable {
 
     public func url(_ base: Base) -> URL {
         return root.appendingPathComponent(base.rawValue, isDirectory: true)
-
-        // switch base {
-        // case .config:
-        //     return root.appendingPathComponent("config", isDirectory: true)
-        // case .entries:    
-        //     return root.appendingPathComponent("entries", isDirectory: true)
-        // case .statements: 
-        //     return root.appendingPathComponent("statements", isDirectory: true)
-        // case .documents: 
-        //     return root.appendingPathComponent("documents", isDirectory: true)
-        // case .transactions: 
-        //     return root.appendingPathComponent("transactions", isDirectory: true)
-        // case .test:
-        //     return root.appendingPathComponent("test", isDirectory: true)
-        // }
     }
 
     public enum Sub: String, Specification, StringParsableEnum {
@@ -54,8 +39,6 @@ public struct EntryCompilerProject: Sendable {
         case resources
         case aggregation
         case settings 
-        // case aggregation = "aggregation.ec"
-        // case settings = "settings.ec"
 
         public var type: ComponentType {
             switch self {
@@ -80,16 +63,6 @@ public struct EntryCompilerProject: Sendable {
 
         dir = dir.appendingPathComponent(sub.path_element, isDirectory: sub.type.is_directory)
         
-        // switch sub {
-        //     case .accounts,
-        //     	.entities,
-        //     	.resources:
-        //         dir = dir.appendingPathComponent(sub.rawValue, isDirectory: true)
-        //     case .aggregation:
-        //         dir = dir.appendingPathComponent(sub.rawValue, isDirectory: false)
-        //     case .settings:
-        //         dir = dir.appendingPathComponent(sub.rawValue, isDirectory: false)
-        // }
         return dir
     }
 

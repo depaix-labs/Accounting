@@ -22,9 +22,6 @@ extension PeriodAssembler {
         let histPrev = PeriodWindow(
             from: nil,
             to: p.from.map { d in
-                // Calendar.iso8601DayEnd(
-                //     d.addingTimeInterval(-86400)
-                // )
                 let previousDay = calendar.date(
                     byAdding: .day,
                     value: -1,
@@ -53,7 +50,6 @@ extension PeriodAssembler {
             if within(d, window: histPrev) {
                 ePrevHist.append(re)
             }
-
         }
 
         let idIndex = result.entities.idIndex

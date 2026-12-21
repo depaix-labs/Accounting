@@ -112,14 +112,6 @@ public extension EntryCompilerParsing {
                 metadata["details"] = txt
                 core.trace("  details { … }")
 
-            // case .ident("display_name"):
-            //     advance(); try expect(.equals)
-            //     guard case let .string(s) = current else {
-            //         throw ParserError.unexpectedToken(current, expected: "string", at: loc())
-            //     }
-            //     displayName = s; advance()
-            //     core.trace("  display_name = \(s)")
-
             case .ident("metadata"), .keyword("metadata"):
                 metadata.merge(try parseStringMapBlock(named: "metadata")) { $1 }
                 core.trace("  metadata { ... } (\(metadata.count) keys)")
@@ -191,7 +183,6 @@ public extension EntryCompilerParsing {
         _ meta: [String:String],
         timeZone: TimeZone
     ) -> OwnerEquity? {
-        // let iso = ISO8601DateFormatter()
 
         guard
             let d0s = meta["ownership.initial.date"],
@@ -201,15 +192,6 @@ public extension EntryCompilerParsing {
         else {
             return nil
         }
-
-        // guard
-        //     let d0s = meta["ownership.initial.date"],
-        //     let d0 = iso.date(from: d0s),
-        //     let p0s = meta["ownership.initial.pct"],
-        //     let p0 = Decimal(string: p0s)
-        // else {
-        //     return nil
-        // }
 
         let initial = OwnershipState(
             date: d0,
@@ -237,14 +219,6 @@ public extension EntryCompilerParsing {
             else {
                 continue
             }
-            // guard
-            //     let ds = meta["ownership.\(idx).date"],
-            //     let date = iso.date(from: ds),
-            //     let ps = meta["ownership.\(idx).pct"],
-            //     let pct = Decimal(string: ps)
-            // else {
-            //     continue
-            // }
 
             let details =
                 meta["ownership.\(idx).reason"]
@@ -347,44 +321,4 @@ public extension EntryCompilerParsing {
             }
         }
     }
-
-    // @inlinable
-    // func _ownerEquityFromMeta(_ meta: [String:String]) -> OwnerEquity? {
-    //     let iso = ISO8601DateFormatter()
-
-    //     // initial
-    //     guard
-    //         let d0s = meta["ownership.initial.date"], let d0 = iso.date(from: d0s),
-    //         let p0s = meta["ownership.initial.pct"],  let p0 = Decimal(string: p0s)
-    //     else {
-    //         return nil // require both initial date & percentage to consider it present
-    //     }
-
-    //     let initial = OwnershipPercentage(date: d0, percentage: p0, details: meta["ownership.initial.details"])
-
-    //     // changes: scan ownership.<idx>.(date|pct|reason)
-    //     var changes: [OwnershipPercentage] = []
-
-    //     // collect unique indices present
-    //     var idxs = Set<Int>()
-    //     for k in meta.keys where k.hasPrefix("ownership.") {
-    //         let rest = k.dropFirst("ownership.".count) // e.g. "3.date"
-    //         if let i = rest.split(separator: ".", maxSplits: 1).first, let n = Int(i) {
-    //             idxs.insert(n)
-    //         }
-    //     }
-
-    //     for i in idxs.sorted() {
-    //         guard
-    //             let ds = meta["ownership.\(i).date"], let d = iso.date(from: ds),
-    //             let ps = meta["ownership.\(i).pct"],  let p = Decimal(string: ps)
-    //         else { continue }
-    //         let details = meta["ownership.\(i).reason"] ?? meta["ownership.\(i).details"]
-    //         changes.append(OwnershipPercentage(date: d, percentage: p, details: details))
-    //     }
-
-    //     // sort just to be safe
-    //     changes.sort { $0.date < $1.date }
-    //     return OwnerEquity(initial: initial, changes: changes)
-    // }
 }

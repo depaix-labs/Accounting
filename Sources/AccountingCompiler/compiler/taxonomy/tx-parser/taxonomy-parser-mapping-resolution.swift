@@ -1,6 +1,5 @@
 import Accounting
 import Foundation
-// import Position
 
 extension TaxonomyParser {
     public static func classifyLinkbaseRef(
@@ -33,42 +32,6 @@ extension TaxonomyParser {
         return .other
     }
 
-    // public static func datapoints(
-    //     from linkbase: TaxonomyGenericLinkbase
-    // ) -> [TaxonomyDatapoint] {
-    //     var out: [TaxonomyDatapoint] = []
-
-    //     for link in linkbase.links {
-    //         let axisByLocatorLabel = axisConceptsByLocatorLabel(link)
-    //         let memberByLocatorLabel = memberConceptsByLocatorLabel(link)
-    //         let dimensionBindings = explicitDimensionBindings(
-    //             link,
-    //             axisByLocatorLabel: axisByLocatorLabel,
-    //             memberByLocatorLabel: memberByLocatorLabel
-    //         )
-
-    //         for locator in link.locators.values {
-    //             let concept = TaxonomyShared.conceptName(from: locator.href)
-    //             guard !concept.isEmpty else {
-    //                 continue
-    //             }
-
-    //             let dimensions = sortDimensions(
-    //                 dimensionBindings[locator.label] ?? []
-    //             )
-
-    //             out.append(
-    //                 TaxonomyDatapoint(
-    //                     concept: concept,
-    //                     dimensions: dimensions
-    //                 )
-    //             )
-    //         }
-    //     }
-
-    //     return out
-    // }
-
     public static func datapoints(
         from linkbase: TaxonomyGenericLinkbase
     ) -> [String: TaxonomyDatapoint] {
@@ -84,31 +47,6 @@ extension TaxonomyParser {
 
                 var dimensions: [TaxonomyExplicitDimension] = []
                 dimensions.reserveCapacity(count)
-
-                // for index in 0..<count {
-                //     let axis =
-                //         resource.attributes["dimension.\(index).qname"]
-                //         ?? ""
-
-                //     let member =
-                //         resource.attributes["dimension.\(index).member"]
-                //         ?? ""
-
-                //     guard !TaxonomyShared.trim(axis).isEmpty else {
-                //         continue
-                //     }
-
-                //     guard !TaxonomyShared.trim(member).isEmpty else {
-                //         continue
-                //     }
-
-                //     dimensions.append(
-                //         TaxonomyExplicitDimension(
-                //             axis: axis,
-                //             member: member
-                //         )
-                //     )
-                // }
 
                 for index in 0..<count {
                     let qname = resource.attributes["dimension.\(index).qname"] ?? ""
@@ -155,7 +93,6 @@ extension TaxonomyParser {
         }
 
         samples.append(value)
-
     }
 
     public static func resolveMappingsDetailed(
@@ -226,55 +163,6 @@ extension TaxonomyParser {
             diagnostics: diagnostics
         )
     }
-
-    // public static func resolveMappingsDetailed(
-    //     from linkbase: TaxonomyGenericLinkbase
-    // ) -> TaxonomyMappingResolutionResult {
-    //     let datapoints = datapoints(from: linkbase)
-
-    //     var resolvedMappings: [TaxonomyResolvedMapping] = []
-    //     var unresolvedSamples: [String] = []
-
-    //     for datapoint in datapoints {
-    //         let extraction = TaxonomyShared.conceptNameExtraction(from: datapoint.concept)
-    //         let sourceIdentifier = extraction.localName
-
-    //         let resolved = TaxonomyResolvedMapping(
-    //             sourceIdentifier: sourceIdentifier,
-    //             matchedCode: nil,
-    //             targetConcept: extraction.localName,
-    //             dimensions: datapoint.dimensions
-    //         )
-
-    //         resolvedMappings.append(resolved)
-
-    //         if extraction.localName.isEmpty {
-    //             appendSample(
-    //                 datapoint.concept,
-    //                 to: &unresolvedSamples,
-    //                 limit: 20
-    //             )
-    //         }
-    //     }
-
-    //     let unresolvedCount = resolvedMappings.reduce(into: 0) { partial, mapping in
-    //         if mapping.targetConcept.isEmpty {
-    //             partial += 1
-    //         }
-    //     }
-
-    //     let diagnostics = TaxonomyMappingResolutionDiagnostics(
-    //         totalDatapoints: datapoints.count,
-    //         resolvedCount: resolvedMappings.count - unresolvedCount,
-    //         unresolvedCount: unresolvedCount,
-    //         unresolvedConceptSamples: unresolvedSamples
-    //     )
-
-    //     return TaxonomyMappingResolutionResult(
-    //         resolvedMappings: resolvedMappings,
-    //         diagnostics: diagnostics
-    //     )
-    // }
 
     public static func resolveMappings(
         from linkbase: TaxonomyGenericLinkbase

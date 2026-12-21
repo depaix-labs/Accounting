@@ -20,12 +20,6 @@ public struct EntityStore: Sendable, Codable {
             throw EntityStoreError.notFound(ref: ref.printable, at: loc)
         }
 
-        // // 2) Candidates by alias
-        // let all = byAlias[ref.alias.name] ?? []
-        // guard !all.isEmpty else {
-        //     throw EntityStoreError.notFound(ref: ref.printable, at: loc)
-        // }
-
         // 2) Candidates by alias
         var all = byAlias[ref.alias.name] ?? []
 
@@ -158,13 +152,6 @@ public struct EntityStoreBuilder {
 
     public func freeze() -> EntityStore { EntityStore(map) }
 }
-
-// public func loadEntityStore(at root: URL, lexer: (URL) throws -> [EntryCompilerToken]) throws -> EntityStore {
-//     var b = EntityStoreBuilder()
-//     // iterate config/entities/**/*.ec; parse each `entity { ... }` into EntityDef
-//     // ...
-//     return b.freeze()
-// }
 
 public extension EntityStore {
     var idIndex: [EntityKey: Int] {

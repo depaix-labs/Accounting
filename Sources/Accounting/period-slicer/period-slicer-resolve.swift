@@ -1,18 +1,6 @@
 import Foundation
 
 extension PeriodSlicer {
-    // public static func resolve(
-    //     shape: PeriodShape,
-    //     anchor: Date = Date(),
-    //     customFrom: Date? = nil,
-    //     customTo: Date? = nil,
-    //     tz: TimeZone = .current,
-    //     calendar base: Calendar = {
-    //         var c = Calendar(identifier: .iso8601)
-    //         c.firstWeekday = 2 // Monday
-    //         return c
-    //     }()
-    // ) -> PeriodWindows {
     public static func resolve(
         shape: PeriodShape,
         anchor: Date = Date(),
@@ -21,8 +9,6 @@ extension PeriodSlicer {
         calendar: Calendar = periodCalendar()
     ) -> PeriodWindows {
         let cal = calendar
-        // var cal = base
-        // cal.timeZone = tz
 
         func dayStart(_ d: Date) -> Date {
             let c = cal.dateComponents([.year,.month,.day], from: d)

@@ -53,18 +53,8 @@ public struct Entry: Hashable, Codable, Sendable {
         self.mistake = mistake
         self.select = select
         self.verbose = verbose
-
     }
     public var viewableString: String {
-        // let fmt = DateFormatter()
-        // fmt.dateStyle = .short
-        // fmt.timeStyle = .none
-        // let dateStr: String = {
-        //     switch date {
-        //     case .absolute(let d): return fmt.string(from: d)
-        //     case .infer(let day):  return "inferred-day \(day)"
-        //     }
-        // }()
         let fmt = DateFormatter()
         fmt.dateStyle = .short
         fmt.timeStyle = .none

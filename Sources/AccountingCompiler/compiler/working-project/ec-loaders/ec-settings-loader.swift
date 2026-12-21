@@ -57,36 +57,4 @@ public enum EntryCompilerSettingsLoader {
 
         return try parser.parseSettingsBlock()
     }
-    // public static func load(
-    //     from projectRoot: URL,
-    //     trace: Bool = true
-    // ) throws -> EntryCompilerSettings {
-    //     let url = projectRoot.appendingPathComponent("config/settings.ec")
-    //     guard FileManager.default.fileExists(atPath: url.path) else {
-    //         throw EntryCompilerSettingsLoaderError.fileNotFound(url)
-    //     }
-    //     let src = try String(contentsOf: url, encoding: .utf8)
-    //     guard src.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false else {
-    //         throw EntryCompilerSettingsLoaderError.fileEmpty(url)
-    //     }
-    //     var lexer = EntryCompilerLexer(source: src, flavor: .settings)
-    //     // let (toks, lineMap) = lexer.collectAllTokensWithLineMap()
-
-    //     let toks: [EntryCompilerToken]
-    //     let lineMap: [Int]?
-
-    //     if trace {
-    //         (toks, lineMap) = lexer.collectAllTokensWithLineMap()
-    //     } else {
-    //         toks = lexer.collectAllTokens()
-    //         lineMap = nil
-    //     }
-
-    //     let parser = EntryCompilerSettingsParser(
-    //         tokens: toks,
-    //         fileURL: url,
-    //         lineMap: lineMap
-    //     )
-    //     return try parser.parseSettingsBlock()
-    // }
 }

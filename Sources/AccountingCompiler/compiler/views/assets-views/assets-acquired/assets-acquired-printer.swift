@@ -97,11 +97,6 @@ extension AssetViews {
                 lines.append("    Acquisition cost: —")
             }
 
-            // if let purchaseEntry = row.purchaseEntry {
-            //     lines.append("    Purchase entry: \(purchaseEntry)")
-            // } else {
-            //     lines.append("    Purchase entry: —")
-            // }
             if let acquisitionEntry = row.acquisitionEntry {
                 lines.append("    Acquisition entry: \(acquisitionEntry)")
             } else {

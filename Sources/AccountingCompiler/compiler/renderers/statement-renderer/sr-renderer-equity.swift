@@ -1005,14 +1005,4 @@ extension StatementHTMLRenderer {
             digits: digits
         )
     }
-
-    // private static func fmtEquityAmount(
-    //     _ value: Decimal,
-    //     digits: Int = 2
-    // ) -> String {
-    //     fmtDec(
-    //         roundD(value, digits: digits),
-    //         digits: digits
-    //     )
-    // }
 }

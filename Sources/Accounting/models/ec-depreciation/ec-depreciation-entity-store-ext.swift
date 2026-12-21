@@ -35,20 +35,6 @@ public extension EntityStore {
         return depreciationMap
     }
 
-    // // NOTE: 
-    // // not using defaultTimeZone yet, from settings
-    // func projectDepreciation(
-    //     through endDate: Date,
-    //     granularity: DepreciationGranularity = .monthly,
-    //     calendar: Calendar = .init(identifier: .gregorian)
-    // ) throws -> [EntityKey: [DepreciationSlice]] {
-    //     let map = try collectDepreciationOrThrow()
-    //     var out: [EntityKey: [DepreciationSlice]] = [:]
-    //     for (k, cfg) in map {
-    //         out[k] = cfg.project(through: endDate, granularity: granularity, calendar: calendar)
-    //     }
-    //     return out
-    // }
     func projectDepreciation(
         through endDate: Date,
         granularity: DepreciationGranularity = .monthly,

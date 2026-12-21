@@ -77,8 +77,7 @@ public extension RGSIndex {
                     if strict {
                         throw CompiledChartIndexError.duplicateSortKey(sk)
                     } else {
-                        // non-strict: keep the first mapping (silently). Optionally log:
-                        // fputs("warning: duplicate sort key '\(sk)' for node \(n.codes.code) (keeping first)\n", stderr)
+                        // non-strict: the first mapping wins
                     }
                 } else {
                     bySortKey[sk] = n.id

@@ -42,8 +42,6 @@ extension AssetViews {
                 let profileAccess = try? DepreciationProfileAccess.resolve(
                     for: key,
                     entity: entity,
-                    // fallbackSchedule: depreciation?.schedule,
-                    // fallbackAcquisition: depreciation?.acquistion
                 )
 
                 let projectionPolicy: DepreciationProjectionPolicy? = {
@@ -358,19 +356,6 @@ extension AssetViews {
                 partial += (base * share.percentage) / Decimal(100)
             }
         }
-
-        // private static func makeAmounts(
-        //     from rows: [AssetsOverviewRow]
-        // ) -> AssetsOverviewAmounts {
-        //     AssetsOverviewAmounts(
-        //         acquisitionCost: rows.reduce(0) { $0 + ($1.acquisitionCost ?? 0) },
-        //         openingCarryingAmount: rows.reduce(0) { $0 + $1.openingCarryingAmount },
-        //         periodInvestment: rows.reduce(0) { $0 + $1.periodInvestment },
-        //         periodDepreciation: rows.reduce(0) { $0 + $1.periodDepreciation },
-        //         closingCarryingAmount: rows.reduce(0) { $0 + $1.closingCarryingAmount },
-        //         residualAmount: rows.reduce(0) { $0 + ($1.residualAmount ?? 0) }
-        //     )
-        // }
 
         private static func schemaIssues(
             key: EntityKey,

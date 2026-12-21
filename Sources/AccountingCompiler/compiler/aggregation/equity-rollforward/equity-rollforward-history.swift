@@ -2,7 +2,6 @@ import Accounting
 import Foundation
 
 extension OwnerEquity.Rollforward {
-    // public func runOwnerEquityRollforwardHistory(
     public static func history(
         title: String = "Equity rollforward (backsolved)",
         allPeriods: [EquityPeriod],
@@ -12,7 +11,6 @@ extension OwnerEquity.Rollforward {
         config cfg: EquityRollforwardConfig = .init(),
         afterEachPeriod: ((EquityPeriod, [Int], [Int: OwnerDelta], EquityRollforwardConfig) -> Void)? = nil
     ) throws {
-        // let report = try buildOwnerEquityRollforwardReport(
         let report = try Self.report(
             title: title,
             allPeriods: allPeriods,
@@ -61,7 +59,6 @@ extension OwnerEquity.Rollforward {
         }
     }
 
-    // public func runOwnerEquityRollforwardHistoryAsync(
     public static func history_async(
         title: String = "Equity rollforward (backsolved)",
         allPeriods: [EquityPeriod],
@@ -71,7 +68,6 @@ extension OwnerEquity.Rollforward {
         config cfg: EquityRollforwardConfig = .init(),
         afterEachPeriod: ((EquityPeriod, [Int], [Int: OwnerDelta], EquityRollforwardConfig) -> Void)? = nil
     ) async throws {
-        // let report = try await buildOwnerEquityRollforwardReportAsync(
         let report = try await report_async(
             title: title,
             allPeriods: allPeriods,

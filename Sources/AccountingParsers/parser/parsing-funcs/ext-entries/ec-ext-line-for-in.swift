@@ -178,8 +178,6 @@ public extension EntryCompilerParsing {
         var out: [EntityRef] = []
         while current != .rPar && current != .eof {
 
-            // let segs = readFlatSegments()
-            // out.append(try makeEntityRef(from: segs))
             //
             // using the new method to include placeholder() parsing:
             out.append(try parseEntityRefFlexible())

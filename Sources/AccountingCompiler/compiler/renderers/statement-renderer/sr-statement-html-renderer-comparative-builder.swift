@@ -221,7 +221,6 @@ extension StatementHTMLRenderer {
             .map {
                 ComparativeMergeSeed(
                     id: $0.id,
-                    // label: $0.label,
                     label: nodeById[$0.id]?
                         .presentationLabelIfNeeded(
                             .short,
@@ -242,7 +241,6 @@ extension StatementHTMLRenderer {
             .map {
                 ComparativeMergeSeed(
                     id: $0.id,
-                    // label: $0.label,
                     label: nodeById[$0.id]?
                         .presentationLabelIfNeeded(
                             .short,
@@ -290,7 +288,6 @@ extension StatementHTMLRenderer {
         let currentRows = (current?.lines ?? []).map {
             ComparativeMergeSeed(
                 id: $0.id,
-                // label: $0.label,
                 label: nodeById[$0.id]?
                     .presentationLabelIfNeeded(
                         .short,
@@ -305,7 +302,6 @@ extension StatementHTMLRenderer {
         let previousRows = (previous?.lines ?? []).map {
             ComparativeMergeSeed(
                 id: $0.id,
-                // label: $0.label,
                 label: nodeById[$0.id]?
                     .presentationLabelIfNeeded(
                         .short,

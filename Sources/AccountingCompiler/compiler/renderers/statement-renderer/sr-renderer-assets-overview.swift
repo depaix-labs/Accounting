@@ -664,37 +664,6 @@ extension StatementHTMLRenderer {
         }
     }
 
-    // private static func mergeAssetsOverviewShareBreakdowns(
-    //     _ breakdowns: [[AssetsOverviewOwnerShareAmounts]]
-    // ) -> [AssetsOverviewOwnerShareAmounts] {
-    //     var byOwner: [String: (
-    //         openingCarryingAmount: Decimal,
-    //         periodInvestment: Decimal,
-    //         closingCarryingAmount: Decimal
-    //     )] = [:]
-
-    //     for breakdown in breakdowns {
-    //         for row in breakdown {
-    //             var bucket = byOwner[row.ownerLabel] ?? (0, 0, 0)
-    //             bucket.openingCarryingAmount += row.openingCarryingAmount
-    //             bucket.periodInvestment += row.periodInvestment
-    //             bucket.closingCarryingAmount += row.closingCarryingAmount
-    //             byOwner[row.ownerLabel] = bucket
-    //         }
-    //     }
-
-    //     return byOwner.keys.sorted().map { ownerLabel in
-    //         let bucket = byOwner[ownerLabel] ?? (0, 0, 0)
-
-    //         return AssetsOverviewOwnerShareAmounts(
-    //             ownerLabel: ownerLabel,
-    //             openingCarryingAmount: bucket.openingCarryingAmount,
-    //             periodInvestment: bucket.periodInvestment,
-    //             closingCarryingAmount: bucket.closingCarryingAmount
-    //         )
-    //     }
-    // }
-
     private static func renderAssetsOverviewShareBreakdownTable(
         _ breakdown: [AssetsOverviewOwnerShareAmounts],
         value: KeyPath<AssetsOverviewOwnerShareAmounts, Decimal>,

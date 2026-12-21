@@ -8,7 +8,6 @@ public enum AccountStoreLoader {
     /// Prefers a compiled RGS chart at: <project.config>/rgs.compiled.json
     public static func load(
         from project: EntryCompilerProject,
-        // defaultTZ: TimeZone,
         settings: EntryCompilerSettings,
         verbose: Bool = false
     ) throws -> AccountStore {
@@ -31,33 +30,6 @@ public enum AccountStoreLoader {
             return try AccountStore(chart: chart)
         }
 
-        // // 2) Fallback: parse local config/accounts/*.ec (legacy behavior)
-        // let dir = project.url(.config).appendingPathComponent("accounts", isDirectory: true)
-        // var defs: [AccountDef] = []
-        // if let e = fm.enumerator(at: dir, includingPropertiesForKeys: nil) {
-        //     for case let url as URL in e where url.pathExtension == "ec" {
-        //         let src = try String(contentsOf: url, encoding: .utf8)
-        //         var lx = EntryCompilerLexer(source: src, flavor: .accounts)
-        //         let (toks, lineMap) = lx.collectAllTokensWithLineMap()
-
-        //         let parser = EntryCompilerAccountsFileParser(
-        //             tokens: toks,
-        //             fileURL: url,
-        //             lineMap: lineMap,
-        //             verbose: verbose
-        //         )
-        //         let parsed = try parser.parseAccountsFile()
-        //         defs.append(contentsOf: parsed)
-        //         if verbose { fputs("  ✓ \(url.lastPathComponent): \(parsed.count) def(s)\n", stderr) }
-        //     }
-        // }
-
-        // var builder = AccountStoreBuilder()
-        // try builder.addOverrides(defs)   // legacy builder path
-        // return try builder.freeze()
-
-        // remove RGSAccount fallback until further notice
-        // require use of JSON chart of accounts (config/resources/rgs/v#_#.json)
         throw AccountStoreError.empty(
             at: Position(
                 uncheckedFile: compiledChartURL.path,

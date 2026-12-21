@@ -8,24 +8,6 @@ extension RGSNodeSortingCode {
         xlsxImpliedLevel == Int(level)
     }
 
-    // @inlinable
-    // public var xlsxImpliedLevel: Int {
-    //     let segs = segments
-    //     let hierDepth = min(segs.count, 3)
-    //     var implied = hierDepth + 1
-
-    //     if hierDepth == 3 {
-    //         let last = segs[2]
-    //         let hasLeadingLetters = last.range(of: #"^[A-Z]+"#, options: .regularExpression) != nil
-    //         if hasLeadingLetters, let r = last.range(of: #"[0-9]+$"#, options: .regularExpression) {
-    //             let digitsCount = last[r].count
-    //             if digitsCount > 1 { implied += 1 } // 5
-    //         }
-    //     }
-
-    //     return implied
-    // }
-
     @inlinable
     public var xlsxImpliedLevel: Int {
         let segs = segments

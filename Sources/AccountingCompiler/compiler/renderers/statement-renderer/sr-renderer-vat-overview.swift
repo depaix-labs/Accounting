@@ -88,19 +88,6 @@ public extension StatementHTMLRenderer {
                                     let levelClass = "sr-level-\(min(3, lvl))"
                                     let weightClass = "sr-weight-\(min(3, lvl))"
 
-                                    // HTML.tr {
-                                    //     HTML.td(["class": "sr-vat-label"]) {
-                                    //         HTML.div(["style": indent]) {
-                                    //             HTML.text(r.label)
-                                    //         }
-                                    //     }
-                                    //     HTML.td(["class": "sr-vat-code"]) {
-                                    //         HTML.text(r.code)
-                                    //     }
-                                    //     HTML.td(["class": cls]) {
-                                    //         HTML.text(fmt(r.amount))
-                                    //     }
-                                    // }
                                     HTML.tr {
                                         HTML.td(["class": "sr-vat-label"]) {
                                             HTML.div([

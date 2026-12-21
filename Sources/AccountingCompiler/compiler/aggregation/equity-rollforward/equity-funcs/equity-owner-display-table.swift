@@ -120,67 +120,6 @@ private enum ResolvedEquityOwnerDisplaySpec: Sendable {
     )
 }
 
-// private struct OwnerDisplayAmounts: Sendable {
-//     let begin: Decimal
-//     let stort: Decimal
-//     let onttrek: Decimal
-//     let winst: Decimal
-//     let end: Decimal
-
-//     static let zero = OwnerDisplayAmounts(
-//         begin: 0,
-//         stort: 0,
-//         onttrek: 0,
-//         winst: 0,
-//         end: 0
-//     )
-
-//     static func + (
-//         lhs: OwnerDisplayAmounts,
-//         rhs: OwnerDisplayAmounts
-//     ) -> OwnerDisplayAmounts {
-//         .init(
-//             begin: lhs.begin + rhs.begin,
-//             stort: lhs.stort + rhs.stort,
-//             onttrek: lhs.onttrek + rhs.onttrek,
-//             winst: lhs.winst + rhs.winst,
-//             end: lhs.end + rhs.end
-//         )
-//     }
-
-//     static func - (
-//         lhs: OwnerDisplayAmounts,
-//         rhs: OwnerDisplayAmounts
-//     ) -> OwnerDisplayAmounts {
-//         .init(
-//             begin: lhs.begin - rhs.begin,
-//             stort: lhs.stort - rhs.stort,
-//             onttrek: lhs.onttrek - rhs.onttrek,
-//             winst: lhs.winst - rhs.winst,
-//             end: lhs.end - rhs.end
-//         )
-//     }
-
-//     static func * (
-//         lhs: OwnerDisplayAmounts,
-//         rhs: Decimal
-//     ) -> OwnerDisplayAmounts {
-//         .init(
-//             begin: lhs.begin * rhs,
-//             stort: lhs.stort * rhs,
-//             onttrek: lhs.onttrek * rhs,
-//             winst: lhs.winst * rhs,
-//             end: lhs.end * rhs
-//         )
-//     }
-// }
-
-// private struct StandardDisplayBranch: Sendable {
-//     let label: String
-//     let detail: String?
-//     let amounts: OwnerDisplayAmounts
-// }
-
 public enum EquityOwnerDisplayPlanError: LocalizedError, Sendable {
     case invalidPortion(Decimal)
     case missingOwnerID(String)
@@ -645,34 +584,12 @@ private func amountsForOwner(
     )
 }
 
-// private func amountsForOwner(
-//     _ ownerId: Int,
-//     rows: PeriodRollforward
-// ) -> OwnerDisplayAmounts {
-//     let begin = rows.beginByOwner[ownerId] ?? 0
-//     let delta = rows.deltas[ownerId] ?? OwnerDelta(
-//         stort: 0,
-//         onttrek: 0,
-//         winst: 0
-//     )
-//     let end = rows.endByOwner[ownerId] ?? (begin + delta.delta)
-
-//     return .init(
-//         begin: begin,
-//         stort: delta.stort,
-//         onttrek: delta.onttrek,
-//         winst: delta.winst,
-//         end: end
-//     )
-// }
-
 private func makeDisplayRow(
     label: String,
     style: EquityOwnerDisplayStyle,
     detail: String?,
     startsNewSection: Bool,
     includeInSum: Bool,
-    // amounts: OwnerDisplayAmounts
     amounts: EquityOwnerAmounts
 ) -> EquityOwnerDisplayRow {
     EquityOwnerDisplayRow(

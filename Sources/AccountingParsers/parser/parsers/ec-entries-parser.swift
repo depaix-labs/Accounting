@@ -1,7 +1,6 @@
 import Foundation
 import Accounting
 import Position
-// import plate
 
 public final class EntryCompilerEntriesParser: EntryCompilerParsing {
     public var core: EntryCompilerParserCore

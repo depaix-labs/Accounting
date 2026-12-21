@@ -76,18 +76,6 @@ public struct StatementDataSettings: Codable, Sendable {
         self.company = company
         self.equity = equity
     }
-
-    // public func makeEquityRollforwardConfig(
-    //     entity: BusinessEntity = .vof
-    // ) throws -> EquityRollforwardConfig {
-    //     var cfg = EquityRollforwardConfig(entity: entity)
-
-    //     if let plan = try equity?.selectedDisplayPlan() {
-    //         cfg.ownerDisplayPlan = plan
-    //     }
-
-    //     return cfg
-    // }
 }
 
 public struct StatementCompanySettings: Codable, Sendable {

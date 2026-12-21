@@ -104,15 +104,6 @@ public extension EntryCompilerParsing {
         return try spec.asAbsolute(loc: loc())
     }
 
-    // @inline(__always)
-    // func matchNameToken(_ names: [String]) -> String? {
-    //     switch current {
-    //     case let .ident(s) where names.contains(s):   return s
-    //     case let .keyword(s) where names.contains(s): return s
-    //     default: return nil
-    //     }
-    // }
-
     @inline(__always)
     func matchNameToken(_ names: [String]) -> String? {
         switch current {

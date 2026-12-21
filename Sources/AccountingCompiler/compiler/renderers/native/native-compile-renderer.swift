@@ -14,15 +14,6 @@ public enum NativeCompileRenderer {
 
         let presentation = options.presentationOptions()
 
-        // try RGSPrinter.printBalanceByL2Buckets(
-        //     "Balance Sheet (assembled)",
-        //     bundle: output.bundle,
-        //     chart: output.chart,
-        //     equityCode: options.equityCode,
-        //     includeOtherBucket: options.includeOtherBucket,
-        //     options: presentation
-        // )
-
         try RGSPrinter.printBalanceByL2Buckets(
             "Balance Sheet (assembled)",
             bundle: output.bundle,
@@ -33,13 +24,6 @@ public enum NativeCompileRenderer {
             entities: output.result.entities,
             options: presentation
         )
-
-        // try RGSPrinter.printLines(
-        //     "Income Statement (assembled)",
-        //     lines: output.bundle.income,
-        //     chart: output.chart,
-        //     options: presentation
-        // )
 
         try RGSPrinter.printLines(
             "Income Statement (assembled)",

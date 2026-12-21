@@ -85,14 +85,6 @@ public struct RGSNode: Sendable, Codable, JSONWritable {
                 )
             }
 
-            // guard xl.sorting.isConsistent(withExcelLevel: level) else {
-            //     throw RGSNodeInvariantError.levelMismatch(
-            //         level: level,
-            //         segments: xl.sorting.segments,
-            //         code: codes.code
-            //     )
-            // }
-            // 3) parentKey & l2Key presence (keep these)
             let segsCount = xl.sorting.segments.count
             if level > 1 && segsCount > 1 {
                 guard xl.links.parentKey != nil else {

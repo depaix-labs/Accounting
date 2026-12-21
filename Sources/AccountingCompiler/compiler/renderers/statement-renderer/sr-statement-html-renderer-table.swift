@@ -34,9 +34,6 @@ extension StatementHTMLRenderer {
                     }
 
                     renderSummary(model.summary)
-                    // renderSummary(
-                    //     renderedBalanceSummary(from: model.balances)
-                    // )
 
                     if options.showRatios {
                         renderRatiosSection(model.ratios)

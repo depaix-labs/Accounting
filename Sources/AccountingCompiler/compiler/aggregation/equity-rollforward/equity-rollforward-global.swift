@@ -12,7 +12,6 @@ internal struct EquityPeriodPieces: Sendable {
 }
 
 extension OwnerEquity.Rollforward {
-    // public func buildGlobalRollforward(
     public static func global_rollforward(
         history: [EquityPeriod],           // FULL chronological history you want to solve
         chart: CompiledChart,
@@ -23,29 +22,6 @@ extension OwnerEquity.Rollforward {
 
         let maps = ChartMaps(chart: chart)
 
-        // // Explain anchor choice
-        // let earliest = history[0]
-        // let hasPostedBegin: Bool = {
-        //     if let eb = earliest.bundle.entity?.byAccount,
-        //        let code = cfg.entity.periodOpeningRouting.equityOpeningCode,
-        //        let id = maps.idByCode[code] { return eb[id] != nil }
-        //     return false
-        // }()
-        // let hasPerOwnerClosing = !equityClosingByOwner(bundle: earliest.bundle, cfg: cfg, maps: maps).isEmpty
-
-        // if hasPostedBegin {
-        //     print("Earliest anchor: owner-tagged opening found — using posted per-owner BEGIN.")
-        // } else if hasPerOwnerClosing {
-        //     print("Earliest anchor: backsolved from per-owner closing − movements (no % guessing).")
-        // } else {
-        //     print("Earliest anchor: none posted and no per-owner closing — BEGIN = 0 per owner.")
-        // }
-
-        // // Earliest BEGIN per owner
-        // var beginByOwner = try buildEarliestBeginMap(earliest: earliest, chart: chart, entities: entities, cfg: cfg, maps: maps)
-        // rfDumpOwnerMap("BEGIN map for earliest period", map: beginByOwner, entities: entities)
-
-        // simplified:
         let earliest = history[0]
 
         var beginByOwner = try buildEarliestBeginMap(
@@ -102,25 +78,12 @@ extension OwnerEquity.Rollforward {
             )
             out.append(row)
 
-            // // Debug reconciliation against AE closing for this period
-            // let perOwnerClose = equityClosingByOwner(bundle: p.bundle, cfg: cfg, maps: maps)
-            // if !perOwnerClose.isEmpty {
-            //     let endSum = endByOwner.values.reduce(0, +)
-            //     let closeSum = perOwnerClose.values.reduce(0, +)
-            //     if absD(endSum - closeSum) > 0.01 {
-            //         rfDbg("[\(p.label)] WARNING: per-owner END sum \(fmtDec(endSum)) ≠ AE closing \(fmtDec(closeSum)); Δ=\(fmtDec(endSum - closeSum))")
-            //         rfDumpOwnerMap("[\(p.label)] per-owner (END − CLOSING)", map: owners.reduce(into: [Int:Decimal]()) { acc, oid in acc[oid] = (endByOwner[oid] ?? 0) - (perOwnerClose[oid] ?? 0) })
-            //     }
-            // }
-
-            // Carry forward to next period
             beginByOwner = endByOwner
         }
 
         return out
     }
 
-    // public func buildGlobalRollforwardConcurrent(
     public static func global_rollforward_concurrent(
         history: [EquityPeriod],
         chart: CompiledChart,
@@ -130,36 +93,7 @@ extension OwnerEquity.Rollforward {
         precondition(!history.isEmpty, "history must not be empty")
 
         let maps = ChartMaps(chart: chart)
-        // let earliest = history[0]
 
-        // // Same anchor diagnostics as the sync version
-        // let hasPostedBegin: Bool = {
-        //     if let eb = earliest.bundle.entity?.byAccount,
-        //        let code = cfg.entity.periodOpeningRouting.equityOpeningCode,
-        //        let id = maps.idByCode[code] { return eb[id] != nil }
-        //     return false
-        // }()
-        // let hasPerOwnerClosing = !equityClosingByOwner(bundle: earliest.bundle, cfg: cfg, maps: maps).isEmpty
-
-        // if hasPostedBegin {
-        //     print("Earliest anchor: owner-tagged opening found — using posted per-owner BEGIN.")
-        // } else if hasPerOwnerClosing {
-        //     print("Earliest anchor: backsolved from per-owner closing − movements (no % guessing).")
-        // } else {
-        //     print("Earliest anchor: none posted and no per-owner closing — BEGIN = 0 per owner.")
-        // }
-
-        // // Earliest BEGIN per owner (same helper as sync version)
-        // var beginByOwner = try buildEarliestBeginMap(
-        //     earliest: earliest,
-        //     chart: chart,
-        //     entities: entities,
-        //     cfg: cfg,
-        //     maps: maps
-        // )
-        // rfDumpOwnerMap("BEGIN map for earliest period", map: beginByOwner, entities: entities)
-
-        // simplified:
         let earliest = history[0]
 
         var beginByOwner = try buildEarliestBeginMap(
@@ -227,8 +161,6 @@ extension OwnerEquity.Rollforward {
                 fatalError("Missing precomputed equity period piece for index \(i)")
             }
 
-            // let p = history[i]
-
             let moveOwners = piece.moveOwners
             let deltas = piece.deltas
             let alloc = piece.alloc
@@ -270,22 +202,6 @@ extension OwnerEquity.Rollforward {
                 openingTotal: openTotal,
                 closingTotal: closeTotal
             )
-
-            // // Debug reconciliation vs AE closing (same logic, but uses precomputed closingByOwner)
-            // if !closingByOwner.isEmpty {
-            //     let endSum = endByOwner.values.reduce(0, +)
-            //     let closeSum = closingByOwner.values.reduce(0, +)
-            //     if absD(endSum - closeSum) > 0.01 {
-            //         rfDbg("[\(p.label)] WARNING: per-owner END sum \(fmtDec(endSum)) ≠ AE closing \(fmtDec(closeSum)); Δ=\(fmtDec(endSum - closeSum))")
-            //         rfDumpOwnerMap(
-            //             "[\(p.label)] per-owner (END − CLOSING)",
-            //             map: owners.reduce(into: [Int: Decimal]()) { acc, oid in
-            //                 acc[oid] = (endByOwner[oid] ?? 0) - (closingByOwner[oid] ?? 0)
-            //             },
-            //             entities: entities
-            //         )
-            //     }
-            // }
 
             out.append(row)
             beginByOwner = endByOwner

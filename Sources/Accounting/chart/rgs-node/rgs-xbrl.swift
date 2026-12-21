@@ -35,13 +35,3 @@ public struct RGSXBRLConceptMetadata: Hashable, Codable, Sendable {
         self.documentation = documentation
     }
 }
-
-
-// public struct RGSNodeXBRLConcept: Sendable, Codable, Hashable {
-//     public let concept: RGSXBRLConceptMetadata          // abstract, namespace, type, periodType, balance, docs
-//     public let presentations: [RGSNodeLinksPresentationBase] // (parentId, roleURI, order, preferredLabel)
-
-//     public var postable: Bool {
-//         !concept.abstract && (concept.dataType.contains("monetaryItemType"))
-//     }
-// }

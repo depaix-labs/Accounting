@@ -6,11 +6,6 @@ public struct PeriodWindow: Sendable, Equatable {
 
     public init(from: Date?, to: Date?) { self.from = from; self.to = to }
 
-    // enum Language: Sendable {
-    //     case english
-    //     case dutch
-    // }
-
     public func string() -> String {
         let df = DateFormatter(); df.dateStyle = .medium; df.timeStyle = .none
         let fromStr = from.map { df.string(from: $0) } ?? "beginning"
@@ -41,4 +36,3 @@ public struct PeriodWindows: Sendable {
     /// contiguous, same-length previous slice (optional)
     public let previous: PeriodWindow?
 }
-

@@ -76,13 +76,6 @@ public enum StatementStyleCSS {
                     CSS.decl("line-height", "1.35"),
                     CSS.decl("padding-left", "12px")
                 ),
-                // CSS.rule(
-                //     ".tbl .label",
-                //     CSS.decl("white-space", "normal"),
-                //     CSS.decl("overflow-wrap", "anywhere"),
-                //     CSS.decl("hyphens", "auto"),
-                //     CSS.decl("line-height", "1.35")
-                // ),
                 CSS.rule(
                     ".sr-label",
                     CSS.decl("display", "block")
@@ -103,12 +96,6 @@ public enum StatementStyleCSS {
                     CSS.decl("display", "inline-block")
                 ),
 
-                // CSS.rule(
-                //     "tr.total td",
-                //     CSS.decl("border-top", "1px solid #ddd"),
-                //     CSS.decl("padding-top", "8px"),
-                //     CSS.decl("font-weight", "600")
-                // ),
                 CSS.rule(
                     "tr.total td",
                     CSS.decl("border-top", "1px solid #ddd"),
@@ -344,72 +331,7 @@ public enum StatementStyleCSS {
                     ".sr-eq table.sr-eq-table tr.sr-eq-row-incoming td.sr-eq-cell-wrap, .sr-eq table.sr-eq-table tr.sr-eq-row-outgoing td.sr-eq-cell-wrap",
                     CSS.decl("min-width", "0")
                 ),
-                // CSS.rule(
-                //     ".sr-eq table.sr-eq-table tr.sr-eq-drawings-detail-row td.sr-eq-drawings-detail-wrap",
-                //     CSS.decl("padding", "0"),
-                //     CSS.decl("border-left", "none"),
-                //     CSS.decl("border-right", "none")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table",
-                //     CSS.decl("width", "100%"),
-                //     CSS.decl("border-collapse", "collapse"),
-                //     CSS.decl("table-layout", "fixed")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table th",
-                //     CSS.decl("text-align", "left"),
-                //     CSS.decl("font-size", "10px"),
-                //     CSS.decl("font-weight", "600"),
-                //     CSS.decl("color", "#666"),
-                //     CSS.decl("padding", "6px 10px"),
-                //     CSS.decl("border-bottom", "1px solid #e5e7eb"),
-                //     CSS.decl("background", "#f8fafc")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table td",
-                //     CSS.decl("padding", "6px 10px"),
-                //     CSS.decl("vertical-align", "top"),
-                //     CSS.decl("border-bottom", "1px solid #eef2f7")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table tr:last-child td",
-                //     CSS.decl("border-bottom", "none")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table td:nth-child(1)",
-                //     CSS.decl("width", "20%"),
-                //     CSS.decl("font-weight", "600")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table td:nth-child(2)",
-                //     CSS.decl("width", "60%"),
-                //     CSS.decl("color", "#374151")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table td:nth-child(3)",
-                //     CSS.decl("width", "20%"),
-                //     CSS.decl("text-align", "right"),
-                //     CSS.decl("white-space", "nowrap"),
-                //     CSS.decl("font-variant-numeric", "tabular-nums"),
-                //     CSS.decl("font-feature-settings", "\"tnum\"")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table tr.sr-eq-row-direct td",
-                //     CSS.decl("background", "#f8fafc")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table tr.sr-eq-row-incoming td",
-                //     CSS.decl("background", "#f0fdf4")
-                // ),
-                // CSS.rule(
-                //     ".sr-eq .sr-eq-drawings-detail-table tr.sr-eq-row-outgoing td",
-                //     CSS.decl("background", "#fff7ed")
-                // ),
 
-                // ------------------------------------------------------------
-                // VAT overview (scoped under body.sr-vat)
-                // ------------------------------------------------------------
                 CSS.rule(
                     ".sr-vat",
                     CSS.decl("font-family", "-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Helvetica,Arial,sans-serif"),
@@ -867,15 +789,6 @@ public enum StatementStyleCSS {
                     CSS.decl("word-break", "normal"),
                     CSS.decl("hyphens", "auto")
                 ),
-                // CSS.rule(
-                //     ".sr-kia .kia-share-line",
-                //     CSS.decl("display", "block"),
-                //     CSS.decl("min-width", "0"),
-                //     CSS.decl("line-height", "1.18"),
-                //     CSS.decl("overflow-wrap", "break-word"),
-                //     CSS.decl("word-break", "normal"),
-                //     CSS.decl("hyphens", "auto")
-                // ),
                 CSS.rule(
                     ".sr-kia table.tbl-kia-qualified th.col-shares, .sr-kia table.tbl-kia-qualified td.col-shares",
                     CSS.decl("width", "22%"),
@@ -923,13 +836,6 @@ public enum StatementStyleCSS {
                     CSS.decl("table-layout", "auto"),
                     CSS.decl("border-collapse", "collapse")
                 ),
-                // CSS.rule(
-                //     ".sr-assets .assets-share-table td",
-                //     CSS.decl("padding", "0"),
-                //     CSS.decl("border", "none"),
-                //     CSS.decl("vertical-align", "top"),
-                //     CSS.decl("line-height", "1.18")
-                // ),
                 CSS.rule(
                     ".sr-assets .assets-share-label",
                     CSS.decl("min-width", "0"),

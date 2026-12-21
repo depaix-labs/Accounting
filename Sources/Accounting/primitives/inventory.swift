@@ -10,18 +10,6 @@ public struct InventoryAdjustment: Codable, Sendable, Equatable, Hashable {
     public let mutation: InventoryAdjustmentDirection
     public let count: Double
 
-    // if making default init, with .none case:
-    
-    // public init(
-    //     mutation: InventoryAdjustmentDirection = .none,
-    //     count: Double = 0.0
-    // ) {
-    //     self.mutation = mutation
-    //     self.count = count
-    // }
-
-    // if nillable in J/E:
-
     public init(
         mutation: InventoryAdjustmentDirection,
         count: Double

@@ -14,8 +14,6 @@ extension AssetViews {
                 using: result.accounts
             )
 
-            // var calendar = calendar
-
             var rows: [AcquiredAssetRow] = []
             var diagnosticCounts: [String: Int] = [:]
             var skippedMissingDateCount = 0
@@ -32,13 +30,9 @@ extension AssetViews {
                     continue
                 }
 
-                // let depreciation = entity.depreciation
-
                 let profileAccess = try? DepreciationProfileAccess.resolve(
                     for: key,
                     entity: entity,
-                    // fallbackSchedule: depreciation?.schedule,
-                    // fallbackAcquisition: depreciation?.acquistion
                 )
 
                 let displayName = AssetViews.normalizedDisplayName(

@@ -3,7 +3,6 @@ import Accounting
 
 import Foundation
 
-
 extension RGSAssembler {
     // debug variant of makeMaps — more robust key normalization and logging
     public static func makeMapsDebug(from chart: CompiledChart, verbose: Bool = true) throws -> RGSAssemblerResult {
@@ -109,7 +108,6 @@ extension RGSAssembler {
         guard let index = ch.index else { throw NSError(domain: "RGSAssembler", code: 1, userInfo: [NSLocalizedDescriptionKey:"Missing index"]) }
 
         let maps = try RGSAssembler.makeMapsDebug(from: ch, verbose: verbose)
-        // assertEdgesMatchKeys(maps)
 
         // seed
         let seed = RGSAssembler.seedLeafs(from: trialRows, using: index)
@@ -270,6 +268,4 @@ extension RGSAssembler {
         }
         FileHandle.standardError.write(Data(("CHAIN for \(idOrCode):\n" + out.joined(separator: "  ->  ") + "\n").utf8))
     }
-
-
 }

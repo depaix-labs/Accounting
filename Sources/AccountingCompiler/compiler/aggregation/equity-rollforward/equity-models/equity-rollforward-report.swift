@@ -48,25 +48,6 @@ public struct EquityDrawingsBreakdownReport: Sendable {
     public let reconcilesWithOnttrek: Bool
 }
 
-// public struct EquityDrawingsBreakdownRow: Sendable {
-//     public let label: String
-//     public let amountsByOwner: [Int: Decimal]
-//     public let total: Decimal
-// }
-
-// public struct EquityReportPeriod: Sendable {
-//     public let label: String
-//     public let rows: PeriodRollforward
-
-//     public init(
-//         label: String,
-//         rows: PeriodRollforward
-//     ) {
-//         self.label = label
-//         self.rows = rows
-//     }
-// }
-
 public struct EquityDiagnostic: Sendable {
     public enum Kind: Sendable {
         case info

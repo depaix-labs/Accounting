@@ -30,8 +30,6 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "metadata",
         "amount",
         "currency",
-        // "increase",
-        // "decrease"
     ]
 
     let date: Set<String> = [
@@ -49,8 +47,6 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "entry",
         "for", 
         "in",
-        // "debit", 
-        // "credit", 
         "sort",
         "dr", 
         "cr",
@@ -77,7 +73,6 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         // "entity", // place as ident
         "domain",
         "content",
-        // "display",
         "variant", "subvariant", "trait",
         "collapses",
     ]
@@ -103,7 +98,6 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "useful_life_months",
         "residual_value",
         "linked_entry",
-        // "book_value"
         "capex",
 
         "acquisition",
@@ -164,7 +158,6 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "label",
         "reason",
         "display",
-        // "name"
     ]
 
     @inline(__always)
@@ -172,42 +165,9 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         sets.reduce(into: Set<String>()) { $0.formUnion($1) }
     }
 
-    // let kwSet: Set<String> = {
-    //     var  s = Set<String>()
-    //     [ 
-    //         global, 
-    //         date,
-    //         entry,
-    //         transaction,
-    //         inventory,
-    //         settings,
-    //         aggregation 
-    //     ].forEach { s.formUnion($0) }
-    //     return s
-    // }()
-
-    // let kwSet = [
-    //     global,
-    //     shared,
-    //     date,
-    //     entry, 
-    //     account,
-    //     entity,
-    //     ownership,
-    //     asset,
-    //     transaction, 
-    //     inventory,
-    //     settings,
-    //     aggregation
-    // ]
-    // .reduce(into: Set<String>()) { $0.formUnion($1) }
-
-    // return kwSet
-
     switch flavor {
     case .settings:
         let keywords = union(global, date, settings, aggregation)
-        // keywords.formUnion(["entry"])
         return .init(keywords: keywords, idents: [])
 
     case .accounts:

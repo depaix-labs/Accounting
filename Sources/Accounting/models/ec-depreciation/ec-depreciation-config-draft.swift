@@ -2,11 +2,6 @@ import Foundation
 import Position
 
 public struct DepreciationConfigDraft: Sendable, Codable {
-    // @available(*, deprecated, message: "Use entity.unit.profile.commission_date instead.")
-    // public var schedule: DepreciationScheduleSetting?
-
-    // @available(*, deprecated, message: "Use entity.unit.profile.valuation.acquisition_cost instead.")
-    // public var acquisition: AssetAcquisitionCost?
 
     public var residual: DepreciationResidual
     public var accountRef: AccountRef
@@ -16,16 +11,12 @@ public struct DepreciationConfigDraft: Sendable, Codable {
     public var usefulLifeYears: Decimal
 
     public init(
-        // schedule: DepreciationScheduleSetting? = nil,
-        // acquisition: AssetAcquisitionCost? = nil,
         residual: DepreciationResidual,
         accountRef: AccountRef,
         contraRef: AccountRef,
         method: DepreciationMethod,
         usefulLifeYears: Decimal
     ) {
-        // self.schedule = schedule
-        // self.acquisition = acquisition
         self.residual = residual
         self.accountRef = accountRef
         self.contraRef = contraRef
@@ -48,8 +39,6 @@ public struct DepreciationConfigDraft: Sendable, Codable {
         let profile = try DepreciationProfileAccess.resolve(
             for: key,
             entity: entity,
-            // fallbackSchedule: schedule,
-            // fallbackAcquisition: acquisition
         )
 
         let resolvedSchedule = DepreciationScheduleSetting(

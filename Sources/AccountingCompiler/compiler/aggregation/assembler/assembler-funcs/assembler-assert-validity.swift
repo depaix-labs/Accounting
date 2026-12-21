@@ -21,7 +21,6 @@ extension RGSAssembler {
 
         // Assets == Equity + Liabilities  (display magnitudes)
         let diff = t.assets - (t.equity + t.liabilities)
-        // if diff != 0 && abs((diff as NSDecimalNumber).doubleValue) > (eps as NSDecimalNumber).doubleValue {
         if DecimalComparison.exceeds(
             diff,
             tolerance: eps
@@ -37,7 +36,6 @@ extension RGSAssembler {
         equityCode: String = "BEiv",
         eps: Decimal = 0
     ) throws {
-        // let maps = try makeMaps(from: chart)
         let b = try makeL2Buckets(chart: chart, defaultEquityCode: equityCode)
 
         @inline(__always)
@@ -48,7 +46,6 @@ extension RGSAssembler {
             .reduce(0) { $0 + raw($1) }                           // typically negative
 
         let diff = debitSum + creditSum
-        // if diff != 0 && abs((diff as NSDecimalNumber).doubleValue) > (eps as NSDecimalNumber).doubleValue {
         if DecimalComparison.exceeds(
             diff,
             tolerance: eps

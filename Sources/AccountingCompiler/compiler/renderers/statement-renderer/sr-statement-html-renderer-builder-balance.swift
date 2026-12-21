@@ -47,7 +47,6 @@ extension StatementHTMLRenderer {
                 parentId: h?.parentId,
                 depth: depth,
                 prefix: prefix,
-                // label: line.label,
                 label: label,
                 amount: line.amount,
                 direction: line.direction,

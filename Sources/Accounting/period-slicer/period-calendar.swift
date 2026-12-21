@@ -52,14 +52,6 @@ public extension Calendar {
     }
 }
 
-// /// ISO-8601-ish calendar: Monday is first day, week 1 has ≥4 days.
-// public func isoWeekCalendar(_ base: Calendar = .init(identifier: .gregorian)) -> Calendar {
-//     var cal = base
-//     cal.firstWeekday = 2                 // Monday
-//     cal.minimumDaysInFirstWeek = 4
-//     return cal
-// }
-
 @available(
     *,
     message: "Used previously by PeriodAssembler. Use period-calendar.swift based APIs instead. Kept around for regression rollback."

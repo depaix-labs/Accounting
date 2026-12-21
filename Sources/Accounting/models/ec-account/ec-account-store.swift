@@ -60,41 +60,6 @@ public struct AccountStore: Codable, Sendable {
         )
     }
 
-    // @inlinable
-    // public func resolve(_ ref: AccountRef, at loc: Position?) throws -> RGSNode {
-    //     switch ref {
-    //     case .code(let s):
-    //         if let node = byCode[s] { return node }
-    //         // also allow passing an identifier via .code by accident (be forgiving)
-    //         if let node = byIdentifier[s] { return node }
-    //         throw AccountStoreError.notFound(code: s, at: loc)
-
-    //     case .identifier(let ident):
-    //         if let node = byIdentifier[ident] { return node }
-    //         throw AccountStoreError.notFound(code: ident, at: loc)
-
-    //     case .path(let segs):
-    //         // numeric first segment → posting code
-    //         if let first = segs.first,
-    //            first.allSatisfy(\.isNumber),
-    //            let node = byCode[first] {
-    //             return node
-    //         }
-    //         // legacy: account 10201
-    //         if segs.first == "account",
-    //            let code = segs.dropFirst().first,
-    //            code.allSatisfy(\.isNumber),
-    //            let node = byCode[code] {
-    //             return node
-    //         }
-    //         // single non-numeric path segment? treat as identifier if we can
-    //         if segs.count == 1, let node = byIdentifier[segs[0]] {
-    //             return node
-    //         }
-    //         throw AccountStoreError.invalidReference(path: segs, at: loc)
-    //     }
-    // }
-
     @inlinable
     public func resolve(_ ref: AccountRef, at loc: Position?) throws -> RGSNode {
         let node: RGSNode
@@ -129,8 +94,6 @@ public struct AccountStore: Codable, Sendable {
         return node
     }
 
-
     public var all: [RGSNode] { Array(byCode.values) }
     public var count: Int { byCode.count }
 }
-

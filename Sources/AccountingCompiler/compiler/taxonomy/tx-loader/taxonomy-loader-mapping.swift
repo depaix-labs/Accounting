@@ -38,14 +38,12 @@ extension TaxonomyLoader {
             source: taxonomy.source
         )
 
-        // guard let selectedEntrypointPath = resolveRGSMappingEntrypointPath(
         guard let selectedEntrypointPath = resolveMappingEntrypointPath(
             entries: entries,
             targetEntrypointBasename: taxonomy.entrypointBasename,
             source: taxonomy.source
         ) else {
             throw TaxonomyProbeError.parseFailed(
-                // "could not resolve RGS mapping entrypoint for \(taxonomy.entrypointBasename)"
                 "could not resolve generic mapping entrypoint for \(taxonomy.entrypointBasename)"
             )
         }

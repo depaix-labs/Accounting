@@ -57,19 +57,4 @@ public struct CompiledChart: Sendable, Codable {
         // Never trust a persisted cache over the decoded chart nodes.
         self = try CompiledChart(name: name, version: version, nodes: nodes)
     }
-
-    // /// If `index` is nil, derive it from `nodes`; otherwise return self.
-    // public func ensuringIndex() throws -> CompiledChart {
-    //     if index != nil { return self }
-    //     let built = try RGSIndex.build(from: nodes)
-    //     return CompiledChart(name: name, version: version, nodes: nodes, index: built)
-    // }
 }
-
-// public struct Account: Sendable, Codable, Hashable {
-//     public let id: Int
-//     public let gl: String
-//     public let name: String
-//     public let rgsIdentifier: String           // store string; resolve to id once on load
-// }
-
