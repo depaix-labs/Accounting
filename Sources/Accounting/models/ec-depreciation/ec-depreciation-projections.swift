@@ -8,12 +8,6 @@ public enum DepreciationGranularity: String, Codable, Sendable {
     }
 }
 
-public enum DepreciationStartConvention: String, Codable, Sendable {
-    case exactDate
-    case startOfMonth
-    case firstFullMonth
-}
-
 public struct DepreciationSlice: Codable, Sendable {
     public let periodStart: Date
     public let periodEnd: Date
@@ -23,69 +17,40 @@ public struct DepreciationSlice: Codable, Sendable {
 }
 
 public extension DepreciationConfig {
-    @inline(__always)
+    /// The depreciation per whole month (or quarter) from the first full month through `endDate`.
     func project(
         through endDate: Date,
-        startDate: Date,
-        startConvention: DepreciationStartConvention = .firstFullMonth,
         granularity: DepreciationGranularity = .monthly,
         calendar: Calendar
     ) -> [DepreciationSlice] {
-        let lifeMonths = usefulLifeMonths
-        guard lifeMonths > 0 else {
-            return []
-        }
-
-        let acquisitionCost = acquistion.cost
-        let residualAmount = residual.amount
-        let base = depreciableBase()
-
         guard base > 0 else {
             return []
         }
-
-        let start = depNormalizedStart(
-            from: startDate,
-            using: startConvention,
-            calendar: calendar
-        )
 
         let hardStop = depExclusiveHorizonEnd(
             for: endDate,
             calendar: calendar
         )
 
-        guard start < hardStop else {
-            return []
-        }
+        let monthlySlices = depBuildStraightLineMonthlySlices(
+            start: depFirstFullMonth(from: start, calendar: calendar),
+            hardStop: hardStop,
+            lifeMonths: life.months,
+            acquisitionCost: cost,
+            residualAmount: residualAmount,
+            depreciableBase: base,
+            calendar: calendar
+        )
 
-        switch schedule.method {
-        case .straight_line, .sl:
-            let monthlySlices = depBuildStraightLineMonthlySlices(
-                start: start,
-                hardStop: hardStop,
-                lifeMonths: lifeMonths,
-                acquisitionCost: acquisitionCost,
-                residualAmount: residualAmount,
-                depreciableBase: base,
-                calendar: calendar
+        switch granularity {
+        case .monthly:
+            return monthlySlices
+
+        case .quarterly:
+            return depAggregateMonthlySlicesIntoQuarterly(
+                monthlySlices,
+                hardStop: hardStop
             )
-
-            switch granularity {
-            case .monthly:
-                return monthlySlices
-
-            case .quarterly:
-                return depAggregateMonthlySlicesIntoQuarterly(
-                    monthlySlices,
-                    hardStop: hardStop
-                )
-            }
-
-        case .double_declining_balance, .ddb,
-             .sum_of_year_digits, .syd,
-             .units_of_production, .uop:
-            return []
         }
     }
 }
@@ -117,37 +82,18 @@ private func depExclusiveHorizonEnd(
     )!
 }
 
-@inline(__always)
-private func depNormalizedStart(
-    from rawStart: Date,
-    using convention: DepreciationStartConvention,
+/// Taken into use on the first, a month counts in full; later in the month, the next is the first.
+private func depFirstFullMonth(
+    from start: Date,
     calendar: Calendar
 ) -> Date {
-    switch convention {
-    case .exactDate:
-        return rawStart
+    let monthStart = depMonthStart(for: start, calendar: calendar)
 
-    case .startOfMonth:
-        return depMonthStart(for: rawStart, calendar: calendar)
-
-    case .firstFullMonth:
-        let currentMonthStart = depMonthStart(
-            for: rawStart,
-            calendar: calendar
-        )
-
-        // Calendar-date convention: commissioning on day 1 makes this
-        // a full depreciation month; later dates start next month.
-        if calendar.component(.day, from: rawStart) == 1 {
-            return currentMonthStart
-        }
-
-        return calendar.date(
-            byAdding: .month,
-            value: 1,
-            to: currentMonthStart
-        )!
+    guard calendar.component(.day, from: start) != 1 else {
+        return monthStart
     }
+
+    return calendar.date(byAdding: .month, value: 1, to: monthStart)!
 }
 
 private func depBuildStraightLineMonthlySlices(

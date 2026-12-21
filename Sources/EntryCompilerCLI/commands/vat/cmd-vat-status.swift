@@ -39,7 +39,7 @@ extension VATCommand {
             let chart = try PeriodAssembler.buildChart(from: context.result)
 
             let report = try VATStatusBuilder.build(
-                resolvedEntries: context.result.resolved,
+                linkedEntries: context.result.linked,
                 chart: chart,
                 title: "VAT status – through \(periodLabel)",
                 period: period.windows.window,

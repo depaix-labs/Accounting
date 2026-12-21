@@ -110,10 +110,15 @@ public struct Entry: Hashable, Codable, Sendable {
         return out.joined(separator: "\n")
     }
 
-    public func resolvedPostingDate(using settings: EntryCompilerSettings) -> Date? {
-        guard case let .absolute(d) = (try? date.resolved(for: self, using: settings)) else {
-            return nil
+    /// The date as written, or completed with the period of the folder the entry is in.
+    public func postingDate(
+        using settings: EntryCompilerSettings
+    ) throws -> Date {
+        switch try date.resolved(for: self, using: settings) {
+        case .absolute(let date):
+            return date
+        case .infer(let day):
+            throw EntryDateInferenceError.badPath("day \(day.value) without a period")
         }
-        return d
     }
 }

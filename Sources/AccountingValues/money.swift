@@ -5,7 +5,7 @@ import Primitives
 ///
 /// Amounts that are read or booked are `Money`. A sum or a share of them is a plain `Decimal`,
 /// which `Money.round` brings back to cents.
-public struct Money: CodableInvariant, Hashable, Comparable, Sendable {
+public struct Money: DecimalInvariant, Hashable, Comparable, Sendable {
     public typealias Raw = Decimal
 
     public enum Error: Swift.Error, Equatable, Sendable {
@@ -46,22 +46,6 @@ public struct Money: CodableInvariant, Hashable, Comparable, Sendable {
         var output = Decimal()
         NSDecimalRound(&output, &input, scale, .plain)
         return output
-    }
-
-    // Through a single value container: coders write a `Decimal` as a number only that way.
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.singleValueContainer()
-
-        do {
-            try self.init(container.decode(Decimal.self))
-        } catch let error as Error {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid amount: \(error)")
-        }
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(value)
     }
 }
 

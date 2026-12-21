@@ -28,7 +28,7 @@ extension AccountingTestFlowsSuite {
                 let chart = try PeriodAssembler.buildChart(from: driver)
 
                 let sourceAccounts = Set(
-                    driver.resolved.flatMap { entry in
+                    driver.linked.flatMap { entry in
                         entry.lines.map { $0.account.code }
                     }
                 )
@@ -64,7 +64,7 @@ extension AccountingTestFlowsSuite {
                 )
 
                 let movements = native.movements
-                let expectedPostingCount = driver.resolved.reduce(0) {
+                let expectedPostingCount = driver.linked.reduce(0) {
                     $0 + $1.lines.count
                 }
 
@@ -74,7 +74,7 @@ extension AccountingTestFlowsSuite {
                 )
                 try Expect.equal(
                     movements.batch.entries.count,
-                    driver.resolved.count,
+                    driver.linked.count,
                     "every resolved entry remains available"
                 )
                 try Expect.equal(
@@ -115,7 +115,7 @@ extension AccountingTestFlowsSuite {
                     )
                     try Expect.equal(
                         entry.id,
-                        driver.resolved[first.origin.entryIndex].id,
+                        driver.linked[first.origin.entryIndex].id,
                         "first posting retains original entry identity"
                     )
                 }
@@ -132,7 +132,7 @@ extension AccountingTestFlowsSuite {
                     )
                     try Expect.equal(
                         last.origin.entryIndex,
-                        driver.resolved.count - 1,
+                        driver.linked.count - 1,
                         "last source posting retains its entry position"
                     )
                 }
@@ -144,7 +144,7 @@ extension AccountingTestFlowsSuite {
                     chart: chart,
                     bundle: try RGSAssembler.assemble(
                         chart: chart,
-                        trialRows: trialBalance(driver.resolved),
+                        trialRows: trialBalance(driver.linked),
                         cut: cut,
                         omslag: .ignore,
                         for: .vof,
@@ -209,7 +209,7 @@ extension AccountingTestFlowsSuite {
                     chart: legacyChart,
                     bundle: try RGSAssembler.assemble(
                         chart: legacyChart,
-                        trialRows: trialBalance(driver.resolved),
+                        trialRows: trialBalance(driver.linked),
                         cut: cut,
                         omslag: .ignore,
                         for: .vof,
@@ -297,25 +297,25 @@ extension AccountingTestFlowsSuite {
 
                 // A balanced pair on one otherwise unmapped account must be
                 // rejected even though its net source seed is exactly zero.
-                guard let exampleEntry = driver.resolved.first,
+                guard let exampleEntry = driver.linked.first,
                       let exampleEntity = exampleEntry.lines.first?.entity else {
                     try Expect.true(false, "source entity required for synthetic postings")
                     return
                 }
 
                 let revenueAccount = try AccountKey("WOmzNodOdh")
-                let cancellingEntry = ResolvedEntry(
+                let cancellingEntry = try LinkedEntry(.init(
                     id: nil,
                     date: exampleEntry.date,
                     lines: [
-                        ResolvedLine(
+                        LinkedLine(
                             entity: exampleEntity,
                             account: revenueAccount,
                             direction: .debit,
                             amount: 100,
                             adjustment: nil
                         ),
-                        ResolvedLine(
+                        LinkedLine(
                             entity: exampleEntity,
                             account: revenueAccount,
                             direction: .credit,
@@ -323,11 +323,8 @@ extension AccountingTestFlowsSuite {
                             adjustment: nil
                         )
                     ],
-                    details: "Cancellation coverage validation",
-                    timezone: nil,
-                    metadata: [:],
-                    transactionReferences: []
-                )
+                    details: "Cancellation coverage validation"
+                ))
                 let cancellingBatch = try classifiedChart.postings(from: [cancellingEntry])
                 try Expect.equal(
                     cancellingBatch.postings.count,
@@ -346,11 +343,11 @@ extension AccountingTestFlowsSuite {
                     accounts: driver.accounts,
                     transactions: driver.transactions,
                     entries: [],
-                    resolved: [cancellingEntry]
+                    linked: [cancellingEntry]
                 )
                 let cancellingAssembly = try RGSAssembler.assembleResolved(
                     chart: validated.chart,
-                    entries: cancellingResult.resolved,
+                    entries: cancellingResult.linked,
                     cut: cut,
                     omslag: .ignore,
                     for: .vof,
@@ -443,18 +440,18 @@ extension AccountingTestFlowsSuite {
                 // while its bank credit reduces assets and closing equity.
                 let drawingsAccount = try AccountKey("BEivKapProPok")
                 let bankAccount = try AccountKey("BLimBanRba")
-                let withdrawalEntry = ResolvedEntry(
+                let withdrawalEntry = try LinkedEntry(.init(
                     id: nil,
                     date: exampleEntry.date,
                     lines: [
-                        ResolvedLine(
+                        LinkedLine(
                             entity: exampleEntity,
                             account: drawingsAccount,
                             direction: .debit,
                             amount: 125,
                             adjustment: nil
                         ),
-                        ResolvedLine(
+                        LinkedLine(
                             entity: exampleEntity,
                             account: bankAccount,
                             direction: .credit,
@@ -462,15 +459,11 @@ extension AccountingTestFlowsSuite {
                             adjustment: nil
                         )
                     ],
-                    details: "Synthetic VOF owner's private withdrawal",
-                    timezone: nil,
-                    metadata: [:],
-                    transactionReferences: []
-                )
-                try withdrawalEntry.assertBalancing()
+                    details: "Synthetic VOF owner's private withdrawal"
+                ))
                 let withdrawalAssembly = try RGSAssembler.assembleResolved(
                     chart: validated.chart,
-                    entries: driver.resolved + [withdrawalEntry],
+                    entries: driver.linked + [withdrawalEntry],
                     cut: cut,
                     omslag: .ignore,
                     for: .vof,
@@ -482,7 +475,7 @@ extension AccountingTestFlowsSuite {
                     accounts: driver.accounts,
                     transactions: driver.transactions,
                     entries: driver.entries,
-                    resolved: driver.resolved + [withdrawalEntry]
+                    linked: driver.linked + [withdrawalEntry]
                 )
                 let withdrawnOutput = NativeResolvedCompileOutput(
                     result: withdrawnResult,
@@ -539,19 +532,19 @@ extension AccountingTestFlowsSuite {
                 try Expect.equal(
                     validated.movements.sourceSeedById,
                     RGSAssembler.seedLeafs(
-                        from: trialBalance(driver.resolved),
+                        from: trialBalance(driver.linked),
                         using: validated.chart.index!
                     ),
                     "source seeds match the legacy trial balance before auto-close"
                 )
                 try Expect.equal(
                     validated.movements.batch.entries.count,
-                    driver.resolved.count,
+                    driver.linked.count,
                     "auto-close does not replace source entries with synthetic postings"
                 )
                 try Expect.equal(
                     validated.movements.batch.postings.count,
-                    driver.resolved.reduce(0) { $0 + $1.lines.count },
+                    driver.linked.reduce(0) { $0 + $1.lines.count },
                     "auto-close does not introduce synthetic source postings"
                 )
             }

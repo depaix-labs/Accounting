@@ -4,7 +4,7 @@ import Foundation
 
 public enum VATFilingBuilder {
     public static func build(
-        resolvedEntries: [ResolvedEntry],
+        linkedEntries: [LinkedEntry],
         chart: CompiledChart,
         window: PeriodWindow,
         targetPeriod: VATPeriod,
@@ -71,10 +71,8 @@ public enum VATFilingBuilder {
         var vatEntryIDsByCode: [String: Set<Int>] = [:]
         var allVATRootRaw: Decimal = 0
 
-        for entry in resolvedEntries {
-            guard case .absolute(let postingDate) = entry.date else {
-                continue
-            }
+        for entry in linkedEntries {
+            let postingDate = entry.date
 
             let postingPeriod = period(
                 containing: postingDate,
@@ -230,7 +228,7 @@ public enum VATFilingBuilder {
             : 0
 
         let carryLedger = VATResidualLedgerBuilder.buildCarryIn(
-            resolvedEntries: resolvedEntries,
+            linkedEntries: linkedEntries,
             chart: chart,
             targetPeriod: targetPeriod,
             calendar: calendar,
@@ -709,11 +707,9 @@ private extension VATFilingBuilder {
     }
 
     static func signedRaw(
-        _ line: ResolvedLine
+        _ line: LinkedLine
     ) -> Decimal {
-        line.direction == .debit
-            ? line.amount.value
-            : -line.amount.value
+        line.signedAmount
     }
 
     static func sortKey(

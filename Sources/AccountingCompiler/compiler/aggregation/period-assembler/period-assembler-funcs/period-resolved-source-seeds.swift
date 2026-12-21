@@ -30,7 +30,7 @@ public struct RGSPeriodResolvedSeedView: Sendable {
 /// Overlapping views reference the same original postings.
 public struct RGSPeriodResolvedSeedProjection: Sendable {
     public let selection: PeriodEntrySelection
-    public let batch: ResolvedPostingBatch
+    public let batch: LinkedPostingBatch
 
     public let historical: RGSPeriodResolvedSeedView
     public let window: RGSPeriodResolvedSeedView
@@ -40,7 +40,7 @@ public struct RGSPeriodResolvedSeedProjection: Sendable {
 
     init(
         selection: PeriodEntrySelection,
-        batch: ResolvedPostingBatch,
+        batch: LinkedPostingBatch,
         historical: RGSPeriodResolvedSeedView,
         window: RGSPeriodResolvedSeedView,
         ytd: RGSPeriodResolvedSeedView,
@@ -58,7 +58,7 @@ public struct RGSPeriodResolvedSeedProjection: Sendable {
 
     public func postings(
         in view: RGSPeriodResolvedSeedView
-    ) -> [AccountPosting<RGSChartProvider, ResolvedPostingSource>] {
+    ) -> [AccountPosting<RGSChartProvider, LinkedPostingSource>] {
         view.postingOffsets.map { batch.postings[$0] }
     }
 }
@@ -69,7 +69,7 @@ public struct RGSPeriodResolvedSeedProjection: Sendable {
 /// Numeric IDs and entity IDs are derived projections. The retained resolved
 /// source entries remain authoritative, including local-account identities.
 public struct RGSPeriodPostingIndex: Sendable {
-    public let batch: ResolvedPostingBatch
+    public let batch: LinkedPostingBatch
 
     private let accountIdByPosting: [Int]
     private let entityIdByPosting: [Int?]
@@ -77,7 +77,7 @@ public struct RGSPeriodPostingIndex: Sendable {
 
     public init(
         chart: CompiledChart,
-        entries: [ResolvedEntry],
+        entries: [LinkedEntry],
         entityId: (EntityKey) -> Int? = { _ in nil }
     ) throws {
         let compiled = try RGSChartProvider().compile(chart)

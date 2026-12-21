@@ -103,11 +103,11 @@ extension AccountingTestFlowsSuite {
                 } catch EquityHistoryError.customRange {}
 
                 // A custom range over February and March reports exactly those months.
-                let period = try PeriodSlicer.resolve(
+                let period = try PeriodRequest(
                     shape: .init(kind: .custom),
                     anchor: nil,
-                    customFrom: "2025-02-01",
-                    customTo: "2025-03-31",
+                    from: "2025-02-01",
+                    to: "2025-03-31",
                     timeZone: calendar.timeZone
                 )
                 let custom = try NativeOutputBuilder.buildPeriodOutput(
@@ -189,7 +189,7 @@ extension AccountingTestFlowsSuite {
                         accounts: driver.accounts,
                         transactions: driver.transactions,
                         entries: driver.entries,
-                        resolved: driver.resolved,
+                        linked: driver.linked,
                         profitSplit: rule
                     )
                     let bundle = try NativeBundleBuilder.buildPeriodBundle(
@@ -242,16 +242,12 @@ extension AccountingTestFlowsSuite {
                 )
 
                 // Nothing can be booked on the shared part once it has ended.
-                let late = driver.resolved.map { entry in
-                    entry.id == 2 ? ResolvedEntry(
+                let late = try driver.linked.map { entry in
+                    entry.id == 2 ? try LinkedEntry(.init(
                         id: 2,
-                        date: .absolute(calendar.date(from: DateComponents(year: 2025, month: 3, day: 1))!),
-                        lines: entry.lines,
-                        details: nil,
-                        timezone: nil,
-                        metadata: [:],
-                        transactionReferences: []
-                    ) : entry
+                        date: calendar.date(from: DateComponents(year: 2025, month: 3, day: 1))!,
+                        lines: entry.lines
+                    )) : entry
                 }
 
                 do {

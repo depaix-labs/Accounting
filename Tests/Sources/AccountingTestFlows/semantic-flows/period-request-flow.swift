@@ -27,11 +27,11 @@ private enum PeriodRequestFixture {
         from: String? = nil,
         to: String? = nil
     ) throws -> PeriodWindow {
-        try PeriodSlicer.resolve(
+        try PeriodRequest(
             shape: .init(kind: kind, rangeToDate: toDate),
             anchor: anchor,
-            customFrom: from,
-            customTo: to,
+            from: from,
+            to: to,
             defaultAnchor: day(2026, 8, 15),
             now: day(2026, 8, 15),
             timeZone: timeZone
@@ -73,11 +73,11 @@ extension AccountingTestFlowsSuite {
             Step("days are shown in the zone of the books, not of the machine") {
                 // Midnight in Kiritimati (+14) is the previous day almost everywhere else.
                 let timeZone = TimeZone(identifier: "Pacific/Kiritimati")!
-                let period = try PeriodSlicer.resolve(
+                let period = try PeriodRequest(
                     shape: .init(kind: .quarter),
                     anchor: "2026Q2",
-                    customFrom: nil,
-                    customTo: nil,
+                    from: nil,
+                    to: nil,
                     timeZone: timeZone
                 ).windows.window
 

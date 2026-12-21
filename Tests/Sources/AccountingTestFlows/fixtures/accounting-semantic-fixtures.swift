@@ -281,20 +281,19 @@ extension ECModelFixtures {
         )
     }
 
-    static func resolveEntries(
+    static func linkEntries(
         _ source: String
-    ) throws -> [ResolvedEntry] {
+    ) throws -> [LinkedEntry] {
         let entries = try parseEntries(
             source
         )
 
-        return try EntryResolutionPass.resolve(
-            entries,
+        return try EntryLinker(
             entities: semanticEntityStore(),
             accounts: semanticAccountStore(),
             transactions: semanticTransactionStore(),
             settings: parseSettings()
-        )
+        ).link(entries)
     }
 
     static func makePostingNode(

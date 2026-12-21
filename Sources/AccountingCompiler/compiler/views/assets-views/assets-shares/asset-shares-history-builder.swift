@@ -53,9 +53,7 @@ public extension AssetViews {
             anchor: Date,
             calendar: Calendar
         ) throws -> [AssetSharesPeriodReport] {
-            let resolvedDates = result.resolved.compactMap { resolved in
-                absDate(resolved.date)
-            }
+            let resolvedDates = result.linked.map(\.date)
 
             let anchorYear = calendar.component(.year, from: anchor)
 

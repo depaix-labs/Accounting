@@ -15,7 +15,7 @@ extension PeriodAssembler {
         calendar: Calendar
     ) throws -> StatementBundle {
         let (eHist, eWin, _) = entriesForWindows(
-            result.resolved,
+            result.linked,
             wins
         )
 

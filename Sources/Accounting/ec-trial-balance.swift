@@ -8,7 +8,7 @@ public struct TrialBalanceRow: Codable, Sendable {
     public var net: Decimal { debit - credit }
 }
 
-public func trialBalance(_ entries: [ResolvedEntry]) -> [TrialBalanceRow] {
+public func trialBalance(_ entries: [LinkedEntry]) -> [TrialBalanceRow] {
     var deb: [String: Decimal] = [:]
     var cre: [String: Decimal] = [:]
     for e in entries {
@@ -33,7 +33,7 @@ public func trialBalance(_ entries: [ResolvedEntry]) -> [TrialBalanceRow] {
 }
 
 public func trialBalance(
-    _ entries: [ResolvedEntry],
+    _ entries: [LinkedEntry],
     entityId: (EntityKey) -> Int?
 ) -> [TrialBalanceRow] {
     struct Key: Hashable { let code: String; let eid: Int? }

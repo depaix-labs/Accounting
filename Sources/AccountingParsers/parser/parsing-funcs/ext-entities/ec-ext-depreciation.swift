@@ -1,12 +1,10 @@
 import Foundation
 import Accounting
+import Position
 
 public extension EntryCompilerParsing {
     @inlinable
-    func parseDepreciationBlock(
-        meta: inout [String: String],
-        tz: TimeZone
-    ) throws -> DepreciationConfigDraft {
+    func parseDepreciationBlock() throws -> DepreciationDeclaration {
         guard current == .keyword("depreciation") || current == .ident("depreciation") else {
             throw ParserError.unexpectedToken(
                 current,
@@ -18,17 +16,13 @@ public extension EntryCompilerParsing {
         advance()
         try expect(.lBrace)
 
-        var method: DepreciationMethod?
-        var usefulLifeYears: Decimal?
+        var hasMethod = false
+        var life: UsefulLife?
         var residual: DepreciationResidual = .percentage(.zero)
         var accountRef: AccountRef?
         var contraRef: AccountRef?
 
         while current != .rBrace && current != .eof {
-            if try parseDepreciationRollforward(into: &meta, tz: tz) {
-                continue
-            }
-
             if try parseResidualValue(into: &residual) {
                 continue
             }
@@ -38,10 +32,12 @@ public extension EntryCompilerParsing {
                 advance()
                 try expect(.equals)
 
-                let rawMethod: String
+                // The other methods have no projection yet; accepting one would mean no depreciation at all.
                 switch current {
-                case let .ident(value), let .keyword(value):
-                    rawMethod = value
+                case .ident("straight_line"), .keyword("straight_line"), .ident("sl"), .keyword("sl"):
+                    hasMethod = true
+                    advance()
+
                 default:
                     throw ParserError.unexpectedToken(
                         current,
@@ -50,34 +46,26 @@ public extension EntryCompilerParsing {
                     )
                 }
 
-                // The other methods have no projection yet; accepting one would mean no depreciation at all.
-                guard let parsed = DepreciationMethod(rawValue: rawMethod),
-                      parsed.canonical == .straight_line else {
-                    throw ParserError.unexpectedToken(
-                        current,
-                        expected: "straight_line, the only method that is calculated",
-                        at: loc()
-                    )
-                }
-
-                method = parsed.canonical
-                advance()
+            case .ident("rollforward"), .keyword("rollforward"):
+                // Accepting it would mean depreciating as if nothing had changed.
+                throw ParserError.invalid(
+                    "A later investment or revision of an asset (rollforward) isn't calculated yet.",
+                    at: loc()
+                )
 
             case .ident("useful_life_years"), .keyword("useful_life_years"),
                  .ident("useful_life"), .keyword("useful_life"):
                 advance()
                 try expect(.equals)
 
-                guard case let .number(n) = current else {
-                    throw ParserError.unexpectedToken(
-                        current,
-                        expected: "number",
-                        at: loc()
-                    )
-                }
+                let place = loc()
+                let years = try expectDecimal()
 
-                usefulLifeYears = n
-                advance()
+                do {
+                    life = try UsefulLife(years)
+                } catch {
+                    throw ParserError.invalid("A useful life of \(years) years isn't possible.", at: place)
+                }
 
             case .ident("account"), .keyword("account"):
                 advance()
@@ -93,7 +81,7 @@ public extension EntryCompilerParsing {
             default:
                 throw ParserError.unexpectedToken(
                     current,
-                    expected: "method / useful_life (in years) / residual_value / account / contra / rollforward",
+                    expected: "method / useful_life (in years) / residual_value / account / contra",
                     at: loc()
                 )
             }
@@ -101,7 +89,7 @@ public extension EntryCompilerParsing {
 
         try expect(.rBrace)
 
-        guard let method else {
+        guard hasMethod else {
             throw ParserError.unexpectedToken(
                 current,
                 expected: "depreciation.method",
@@ -109,7 +97,7 @@ public extension EntryCompilerParsing {
             )
         }
 
-        guard let usefulLifeYears else {
+        guard let life else {
             throw ParserError.unexpectedToken(
                 current,
                 expected: "depreciation.useful_life",
@@ -133,12 +121,11 @@ public extension EntryCompilerParsing {
             )
         }
 
-        return DepreciationConfigDraft(
+        return DepreciationDeclaration(
+            life: life,
             residual: residual,
-            accountRef: accountRef,
-            contraRef: contraRef,
-            method: method,
-            usefulLifeYears: usefulLifeYears
+            account: accountRef,
+            contra: contraRef
         )
     }
 }

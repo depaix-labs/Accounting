@@ -34,7 +34,7 @@ extension VATCommand {
             )
 
             let report = VATAuditBuilder.build(
-                resolvedEntries: context.result.resolved,
+                linkedEntries: context.result.linked,
                 title: "VAT audit trail – \(periodLabel)",
                 period: period.windows.window,
                 tolerance: options.tolerance,

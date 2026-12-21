@@ -21,18 +21,18 @@ extension AccountingTestFlowsSuite {
                     alias: try EntityAlias.parse("levi")
                 )
 
-                let entry = ResolvedEntry(
+                let entry = try LinkedEntry(.init(
                     id: 1,
-                    date: .absolute(Date(timeIntervalSince1970: 0)),
+                    date: Date(timeIntervalSince1970: 0),
                     lines: [
-                        ResolvedLine(
+                        LinkedLine(
                             entity: entity,
                             account: try AccountKey("BLimBanRba"),
                             direction: .debit,
                             amount: 100,
                             adjustment: nil
                         ),
-                        ResolvedLine(
+                        LinkedLine(
                             entity: entity,
                             account: try AccountKey("BEivKapOndAow"),
                             direction: .credit,
@@ -40,13 +40,9 @@ extension AccountingTestFlowsSuite {
                             adjustment: nil
                         ),
                     ],
-                    details: "Opening capital",
-                    timezone: nil,
-                    metadata: [:],
-                    transactionReferences: []
-                )
+                    details: "Opening capital"
+                ))
 
-                try entry.assertBalancing()
 
                 let rows = trialBalance([entry])
                 let byCode = Dictionary(

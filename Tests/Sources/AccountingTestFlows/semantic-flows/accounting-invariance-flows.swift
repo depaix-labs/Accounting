@@ -11,65 +11,27 @@ extension AccountingTestFlowsSuite {
             "accounting-invariance",
             tags: ["accounting", "invariance"]
         ) {
-            Step("resolved entry rules preserve typed diagnostics") {
-                let entries = try ECModelFixtures.resolveEntries(
+            Step("an entry that isn't balanced can't be linked") {
+                let entries = try ECModelFixtures.linkEntries(
                     ECModelFixtures.validResolutionEntrySource
                 )
-                try Expect.equal(entries.count, 2, "resolved fixture count")
+                try Expect.equal(entries.count, 2, "linked fixture count")
 
-                let rules = Invariance<ResolvedEntry>([
-                    .entry.nonempty,
-                    .entry.balanced,
-                    .entry.posting_date_resolved
-                ])
+                let entry = entries[0]
+                let half = Array(entry.lines.prefix(1))
+                let amount = half[0].amount.value
 
-                for entry in entries {
+                do {
+                    _ = try LinkedEntry(.init(id: entry.id, date: entry.date, lines: half))
+                    try Expect.true(false, "unbalanced entry fails")
+                } catch let error as LinkedEntry.Error {
+                    let isDebit = half[0].direction == .debit
                     try Expect.equal(
-                        rules.violations(for: entry).count,
-                        0,
-                        "valid resolved entry passes all rules"
+                        error,
+                        .unbalanced(debit: isDebit ? amount : 0, credit: isDebit ? 0 : amount),
+                        "both sides of the imbalance"
                     )
                 }
-
-                var empty = entries[0]
-                empty.lines = []
-                let empty_violations = rules.violations(for: empty)
-                try Expect.equal(empty_violations.count, 1, "empty entry fails")
-                try Expect.equal(
-                    empty_violations[0].code,
-                    .custom("accounting.entry.empty"),
-                    "typed empty-entry reason"
-                )
-                try Expect.equal(
-                    empty_violations[0].path,
-                    [.field("lines")],
-                    "empty-entry diagnostic path"
-                )
-
-                var unbalanced = entries[0]
-                unbalanced.lines = Array(unbalanced.lines.prefix(1))
-                let balance_violations = rules.violations(for: unbalanced)
-                try Expect.equal(balance_violations.count, 1, "unbalanced entry fails")
-                try Expect.equal(
-                    balance_violations[0].code,
-                    .custom("accounting.entry.unbalanced"),
-                    "typed imbalance reason"
-                )
-
-                var unresolved = entries[0]
-                unresolved.date = .infer(day: try DayOfMonth(15))
-                let date_violations = rules.violations(for: unresolved)
-                try Expect.equal(date_violations.count, 1, "inferred posting date fails")
-                try Expect.equal(
-                    date_violations[0].code,
-                    .custom("accounting.entry.posting_date_unresolved"),
-                    "typed posting date reason"
-                )
-                try Expect.equal(
-                    date_violations[0].path,
-                    [.field("date")],
-                    "posting date path"
-                )
             }
 
             Step("depreciation audit horizons never depend on the current date") {
@@ -79,10 +41,10 @@ extension AccountingTestFlowsSuite {
                     _ = try DepreciationAuditHorizon.endOfMonth(using: [], calendar: calendar)
                     try Expect.true(false, "empty resolved ledger cannot infer an audit month")
                 } catch let error as DepreciationAuditHorizonError {
-                    try Expect.equal(error, .noAbsoluteEntryDates, "typed missing-horizon error")
+                    try Expect.equal(error, .noEntries, "typed missing-horizon error")
                 }
 
-                let resolved = try ECModelFixtures.resolveEntries(
+                let resolved = try ECModelFixtures.linkEntries(
                     ECModelFixtures.validResolutionEntrySource
                 )
                 let horizon = try DepreciationAuditHorizon.endOfMonth(
@@ -93,26 +55,11 @@ extension AccountingTestFlowsSuite {
                 try Expect.equal(components.month, 8, "historical horizon month")
                 try Expect.equal(components.day, 31, "historical horizon final day")
 
-                var unresolved = resolved[0]
-                unresolved.date = .infer(day: try DayOfMonth(15))
                 let fixedEnd = Date(timeIntervalSince1970: 0)
-                do {
-                    _ = try DepreciationAuditRunner.run(
-                        entities: EntityStore([:]),
-                        accounts: AccountStore(nodes: []),
-                        resolvedEntries: [unresolved],
-                        through: fixedEnd,
-                        options: .init(calendar: periodCalendar(timeZone: .gmt))
-                    )
-                    try Expect.true(false, "audit rejects unresolved posting dates")
-                } catch let error as DepreciationAuditHorizonError {
-                    try Expect.equal(error, .unresolvedEntryDate, "typed unresolved-date error")
-                }
-
                 let emptyReport = try DepreciationAuditRunner.run(
                     entities: EntityStore([:]),
                     accounts: AccountStore(nodes: []),
-                    resolvedEntries: [],
+                    linkedEntries: [],
                     through: fixedEnd,
                     options: .init(calendar: periodCalendar(timeZone: .gmt))
                 )
@@ -190,59 +137,11 @@ extension AccountingTestFlowsSuite {
                 )
 
                 let store = try TransactionStore([first])
-                let references = Invariance<[TransactionKey]>([
-                    .references.resolved(in: store)
-                ])
-                try Expect.equal(
-                    references.violations(for: [TransactionKey(10)]).count,
-                    0,
-                    "known reference resolves"
+                try Expect.equal(try store.resolveAll(ids: [10], at: nil), [TransactionKey(10)], "known reference")
+                try Expect.true(
+                    ECModelFixtures.didThrow { _ = try store.resolveAll(ids: [11], at: nil) },
+                    "unknown reference rejected"
                 )
-                let missing = references.violations(for: [TransactionKey(11)])
-                try Expect.equal(missing.count, 1, "unknown reference rejected")
-                try Expect.equal(
-                    missing[0].code,
-                    .custom("accounting.transaction.reference_missing"),
-                    "typed missing reference reason"
-                )
-                try Expect.equal(missing[0].path, [.index(0)], "reference array index")
-            }
-
-            Step("account and entity reference rules") {
-                let resolved = try ECModelFixtures.resolveEntries(
-                    ECModelFixtures.validResolutionEntrySource
-                )
-                let line = resolved[0].lines[0]
-                let known_account = line.account
-                let known_entity = line.entity
-
-                let passing = Invariance<ResolvedLine>([
-                    .account.exists(where: { $0 == known_account }),
-                    .entity.exists(where: { $0 == known_entity })
-                ])
-                try Expect.equal(
-                    passing.violations(for: line).count,
-                    0,
-                    "known account and entity"
-                )
-
-                let missing = Invariance<ResolvedLine>([
-                    .account.exists(where: { _ in false }),
-                    .entity.exists(where: { _ in false })
-                ]).violations(for: line)
-                try Expect.equal(missing.count, 2, "both missing references reported")
-                try Expect.equal(
-                    missing[0].code,
-                    .custom("accounting.account.reference_missing"),
-                    "missing account reason"
-                )
-                try Expect.equal(
-                    missing[1].code,
-                    .custom("accounting.entity.reference_missing"),
-                    "missing entity reason"
-                )
-                try Expect.equal(missing[0].path, [.field("account")], "account path")
-                try Expect.equal(missing[1].path, [.field("entity")], "entity path")
             }
 
             Step("ownership timeline validates every effective-date boundary") {

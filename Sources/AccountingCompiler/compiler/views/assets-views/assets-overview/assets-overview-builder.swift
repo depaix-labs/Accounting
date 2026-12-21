@@ -8,13 +8,11 @@ extension AssetViews {
             period: PeriodWindow,
             calendar: Calendar
         ) throws -> AssetsOverview {
-            let entities = try DepreciationResolutionPass.run(
-                on: result.entities,
-                using: result.accounts
-            )
+            let entities = result.entities
+            let depreciations = try entities.linkDepreciation(using: result.accounts)
 
             let closingAsOf = try period.to ?? DepreciationAuditHorizon.endOfMonth(
-                using: result.resolved,
+                using: result.linked,
                 calendar: calendar
             )
 
@@ -37,24 +35,12 @@ extension AssetViews {
                     continue
                 }
 
-                let depreciation = entity.depreciation
+                let depreciation = depreciations[key]
 
                 let profileAccess = try? DepreciationProfileAccess.resolve(
                     for: key,
                     entity: entity,
                 )
-
-                let projectionPolicy: DepreciationProjectionPolicy? = {
-                    guard let depreciation else {
-                        return nil
-                    }
-
-                    return try? DepreciationProjectionPolicy.canonical(
-                        for: key,
-                        entity: entity,
-                        config: depreciation
-                    )
-                }()
 
                 let displayName = AssetViews.normalizedDisplayName(
                     key: key,
@@ -67,8 +53,7 @@ extension AssetViews {
 
                 let acquisitionDate = profileAccess?.acquisitionDate
                 let commissionDate = profileAccess?.commissionDate
-                let effectiveStartDate = projectionPolicy?.startDate ?? profileAccess?.commissionDate
-                let startConvention = projectionPolicy?.startConvention ?? .firstFullMonth
+                let effectiveStartDate = profileAccess?.commissionDate
                 let acquisitionCost = profileAccess?.acquisition.cost
 
                 let rawCategory = AssetViews.rawAssetCategory(
@@ -92,7 +77,6 @@ extension AssetViews {
                     acquisitionCost: acquisitionCost,
                     depreciation: depreciation,
                     availableFrom: effectiveStartDate,
-                    startConvention: startConvention,
                     calendar: calendar
                 )
 
@@ -104,8 +88,6 @@ extension AssetViews {
 
                 let periodDepreciation = depreciationAmount(
                     depreciation: depreciation,
-                    availableFrom: effectiveStartDate,
-                    startConvention: startConvention,
                     in: period,
                     closingAsOf: closingAsOf,
                     calendar: calendar
@@ -116,7 +98,6 @@ extension AssetViews {
                     acquisitionCost: acquisitionCost,
                     depreciation: depreciation,
                     availableFrom: effectiveStartDate,
-                    startConvention: startConvention,
                     calendar: calendar
                 )
 
@@ -149,11 +130,9 @@ extension AssetViews {
                     acquisitionDate: acquisitionDate,
                     commissionDate: commissionDate,
                     acquisitionCost: acquisitionCost,
-                    usefulLifeYears: depreciation?.schedule.usefulLifeYears,
-                    residualPercentage: depreciation.map {
-                        $0.residual.percentage
-                    },
-                    residualAmount: depreciation?.residual.amount,
+                    usefulLifeYears: depreciation?.life.years,
+                    residualPercentage: depreciation?.residualPercentage,
+                    residualAmount: depreciation?.residualAmount,
                     depreciationAccountCode: depreciation?.account.code,
                     contraAccountCode: depreciation?.contra.code,
                     openingCarryingAmount: openingCarryingAmount,
@@ -187,11 +166,9 @@ extension AssetViews {
                     acquisitionDate: acquisitionDate,
                     commissionDate: commissionDate,
                     acquisitionCost: acquisitionCost,
-                    usefulLifeYears: depreciation?.schedule.usefulLifeYears,
-                    residualPercentage: depreciation.map {
-                        $0.residual.percentage
-                    },
-                    residualAmount: depreciation?.residual.amount,
+                    usefulLifeYears: depreciation?.life.years,
+                    residualPercentage: depreciation?.residualPercentage,
+                    residualAmount: depreciation?.residualAmount,
                     depreciationAccountCode: depreciation?.account.code,
                     contraAccountCode: depreciation?.contra.code,
                     openingCarryingAmount: openingCarryingAmount,
@@ -426,15 +403,6 @@ extension AssetViews {
                 )
             }
 
-            if hasRollforwardMetadata(entity: entity) {
-                issues.append(
-                    .init(
-                        severity: .warning,
-                        message: "contains depreciation rollforward metadata; not yet applied in this view"
-                    )
-                )
-            }
-
             if hasPrivateUseSignal(
                 key: key,
                 entity: entity
@@ -537,7 +505,6 @@ extension AssetViews {
             acquisitionCost: Decimal?,
             depreciation: DepreciationConfig?,
             availableFrom: Date?,
-            startConvention: DepreciationStartConvention,
             calendar: Calendar
         ) -> Decimal {
             guard let acquisitionCost,
@@ -558,14 +525,8 @@ extension AssetViews {
                 return acquisitionCost
             }
 
-            guard let availableFrom else {
-                return acquisitionCost
-            }
-
             let slices = depreciation.project(
                 through: asOf,
-                startDate: availableFrom,
-                startConvention: startConvention,
                 granularity: .monthly,
                 calendar: calendar
             )
@@ -595,8 +556,6 @@ extension AssetViews {
 
         private static func depreciationAmount(
             depreciation: DepreciationConfig?,
-            availableFrom: Date?,
-            startConvention: DepreciationStartConvention,
             in period: PeriodWindow,
             closingAsOf: Date,
             calendar: Calendar
@@ -605,14 +564,8 @@ extension AssetViews {
                 return 0
             }
 
-            guard let availableFrom else {
-                return 0
-            }
-
             let slices = depreciation.project(
                 through: closingAsOf,
-                startDate: availableFrom,
-                startConvention: startConvention,
                 granularity: .monthly,
                 calendar: calendar
             )
@@ -642,15 +595,6 @@ extension AssetViews {
                 value: -1,
                 to: slice.periodEnd
             ) ?? slice.periodEnd
-        }
-
-        @inline(__always)
-        private static func hasRollforwardMetadata(
-            entity: EntityDef
-        ) -> Bool {
-            entity.metadata.keys.contains { key in
-                key.hasPrefix("dep.rollforward.")
-            }
         }
 
         private static func hasPrivateUseSignal(

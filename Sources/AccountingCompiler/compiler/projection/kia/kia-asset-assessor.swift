@@ -270,10 +270,6 @@ public enum KIAAssetAssessor {
             return true
         }
 
-        if entity.depreciationDraft != nil {
-            return true
-        }
-
         if let type = entity.metadata["type"]?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
            type == "tangible"
         {
@@ -295,10 +291,6 @@ public enum KIAAssetAssessor {
             return date
         }
 
-        if let depreciation = entity.depreciation {
-            return depreciation.schedule.effectiveDate
-        }
-
         return nil
     }
 
@@ -308,13 +300,6 @@ public enum KIAAssetAssessor {
     ) -> Decimal? {
         if let cost = entity.profile?.acquisitionCost?.cost, cost > 0 {
             return cost
-        }
-
-        if let depreciation = entity.depreciation {
-            let cost = depreciation.acquistion.cost
-            if cost > 0 {
-                return cost
-            }
         }
 
         return nil

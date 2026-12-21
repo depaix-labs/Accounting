@@ -60,7 +60,7 @@ extension VATCommand {
                 result: context.result,
                 windows: period.windows,
                 anchor: period.anchor,
-                shape: period.effectiveShape,
+                shape: period.shape,
                 cut: .init(
                     target: .L3,
                     includeCodes: [],
@@ -73,7 +73,7 @@ extension VATCommand {
             )
 
             let status = try VATStatusBuilder.build(
-                resolvedEntries: context.result.resolved,
+                linkedEntries: context.result.linked,
                 chart: native.chart,
                 title: "VAT status – through \(periodLabel)",
                 period: period.windows.window,
@@ -100,7 +100,7 @@ extension VATCommand {
             )
 
             let report = try VATFilingBuilder.build(
-                resolvedEntries: context.result.resolved,
+                linkedEntries: context.result.linked,
                 chart: native.chart,
                 window: period.windows.window,
                 targetPeriod: targetPeriod,

@@ -121,11 +121,15 @@ public enum EquityHistoryError: LocalizedError, Equatable {
     case customRange
     /// The statements weren't assembled from dated entries, so their profit can't be divided.
     case undatedBundle
+    case noEntries
 
     public var errorDescription: String? {
         switch self {
         case .customRange:
             "Equity is solved period by period from the first entry, so it can't cover a custom range. Use year, half, quarter, month or week with --anchor."
+        case .noEntries:
+            "There are no entries, so there is no equity to follow."
+
         case .undatedBundle:
             "Equity needs statements that were assembled from dated entries."
         }
@@ -164,8 +168,12 @@ extension EquityRollforward {
             break
         }
 
+        guard let first = try entries.map({ try $0.postingDate(using: settings) }).min() else {
+            throw EquityHistoryError.noEntries
+        }
+
         var start = periodStart(
-            for: try earliestAbsoluteDate(entries: entries, settings: settings),
+            for: first,
             kind: kind,
             calendar: calendar
         )

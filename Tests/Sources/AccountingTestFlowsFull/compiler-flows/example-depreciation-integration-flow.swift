@@ -16,17 +16,14 @@ extension AccountingTestFlowsSuite {
                     setting: CompileDriveSetting(loc_trace: false)
                 )
                 // Distinguish missing/ignored asset configuration from a missing slice.
-                let configured = try DepreciationResolutionPass.run(
-                    on: driver.entities,
-                    using: driver.accounts
-                )
-                try Expect.equal(configured.depreciationMap.count, 1, "example.one-resolved-asset")
+                let configured = try driver.entities.linkDepreciation(using: driver.accounts)
+                try Expect.equal(configured.count, 1, "example.one-resolved-asset")
                 var cal = Calendar(identifier: .gregorian)
                 cal.timeZone = TimeZone(identifier: "Europe/Amsterdam")!
                 let may1 = cal.date(from: DateComponents(year: 2026, month: 5, day: 1))!
                 let report = try DepreciationAuditRunner.run(
                     entities: driver.entities, accounts: driver.accounts,
-                    resolvedEntries: driver.resolved,
+                    linkedEntries: driver.linked,
                     through: may1.addingTimeInterval(-1),
                     options: .init(granularity: .monthly, tolerance: 0, calendar: cal)
                 )
@@ -50,16 +47,23 @@ extension AccountingTestFlowsSuite {
 
                 // Mid-month commissioning must NOT pull a partial April into
                 // the firstFullMonth convention; the first slice is May.
-                guard let asset = configured.depreciationMap.values.first else {
+                guard let asset = configured.values.first else {
                     try Expect.true(false, "example.asset-depreciation-config-present")
                     return
                 }
                 let april15 = cal.date(from: DateComponents(year: 2026, month: 4, day: 15))!
                 let june1 = cal.date(from: DateComponents(year: 2026, month: 6, day: 1))!
-                let midMonth = asset.project(
+                let midMonth = try DepreciationConfig(
+                    .init(
+                        cost: asset.cost,
+                        start: april15,
+                        life: asset.life,
+                        residual: .amount(Money(asset.residualAmount)),
+                        account: asset.account,
+                        contra: asset.contra
+                    )
+                ).project(
                     through: june1.addingTimeInterval(-1),
-                    startDate: april15,
-                    startConvention: .firstFullMonth,
                     granularity: .monthly,
                     calendar: cal
                 )

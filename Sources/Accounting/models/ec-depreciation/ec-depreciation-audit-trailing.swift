@@ -1,12 +1,11 @@
 import Foundation
 
-public extension Array where Element == ResolvedEntry {
+public extension Array where Element == LinkedEntry {
 
     /// Audit projected depreciation vs. postings in these resolved entries.
     ///
     /// - projections: expected per-entity slices (e.g. from EntityStore.projectDepreciation).
     /// - configs:     resolved configs (for the posting account used by each entity).
-    /// - dateOf:      how to extract a `Date` from a `ResolvedEntry` (handles DateSpecification cases).
     func auditDepreciation(
         projections: [EntityKey: [DepreciationSlice]],
         configs: [EntityKey: DepreciationConfig],
@@ -14,8 +13,7 @@ public extension Array where Element == ResolvedEntry {
         calendar: Calendar,
         tolerance: Decimal = 0.01,
         tolerateAggregateIntraQuarter: Bool = true,
-        horizonEnd: Date,
-        dateOf: (ResolvedEntry) -> Date
+        horizonEnd: Date
     ) -> DepreciationAuditReport {
         var items: [DepreciationAuditItem] = []
 
@@ -52,8 +50,7 @@ public extension Array where Element == ResolvedEntry {
                         entity: ekey,
                         account: account,
                         from: s.periodStart,
-                        to: s.periodEnd,
-                        dateOf: dateOf
+                        to: s.periodEnd
                     )
                     quarterActual[k, default: 0] += actuals.actual
                 }
@@ -64,8 +61,7 @@ public extension Array where Element == ResolvedEntry {
                     entity: ekey,
                     account: account,
                     from: s.periodStart,
-                    to: s.periodEnd,
-                    dateOf: dateOf
+                    to: s.periodEnd
                 )
 
                 let expected = s.depreciation
@@ -135,8 +131,7 @@ public extension Array where Element == ResolvedEntry {
         entity: EntityKey,
         account: AccountKey,
         from: Date,
-        to: Date,
-        dateOf: (ResolvedEntry) -> Date
+        to: Date
     ) -> DepreciationPeriodActuals {
 
         var actual: Decimal = 0
@@ -145,7 +140,7 @@ public extension Array where Element == ResolvedEntry {
         var details: [DepreciationMatchDetail] = []
 
         for e in self {
-            let d = dateOf(e)
+            let d = e.date
             if d < from || d >= to { continue }
 
             let origin = depreciationOrigin(for: e)
@@ -183,7 +178,7 @@ public extension Array where Element == ResolvedEntry {
     }
 }
 
-private func depreciationOrigin(for e: ResolvedEntry) -> DepreciationMatchOrigin {
+private func depreciationOrigin(for e: LinkedEntry) -> DepreciationMatchOrigin {
     let details = e.details?.lowercased() ?? ""
 
     if details.contains("auto-generated") {
@@ -194,7 +189,7 @@ private func depreciationOrigin(for e: ResolvedEntry) -> DepreciationMatchOrigin
 }
 
 private func depreciationOriginNote(
-    for e: ResolvedEntry,
+    for e: LinkedEntry,
     origin: DepreciationMatchOrigin
 ) -> String? {
     switch origin {
@@ -205,7 +200,7 @@ private func depreciationOriginNote(
     }
 }
 
-private func entryIdString(_ e: ResolvedEntry) -> String? {
+private func entryIdString(_ e: LinkedEntry) -> String? {
     return e.id.map(String.init)
 }
 

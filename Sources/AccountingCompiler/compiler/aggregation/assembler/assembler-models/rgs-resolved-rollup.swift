@@ -4,8 +4,8 @@ import Foundation
 /// A provenance-preserving aggregation of resolved source entries.
 /// Numeric RGS indexes are derived projections, not authoritative postings.
 public struct RGSResolvedRollup: Sendable {
-    public let batch: ResolvedPostingBatch
-    public let rollup: AccountRollupResult<RGSChartProvider, ResolvedPostingSource>
+    public let batch: LinkedPostingBatch
+    public let rollup: AccountRollupResult<RGSChartProvider, LinkedPostingSource>
     /// Direct source postings only, before ancestor aggregation or overlays.
     public let sourceSeedById: [Int: Decimal]
     /// Direct source postings grouped by native RGS ID and resolved entity.
@@ -16,8 +16,8 @@ public struct RGSResolvedRollup: Sendable {
     public let postingOffsetsById: [Int: [Int]]
 
     init(
-        batch: ResolvedPostingBatch,
-        rollup: AccountRollupResult<RGSChartProvider, ResolvedPostingSource>,
+        batch: LinkedPostingBatch,
+        rollup: AccountRollupResult<RGSChartProvider, LinkedPostingSource>,
         sourceSeedById: [Int: Decimal],
         sourceSeedAEById: [AccEntKey: Decimal],
         totalsById: [Int: Decimal],
@@ -35,17 +35,17 @@ public struct RGSResolvedRollup: Sendable {
 
     /// Returns source postings contributing to a native RGS node, including
     /// contributions inherited through the validated account hierarchy.
-    public func postings(for nodeId: Int) -> [AccountPosting<RGSChartProvider, ResolvedPostingSource>] {
+    public func postings(for nodeId: Int) -> [AccountPosting<RGSChartProvider, LinkedPostingSource>] {
         (postingOffsetsById[nodeId] ?? []).map { batch.postings[$0] }
     }
 
     /// Retrieve the original resolved line without flattening its local
     /// account identity, entity, adjustment, or source location.
-    public func line(for source: ResolvedPostingSource) -> ResolvedLine? {
+    public func line(for source: LinkedPostingSource) -> LinkedLine? {
         batch.line(for: source)
     }
 
-    public func entry(for source: ResolvedPostingSource) -> ResolvedEntry? {
+    public func entry(for source: LinkedPostingSource) -> LinkedEntry? {
         batch.entry(for: source)
     }
 }

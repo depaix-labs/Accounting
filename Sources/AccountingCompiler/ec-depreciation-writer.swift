@@ -120,7 +120,7 @@ public enum DepreciationWriter {
     ) throws -> DepreciationWritePlan {
         var targets = months(
             selection,
-            missing: try audit(result, result.resolved, selection, tolerance, calendar),
+            missing: try audit(result, result.linked, selection, tolerance, calendar),
             calendar: calendar
         )
 
@@ -147,17 +147,14 @@ public enum DepreciationWriter {
         let replaced = Set(generated.values.flatMap(\.ids.values))
         let report = try audit(
             result,
-            result.resolved.filter { entry in
+            result.linked.filter { entry in
                 entry.id.map { !replaced.contains($0) } ?? true
             },
             selection,
             tolerance,
             calendar
         )
-        let entities = try DepreciationResolutionPass.run(
-            on: result.entities,
-            using: result.accounts
-        )
+        let depreciations = try result.entities.linkDepreciation(using: result.accounts)
 
         var nextID = (result.entries.compactMap(\.id).max() ?? 0) + 1
         var planned: [DepreciationWritePlan.Month] = []
@@ -175,7 +172,7 @@ public enum DepreciationWriter {
                 guard item.coverage == .none,
                       missing > tolerance,
                       DepreciationPostingWindow.belongsToMonth(item, monthStart: month, calendar: calendar),
-                      let config = entities.byFull[item.entity]?.depreciation else {
+                      let config = depreciations[item.entity] else {
                     return nil
                 }
 
@@ -267,7 +264,7 @@ public enum DepreciationWriter {
 private extension DepreciationWriter {
     static func audit(
         _ result: EntryCompileDriver.Result,
-        _ entries: [ResolvedEntry],
+        _ entries: [LinkedEntry],
         _ selection: DepreciationMonths,
         _ tolerance: Decimal,
         _ calendar: Calendar
@@ -278,13 +275,13 @@ private extension DepreciationWriter {
         if case .month(let month) = selection {
             through = DepreciationAuditHorizon.endOfMonth(containing: month, calendar: calendar)
         } else {
-            through = try DepreciationAuditHorizon.endOfMonth(using: result.resolved, calendar: calendar)
+            through = try DepreciationAuditHorizon.endOfMonth(using: result.linked, calendar: calendar)
         }
 
         return try DepreciationAuditRunner.run(
             entities: result.entities,
             accounts: result.accounts,
-            resolvedEntries: entries,
+            linkedEntries: entries,
             through: through,
             options: .init(
                 granularity: .monthly,

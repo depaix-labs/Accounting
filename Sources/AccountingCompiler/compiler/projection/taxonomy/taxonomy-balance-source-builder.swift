@@ -93,7 +93,7 @@ public enum TaxonomyBalanceSourceBuilder {
     static func compileLeafIncomeBalances(
         from output: NativeCompileOutput
     ) -> [String: Decimal] {
-        let rows = trialBalance(output.result.resolved)
+        let rows = trialBalance(output.result.linked)
 
         return leafBalances(
             chart: output.chart,
@@ -106,7 +106,7 @@ public enum TaxonomyBalanceSourceBuilder {
     ) -> [String: Decimal] {
         let rows = trialBalance(
             filterEntries(
-                output.result.resolved,
+                output.result.linked,
                 within: output.assembled.current.range
             )
         )
@@ -126,7 +126,7 @@ public enum TaxonomyBalanceSourceBuilder {
 
         let rows = trialBalance(
             filterEntries(
-                output.result.resolved,
+                output.result.linked,
                 within: previous.range
             )
         )

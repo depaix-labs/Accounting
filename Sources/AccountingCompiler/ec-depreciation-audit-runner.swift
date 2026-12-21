@@ -26,48 +26,30 @@ public struct DepreciationAuditRunner {
     public static func run(
         entities: EntityStore,
         accounts: AccountStore,
-        resolvedEntries: [ResolvedEntry],
+        linkedEntries: [LinkedEntry],
         through auditEnd: Date? = nil,
         options: Options
     ) throws -> DepreciationAuditReport {
-        // A resolved-entry audit must not silently reinterpret inferred dates as today.
-        guard resolvedEntries.allSatisfy({
-            if case .absolute = $0.date { return true }
-            return false
-        }) else {
-            throw DepreciationAuditHorizonError.unresolvedEntryDate
+        let configs = try entities.linkDepreciation(using: accounts)
+
+        let end = try auditEnd ?? DepreciationAuditHorizon.endOfMonth(using: linkedEntries, calendar: options.calendar)
+
+        let projections = configs.mapValues {
+            $0.project(
+                through: end,
+                granularity: options.granularity,
+                calendar: options.calendar
+            )
         }
 
-        // 0) Resolve entity depreciation drafts → final configs
-        let entitiesResolved = try DepreciationResolutionPass.run(on: entities, using: accounts)
-
-        // 1) Collect resolved configs (EntityKey → DepreciationConfig)
-        let depConfigs = try entitiesResolved.collectDepreciationOrThrow()
-
-        // 2) Decide horizon
-        let end = try auditEnd ?? DepreciationAuditHorizon.endOfMonth(using: resolvedEntries, calendar: options.calendar)
-
-        // 3) Projections
-        let projections = try entitiesResolved.projectDepreciation(
-            through: end,
-            granularity: options.granularity,
-            calendar: options.calendar
-        )
-
-        // 4) Audit
-        let report = resolvedEntries.auditDepreciation(
+        let report = linkedEntries.auditDepreciation(
             projections: projections,
-            configs: depConfigs,
+            configs: configs,
             granularity: options.granularity,
             calendar: options.calendar,
             tolerance: options.tolerance,
             tolerateAggregateIntraQuarter: options.tolerateAggregateIntraQuarter,
-            horizonEnd: end,
-            dateOf: { re in
-                if case let .absolute(d) = re.date { return d }
-                // Unreachable: resolved entry dates are checked above.
-                return end
-            }
+            horizonEnd: end
         )
         return report
     }
@@ -76,9 +58,7 @@ public struct DepreciationAuditRunner {
 public extension DepreciationAuditRunner {
     static func run(
         projectRoot: URL,
-        setting: CompileDriveSetting = .init(
-            entities: true, accounts: true, transactions: true, entries: true, assertion: true
-        ),
+        setting: CompileDriveSetting = .init(),
         verbose: Bool = false,
         through auditEnd: Date? = nil,
         options: Options
@@ -91,7 +71,7 @@ public extension DepreciationAuditRunner {
         return try Self.run(
             entities: result.entities,
             accounts: result.accounts,
-            resolvedEntries: result.resolved,
+            linkedEntries: result.linked,
             through: auditEnd,
             options: options
         )

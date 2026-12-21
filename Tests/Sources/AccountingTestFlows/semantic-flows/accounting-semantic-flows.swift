@@ -14,7 +14,7 @@ extension AccountingTestFlowsSuite {
             ]
         ) {
             Step("resolves parsed entries through entity account and transaction stores") {
-                let resolved = try ECModelFixtures.resolveEntries(
+                let resolved = try ECModelFixtures.linkEntries(
                     ECModelFixtures.validResolutionEntrySource
                 )
 
@@ -58,8 +58,6 @@ extension AccountingTestFlowsSuite {
                     "transaction references resolve to transaction keys"
                 )
 
-                try resolved[0].assertBalancing()
-                try resolved[1].assertBalancing()
             }
 
             Step("resolves local posting codes without losing their separate identity") {
@@ -95,14 +93,13 @@ extension AccountingTestFlowsSuite {
                 """
                 let entries = try ECModelFixtures.parseEntries(source)
                 let store = try AccountStore(chart: chart)
-                let resolved = try EntryResolutionPass.resolve(
-                    entries,
+                let resolved = try EntryLinker(
                     entities: ECModelFixtures.semanticEntityStore(),
                     accounts: store,
                     transactions: ECModelFixtures.semanticTransactionStore(),
                     settings: ECModelFixtures.parseSettings(),
                     localAccounts: catalog
-                )
+                ).link(entries)
                 try Expect.equal(resolved.count, 1, "one entry resolved")
                 let lines = resolved[0].lines
                 try Expect.equal(
@@ -121,20 +118,19 @@ extension AccountingTestFlowsSuite {
                     "RGS-facing trial balance still aggregates both local accounts"
                 )
                 let serialized = try JSONEncoder().encode(lines[0])
-                let decoded = try JSONDecoder().decode(ResolvedLine.self, from: serialized)
+                let decoded = try JSONDecoder().decode(LinkedLine.self, from: serialized)
                 try Expect.equal(
                     decoded.localAccount?.code,
                     "10201",
                     "posting identity survives Codable round-trip"
                 )
                 let withoutCatalog = ECModelFixtures.didThrow {
-                    _ = try EntryResolutionPass.resolve(
-                        entries,
+                    _ = try EntryLinker(
                         entities: ECModelFixtures.semanticEntityStore(),
                         accounts: store,
                         transactions: ECModelFixtures.semanticTransactionStore(),
                         settings: ECModelFixtures.parseSettings()
-                    )
+                    ).link(entries)
                 }
                 try Expect.true(
                     withoutCatalog,
@@ -156,14 +152,13 @@ extension AccountingTestFlowsSuite {
                     ]
                 )
                 let incompatible = ECModelFixtures.didThrow {
-                    _ = try EntryResolutionPass.resolve(
-                        entries,
+                    _ = try EntryLinker(
                         entities: ECModelFixtures.semanticEntityStore(),
                         accounts: AccountStore(chart: chartWithDifferentIDs),
                         transactions: ECModelFixtures.semanticTransactionStore(),
                         settings: ECModelFixtures.parseSettings(),
                         localAccounts: catalog
-                    )
+                    ).link(entries)
                 }
                 try Expect.true(incompatible, "catalog and active RGS chart cannot disagree")
             }
@@ -214,7 +209,7 @@ extension AccountingTestFlowsSuite {
             }
 
             Step("accepts balance entity with bank account") {
-                let resolved = try ECModelFixtures.resolveEntries(
+                let resolved = try ECModelFixtures.linkEntries(
                     """
                     entry {
                         id = 9220
@@ -239,7 +234,7 @@ extension AccountingTestFlowsSuite {
             }
 
             Step("accepts cash entity with cash account") {
-                let resolved = try ECModelFixtures.resolveEntries(
+                let resolved = try ECModelFixtures.linkEntries(
                     """
                     entry {
                         id = 9221
@@ -265,7 +260,7 @@ extension AccountingTestFlowsSuite {
 
             Step("rejects cash entity with bank account") {
                 let threw = ECModelFixtures.didThrow {
-                    _ = try ECModelFixtures.resolveEntries(
+                    _ = try ECModelFixtures.linkEntries(
                         ECModelFixtures.invalidCashBankEntrySource
                     )
                 }
@@ -278,7 +273,7 @@ extension AccountingTestFlowsSuite {
 
             Step("rejects balance entity with cash account") {
                 let threw = ECModelFixtures.didThrow {
-                    _ = try ECModelFixtures.resolveEntries(
+                    _ = try ECModelFixtures.linkEntries(
                         ECModelFixtures.invalidBalanceCashEntrySource
                     )
                 }
@@ -291,7 +286,7 @@ extension AccountingTestFlowsSuite {
 
             Step("rejects unresolved entity") {
                 let threw = ECModelFixtures.didThrow {
-                    _ = try ECModelFixtures.resolveEntries(
+                    _ = try ECModelFixtures.linkEntries(
                         ECModelFixtures.missingEntityEntrySource
                     )
                 }
@@ -304,7 +299,7 @@ extension AccountingTestFlowsSuite {
 
             Step("rejects unresolved account") {
                 let threw = ECModelFixtures.didThrow {
-                    _ = try ECModelFixtures.resolveEntries(
+                    _ = try ECModelFixtures.linkEntries(
                         ECModelFixtures.missingAccountEntrySource
                     )
                 }
@@ -317,7 +312,7 @@ extension AccountingTestFlowsSuite {
 
             Step("rejects unresolved transaction reference") {
                 let threw = ECModelFixtures.didThrow {
-                    _ = try ECModelFixtures.resolveEntries(
+                    _ = try ECModelFixtures.linkEntries(
                         ECModelFixtures.missingTransactionEntrySource
                     )
                 }
@@ -1115,12 +1110,12 @@ extension AccountingTestFlowsSuite {
                 )
 
                 try Expect.equal(
-                    result.resolved.count,
+                    result.linked.count,
                     1,
                     "resolved entry count"
                 )
 
-                let entry = result.resolved[0]
+                let entry = result.linked[0]
 
                 try Expect.equal(
                     entry.id ?? -1,
@@ -1148,7 +1143,6 @@ extension AccountingTestFlowsSuite {
                     "compiled revenue posting"
                 )
 
-                try entry.assertBalancing()
             }
         }
     }

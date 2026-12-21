@@ -3,7 +3,7 @@ import Foundation
 
 public enum VATStatusBuilder {
     public static func build(
-        resolvedEntries: [ResolvedEntry],
+        linkedEntries: [LinkedEntry],
         chart: CompiledChart,
         title: String = "VAT status",
         period: PeriodWindow? = nil,
@@ -30,10 +30,8 @@ public enum VATStatusBuilder {
             Set(periodsOverlapping($0, calendar: calendar))
         } ?? []
 
-        let includedDates = resolvedEntries.compactMap { entry -> Date? in
-            guard case .absolute(let postingDate) = entry.date else {
-                return nil
-            }
+        let includedDates = linkedEntries.compactMap { entry -> Date? in
+            let postingDate = entry.date
 
             guard shouldIncludeHistoryPosting(
                 postingDate: postingDate,
@@ -54,10 +52,8 @@ public enum VATStatusBuilder {
         var correctionBreakdownByPeriod: [VATPeriod: StatusBreakdown] = [:]
         var taggedEntriesByPeriod: [VATPeriod: [VATAuditEntry]] = [:]
 
-        for entry in resolvedEntries {
-            guard case .absolute(let postingDate) = entry.date else {
-                continue
-            }
+        for entry in linkedEntries {
+            let postingDate = entry.date
 
             guard shouldIncludeHistoryPosting(
                 postingDate: postingDate,
@@ -508,7 +504,7 @@ private extension VATStatusBuilder {
     }
 
     static func ordinaryBreakdown(
-        for entry: ResolvedEntry,
+        for entry: LinkedEntry,
         roots: VATRoots
     ) -> StatusBreakdown {
         var out = StatusBreakdown.zero
@@ -549,7 +545,7 @@ private extension VATStatusBuilder {
     }
 
     static func ordinaryBreakdownTreeSeed(
-        for entry: ResolvedEntry,
+        for entry: LinkedEntry,
         roots: VATRoots,
         idByCode: [String: Int]
     ) -> FamilySeed {
@@ -835,7 +831,7 @@ private extension VATStatusBuilder {
     }
 
     static func auditMovement(
-        for entry: ResolvedEntry,
+        for entry: LinkedEntry,
         roots: VATRoots
     ) -> (payable: Decimal, receivable: Decimal) {
         var payable: Decimal = 0
@@ -889,7 +885,7 @@ private extension VATStatusBuilder {
     }
 
     static func makeAuditEntry(
-        entry: ResolvedEntry,
+        entry: LinkedEntry,
         postingDate: Date,
         annotation: VATAnnotation,
         roots: VATRoots
@@ -938,11 +934,9 @@ private extension VATStatusBuilder {
 
     @inline(__always)
     static func signedRaw(
-        _ line: ResolvedLine
+        _ line: LinkedLine
     ) -> Decimal {
-        line.direction == .debit
-            ? line.amount.value
-            : -line.amount.value
+        line.signedAmount
     }
 
     static func vatPeriod(

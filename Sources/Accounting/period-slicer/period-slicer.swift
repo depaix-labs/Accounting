@@ -3,17 +3,8 @@ import Foundation
 public enum PeriodSlicer {}
 
 @inline(__always)
-public func absDate(_ d: DateSpecification) -> Date? {
-    if case let .absolute(x) = d { return x }
-    return nil
-}
-
-@inline(__always)
-public func filterEntries(_ src: [ResolvedEntry], within w: PeriodWindow) -> [ResolvedEntry] {
-    src.filter { re in
-        guard let d = absDate(re.date) else { return false }
-        return within(d, window: w)
-    }
+public func filterEntries(_ src: [LinkedEntry], within w: PeriodWindow) -> [LinkedEntry] {
+    src.filter { within($0.date, window: w) }
 }
 
 @inline(__always)

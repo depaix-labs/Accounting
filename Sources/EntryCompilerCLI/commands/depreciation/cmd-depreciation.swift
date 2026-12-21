@@ -58,7 +58,7 @@ enum DepreciationCommand: BoundArgumentCommand {
         let report = try DepreciationAuditRunner.run(
             entities: context.result.entities,
             accounts: context.result.accounts,
-            resolvedEntries: context.result.resolved,
+            linkedEntries: context.result.linked,
             options: .init(
                 granularity: .monthly,
                 tolerance: options.tolerance,
@@ -163,7 +163,7 @@ enum DepreciationCommand: BoundArgumentCommand {
                     accounts: true,
                     transactions: true,
                     entries: true,
-                    assertion: false
+                    linking: true
                 ),
                 verbose: options.verbose
             )

@@ -25,17 +25,17 @@ private enum DepreciationProjectionFixture {
         through: Date,
         granularity: DepreciationGranularity = .monthly
     ) throws -> [DepreciationSlice] {
-        DepreciationConfig(
-            method: .straight_line,
-            acquisitionCost: AssetAcquisitionCost(direct: cost),
-            usefulLifeYears: years,
-            residual: .percentage(residual),
-            effectiveDate: start,
-            account: try AccountKey("WAfsAmvBei"),
-            contra: try AccountKey("BMvaBeiCaeAfs")
+        try DepreciationConfig(
+            .init(
+                cost: cost.value,
+                start: start,
+                life: UsefulLife(years),
+                residual: .percentage(residual),
+                account: AccountKey("WAfsAmvBei"),
+                contra: AccountKey("BMvaBeiCaeAfs")
+            )
         ).project(
             through: through,
-            startDate: start,
             granularity: granularity,
             calendar: calendar
         )

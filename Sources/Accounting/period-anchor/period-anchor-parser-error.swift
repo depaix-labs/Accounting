@@ -11,8 +11,8 @@ public enum PeriodAnchorParseError: LocalizedError, Sendable {
         label: String
     )
     case invalidCustomRange(
-        from: Date,
-        to: Date
+        from: String,
+        to: String
     )
 
     case missingCustomRange
@@ -26,7 +26,7 @@ public enum PeriodAnchorParseError: LocalizedError, Sendable {
             return "Invalid \(label) value '\(raw)'. Use YYYY-MM-DD."
 
         case .invalidCustomRange(let from, let to):
-            return "Invalid custom range: --from (\(from)) must be earlier than or equal to --to (\(to))."
+            return "--from (\(from)) is after --to (\(to))."
 
         case .missingCustomRange:
             return "A custom period needs --from, --to or both."

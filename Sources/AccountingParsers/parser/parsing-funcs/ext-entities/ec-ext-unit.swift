@@ -41,7 +41,7 @@ public extension EntryCompilerParsing {
             var metadata: [String:String] = [:]
             var profile: EntityUnitProfile?
             var details: String?
-            var dep: DepreciationConfigDraft?
+            var dep: DepreciationDeclaration?
             var kia: KIAShares?
             var kiaExclusion: String?
 
@@ -74,7 +74,7 @@ public extension EntryCompilerParsing {
                     details = try parseFreeTextBlock(named: "details")
 
                 case .ident("depreciation"), .keyword("depreciation"):
-                    dep = try parseDepreciationBlock(meta: &metadata, tz: defaultTZ)
+                    dep = try parseDepreciationBlock()
 
                 case .ident("kia"), .keyword("kia"):
                     advance()
@@ -120,8 +120,7 @@ public extension EntryCompilerParsing {
                 displayName: displayName,
                 metadata: mergedMeta,
                 profile: profile,
-                depreciation: nil,
-                depreciationDraft: dep,
+                depreciation: dep,
                 kia: kia,
                 kiaExclusion: kiaExclusion
             ))

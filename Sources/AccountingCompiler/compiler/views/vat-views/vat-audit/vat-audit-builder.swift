@@ -3,7 +3,7 @@ import Foundation
 
 public enum VATAuditBuilder {
     public static func build(
-        resolvedEntries: [ResolvedEntry],
+        linkedEntries: [LinkedEntry],
         title: String = "VAT audit trail",
         period: PeriodWindow? = nil,
         tolerance: Decimal = 0.01,
@@ -20,10 +20,8 @@ public enum VATAuditBuilder {
         var ledgerReceivableByPeriod: [VATPeriod: Decimal] = [:]
         var taggedEntriesByPeriod: [VATPeriod: [VATAuditEntry]] = [:]
 
-        for entry in resolvedEntries {
-            guard case .absolute(let postingDate) = entry.date else {
-                continue
-            }
+        for entry in linkedEntries {
+            let postingDate = entry.date
 
             let postingQuarter = vatPeriod(
                 for: postingDate,
@@ -243,7 +241,7 @@ private extension VATAuditBuilder {
     }
 
     static func vatLedgerMovement(
-        for entry: ResolvedEntry,
+        for entry: LinkedEntry,
         roots: VATRoots
     ) -> (owed: Decimal, receivable: Decimal) {
         var owed: Decimal = 0
@@ -296,7 +294,7 @@ private extension VATAuditBuilder {
     }
 
     static func makeAuditEntry(
-        entry: ResolvedEntry,
+        entry: LinkedEntry,
         postingDate: Date,
         annotation: VATAnnotation,
         roots: VATRoots
@@ -339,11 +337,9 @@ private extension VATAuditBuilder {
 
     @inline(__always)
     static func signedRaw(
-        _ line: ResolvedLine
+        _ line: LinkedLine
     ) -> Decimal {
-        line.direction == .debit
-            ? line.amount.value
-            : -line.amount.value
+        line.signedAmount
     }
 
     static func vatPeriod(

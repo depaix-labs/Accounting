@@ -5,7 +5,7 @@ import Primitives
 ///
 /// To take that part of an amount, multiply by `fraction`. There is no conversion that guesses
 /// whether a bare number was meant as 60 or as 0.6.
-public struct Percentage: CodableInvariant, Hashable, Comparable, Sendable {
+public struct Percentage: DecimalInvariant, Hashable, Comparable, Sendable {
     public typealias Raw = Decimal
 
     public enum Error: Swift.Error, Equatable, Sendable {
@@ -45,22 +45,6 @@ public struct Percentage: CodableInvariant, Hashable, Comparable, Sendable {
 
     public static func < (lhs: Percentage, rhs: Percentage) -> Bool {
         lhs.percent < rhs.percent
-    }
-
-    // Through a single value container: coders write a `Decimal` as a number only that way.
-    public init(from decoder: any Decoder) throws {
-        let container = try decoder.singleValueContainer()
-
-        do {
-            try self.init(container.decode(Decimal.self))
-        } catch let error as Error {
-            throw DecodingError.dataCorruptedError(in: container, debugDescription: "Invalid percentage: \(error)")
-        }
-    }
-
-    public func encode(to encoder: any Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(percent)
     }
 }
 

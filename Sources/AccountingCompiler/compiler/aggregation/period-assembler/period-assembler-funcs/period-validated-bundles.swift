@@ -23,7 +23,7 @@ public struct PeriodSource: Sendable {
         self.chart = try PeriodAssembler.buildChart(from: result)
         self.postingIndex = try RGSPeriodPostingIndex(
             chart: chart,
-            entries: result.resolved,
+            entries: result.linked,
             entityId: { entityIDs[$0] }
         )
 
@@ -41,10 +41,8 @@ public struct PeriodSource: Sendable {
         calendar: Calendar
     ) -> ProfitSplit {
         result.entities.split(
-            view.entryOffsets.compactMap { offset in
-                absDate(result.resolved[offset].date).map {
-                    ($0, incomeByEntry[offset])
-                }
+            view.entryOffsets.map {
+                (result.linked[$0].date, incomeByEntry[$0])
             },
             rule: result.profitSplit,
             calendar: calendar
@@ -103,7 +101,7 @@ extension PeriodAssembler {
         calendar: Calendar
     ) throws -> PreparedValidatedPeriod {
         let selection = PeriodEntrySelection(
-            sourceEntries: source.result.resolved,
+            sourceEntries: source.result.linked,
             windows: windows,
             calendar: calendar
         )

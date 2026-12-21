@@ -40,7 +40,7 @@ enum EntryCompilerCommandContextBuilder {
             accounts: true,
             transactions: true,
             entries: true,
-            assertion: true,
+            linking: true,
             loc_trace: trace
         )
 
@@ -64,12 +64,12 @@ enum EntryCompilerPeriodResolver {
     static func resolve(
         _ request: EntryCompilerPeriodRequest,
         timeZone: TimeZone
-    ) throws -> ResolvedPeriodRequest {
-        try PeriodSlicer.resolve(
+    ) throws -> PeriodRequest {
+        try PeriodRequest(
             shape: request.shape,
             anchor: request.anchor,
-            customFrom: request.from,
-            customTo: request.to,
+            from: request.from,
+            to: request.to,
             defaultAnchor: Date(),
             timeZone: timeZone
         )

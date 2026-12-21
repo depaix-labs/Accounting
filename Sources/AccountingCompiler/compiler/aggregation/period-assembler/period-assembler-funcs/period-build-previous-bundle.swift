@@ -33,16 +33,14 @@ extension PeriodAssembler {
             timeZone: calendar.timeZone
         )
 
-        var ePrevWin: [ResolvedEntry] = []
-        var ePrevHist: [ResolvedEntry] = []
+        var ePrevWin: [LinkedEntry] = []
+        var ePrevHist: [LinkedEntry] = []
 
-        ePrevWin.reserveCapacity(result.resolved.count)
-        ePrevHist.reserveCapacity(result.resolved.count)
+        ePrevWin.reserveCapacity(result.linked.count)
+        ePrevHist.reserveCapacity(result.linked.count)
 
-        for re in result.resolved {
-            guard let d = absDate(re.date) else {
-                continue
-            }
+        for re in result.linked {
+            let d = re.date
 
             if within(d, window: prevWin) {
                 ePrevWin.append(re)

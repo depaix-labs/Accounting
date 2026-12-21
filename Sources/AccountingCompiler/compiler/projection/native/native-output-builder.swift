@@ -16,7 +16,7 @@ public enum NativeOutputBuilder {
 
         let assembly = try RGSAssembler.assembleResolved(
             chart: chart,
-            entries: result.resolved,
+            entries: result.linked,
             cut: cut,
             omslag: omslag,
             for: entity,
@@ -79,7 +79,7 @@ public enum NativeOutputBuilder {
     /// The output of a resolved period, over exactly its windows.
     public static func buildPeriodOutput(
         result: EntryCompileDriver.Result,
-        period: ResolvedPeriodRequest,
+        period: PeriodRequest,
         cut: AssembleCut,
         omslag: OmslagMode,
         entity: BusinessEntity = .vof,
@@ -87,7 +87,7 @@ public enum NativeOutputBuilder {
     ) throws -> NativePeriodCompileOutput {
         try buildPeriodOutput(
             result: result,
-            shape: period.effectiveShape,
+            shape: period.shape,
             anchor: period.anchor,
             windows: period.windows,
             cut: cut,

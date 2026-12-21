@@ -7,8 +7,7 @@ public struct EntityDef: Sendable, Codable {
     public var details: String?
     public var metadata: [String: String]
     public var profile: EntityUnitProfile?
-    public var depreciation: DepreciationConfig?
-    public var depreciationDraft: DepreciationConfigDraft?
+    public var depreciation: DepreciationDeclaration?
     public var ownership: OwnershipTimeline?
     public var kia: KIAShares?
     /// Why this asset doesn't count for the KIA, from `kia { excluded { … } }`.
@@ -22,8 +21,7 @@ public struct EntityDef: Sendable, Codable {
         details: String? = nil,
         metadata: [String: String] = [:],
         profile: EntityUnitProfile? = nil,
-        depreciation: DepreciationConfig? = nil,
-        depreciationDraft: DepreciationConfigDraft? = nil,
+        depreciation: DepreciationDeclaration? = nil,
         ownership: OwnershipTimeline? = nil,
         kia: KIAShares? = nil,
         kiaExclusion: String? = nil,
@@ -36,7 +34,6 @@ public struct EntityDef: Sendable, Codable {
         self.metadata = metadata
         self.profile = profile
         self.depreciation = depreciation
-        self.depreciationDraft = depreciationDraft
         self.ownership = ownership
         self.kia = kia
         self.kiaExclusion = kiaExclusion

@@ -6,41 +6,30 @@ public func vprint(_ verbose: Bool, _ s: String) {
     FileHandle.standardError.write(Data((s + "\n").utf8))
 }
 
-public enum CompileDriverError: Error, CustomStringConvertible {
-    case invalidSettings(String)
-    public var description: String {
-        switch self {
-        case .invalidSettings(let s): return s
-        }
-    }
-}
-
 public struct CompileDriveSetting {
     public let entities: Bool
     public let accounts: Bool
     public let transactions: Bool
     public let entries: Bool
-    public let assertion: Bool
+    /// Whether entries are linked. It needs all of the above; an editor leaves it out, because
+    /// entries that are being written aren't balanced yet.
+    public let linking: Bool
     public let loc_trace: Bool
-    
+
     public init(
         entities: Bool = true,
         accounts: Bool = true,
         transactions: Bool = true,
         entries: Bool = true,
-        assertion: Bool = true,
+        linking: Bool = true,
         loc_trace: Bool = true
     ) {
         self.entities = entities
         self.accounts = accounts
         self.transactions = transactions
         self.entries = entries
-        self.assertion = assertion
+        self.linking = linking && entities && accounts && transactions && entries
         self.loc_trace = loc_trace
-    }
-    
-    public var precondition: Bool {
-        return (entities && accounts && transactions && entries)
     }
 }
 
@@ -50,7 +39,8 @@ public struct EntryCompileDriver {
         public let accounts: AccountStore
         public let transactions: TransactionStore
         public let entries: [Entry]
-        public let resolved: [ResolvedEntry]
+        /// Empty when the setting leaves out linking.
+        public let linked: [LinkedEntry]
         public let profitSplit: ProfitSplitRule
 
         public init(
@@ -58,14 +48,14 @@ public struct EntryCompileDriver {
             accounts: AccountStore,
             transactions: TransactionStore,
             entries: [Entry],
-            resolved: [ResolvedEntry],
+            linked: [LinkedEntry],
             profitSplit: ProfitSplitRule = .by_date
         ) {
             self.entities = entities
             self.accounts = accounts
             self.transactions = transactions
             self.entries = entries
-            self.resolved = resolved
+            self.linked = linked
             self.profitSplit = profitSplit
         }
     }
@@ -87,7 +77,7 @@ public struct EntryCompileDriver {
         var accounts: AccountStore          = try AccountStore(nodes: [])
         var transactions: TransactionStore  = try TransactionStore([])
         var entries: [Entry]                = []
-        var resolved: [ResolvedEntry]       = []
+        var linked: [LinkedEntry]         = []
 
         if setting.entities {
             vprint(verbose, "▶ Entities …")
@@ -134,30 +124,20 @@ public struct EntryCompileDriver {
             vprint(verbose, "  ✓ \(entries.count) entries")
         }
 
-        if setting.precondition {
-            vprint(verbose, "▶ Resolving …")
-            resolved = try entries.resolved(
-                using: entities,
+        if setting.linking {
+            vprint(verbose, "▶ Linking …")
+            linked = try EntryLinker(
+                entities: entities,
                 accounts: accounts,
                 transactions: transactions,
                 settings: settings
             )
+            .link(entries)
             try entities.assertCollapsedOwnersUnused(
-                in: resolved,
+                in: linked,
                 timeZone: defaultTZ
             )
-            vprint(verbose, "  ✓ \(resolved.count) resolved entries")
-        }
-
-        if setting.assertion {
-            guard setting.precondition else {
-                throw CompileDriverError.invalidSettings(
-                    "`assertion` requires entities+accounts+transactions+entries to be enabled"
-                )
-            }
-            vprint(verbose, "▶ Trial balance …")
-            try assertBalanced(resolved)
-            vprint(verbose, "  ✓ balanced")
+            vprint(verbose, "  ✓ \(linked.count) linked entries")
         }
 
         return .init(
@@ -165,16 +145,9 @@ public struct EntryCompileDriver {
             accounts: accounts,
             transactions: transactions,
             entries: entries,
-            resolved: resolved,
+            linked: linked,
             profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date
         )
-    }
-
-    @inline(__always)
-    static func assertBalanced(_ entries: [ResolvedEntry]) throws {
-        for e in entries {
-            try e.assertBalancing()
-        }
     }
 }
 
@@ -197,7 +170,7 @@ extension EntryCompileDriver {
         var accounts: AccountStore          = try AccountStore(nodes: [])
         var transactions: TransactionStore  = try TransactionStore([])
         var entries: [Entry]                = []
-        var resolved: [ResolvedEntry]       = []
+        var linked: [LinkedEntry]         = []
 
         if setting.entities {
             vprint(verbose, "▶ Entities …")
@@ -245,30 +218,20 @@ extension EntryCompileDriver {
             vprint(verbose, "  ✓ \(entries.count) entries")
         }
 
-        if setting.precondition {
-            vprint(verbose, "▶ Resolving …")
-            resolved = try entries.resolved(
-                using: entities,
+        if setting.linking {
+            vprint(verbose, "▶ Linking …")
+            linked = try EntryLinker(
+                entities: entities,
                 accounts: accounts,
                 transactions: transactions,
                 settings: settings
             )
+            .link(entries)
             try entities.assertCollapsedOwnersUnused(
-                in: resolved,
+                in: linked,
                 timeZone: defaultTZ
             )
-            vprint(verbose, "  ✓ \(resolved.count) resolved entries")
-        }
-
-        if setting.assertion {
-            guard setting.precondition else {
-                throw CompileDriverError.invalidSettings(
-                    "`assertion` requires entities+accounts+transactions+entries to be enabled"
-                )
-            }
-            vprint(verbose, "▶ Trial balance …")
-            try assertBalanced(resolved)
-            vprint(verbose, "  ✓ balanced")
+            vprint(verbose, "  ✓ \(linked.count) linked entries")
         }
 
         return .init(
@@ -276,7 +239,7 @@ extension EntryCompileDriver {
             accounts: accounts,
             transactions: transactions,
             entries: entries,
-            resolved: resolved,
+            linked: linked,
             profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date
         )
     }

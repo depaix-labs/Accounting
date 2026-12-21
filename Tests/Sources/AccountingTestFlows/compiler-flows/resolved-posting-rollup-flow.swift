@@ -41,17 +41,17 @@ extension AccountingTestFlowsSuite {
                         try makeRollupParityNode(id: 203, code: "WOmzNodOdh", level: 4, direction: .credit)
                     ]
                 )
-                let entries = try ECModelFixtures.resolveEntries(
+                let entries = try ECModelFixtures.linkEntries(
                     ECModelFixtures.validResolutionEntrySource
                 )
                 let bankLine = entries[0].lines[0]
                 let revenueLine = entries[0].lines[1]
                 let localKey = try AccountKey("LOCAL-100")
-                let enriched = ResolvedEntry(
+                let enriched = try LinkedEntry(.init(
                     id: 9301,
                     date: entries[0].date,
                     lines: [
-                        ResolvedLine(
+                        LinkedLine(
                             entity: bankLine.entity,
                             account: bankLine.account,
                             direction: .debit,
@@ -59,7 +59,7 @@ extension AccountingTestFlowsSuite {
                             adjustment: bankLine.adjustment,
                             localAccount: localKey
                         ),
-                        ResolvedLine(
+                        LinkedLine(
                             entity: revenueLine.entity,
                             account: revenueLine.account,
                             direction: .credit,
@@ -68,10 +68,9 @@ extension AccountingTestFlowsSuite {
                         )
                     ],
                     details: "retained source metadata",
-                    timezone: "Europe/Amsterdam",
                     metadata: ["reference": "invoice-9301"],
                     transactionReferences: entries[0].transactionReferences
-                )
+                ))
                 let completeEntries = entries + [enriched]
                 let chart = try RGSChartProvider().compile(source)
                 let batch = try chart.postings(from: completeEntries)
@@ -240,7 +239,7 @@ extension AccountingTestFlowsSuite {
                         try makeRollupParityNode(id: 212, code: "WNerKapKap", level: 4, direction: .credit)
                     ]
                 )
-                let entries = try ECModelFixtures.resolveEntries(
+                let entries = try ECModelFixtures.linkEntries(
                     ECModelFixtures.validResolutionEntrySource
                 )
                 let compiled = EntryCompileDriver.Result(
@@ -248,7 +247,7 @@ extension AccountingTestFlowsSuite {
                     accounts: try AccountStore(nodes: chart.nodes),
                     transactions: try TransactionStore([]),
                     entries: [],
-                    resolved: entries
+                    linked: entries
                 )
                 let cut = AssembleCut(target: .L5)
                 let trial = trialBalance(entries)
@@ -454,30 +453,27 @@ extension AccountingTestFlowsSuite {
                     ]
                 )
                 let chart = try RGSChartProvider().compile(source)
-                let originals = try ECModelFixtures.resolveEntries(
+                let originals = try ECModelFixtures.linkEntries(
                     ECModelFixtures.validResolutionEntrySource
                 )
                 try Expect.throwsError("missing RGS target cannot be dropped") {
                     _ = try chart.postings(from: originals)
                 }
                 let bankLine = originals[0].lines[0]
-                let nonpostable = ResolvedEntry(
+                let nonpostable = try LinkedEntry(.init(
                     id: 9302,
                     date: originals[0].date,
                     lines: [
-                        ResolvedLine(
+                        LinkedLine(
                             entity: bankLine.entity,
                             account: try AccountKey("BLim"),
                             direction: .debit,
                             amount: 1,
                             adjustment: nil
-                        )
-                    ],
-                    details: nil,
-                    timezone: nil,
-                    metadata: [:],
-                    transactionReferences: []
-                )
+                        ),
+                        LinkedLine(entity: bankLine.entity, account: bankLine.account, direction: .credit, amount: 1)
+                    ]
+                ))
                 try Expect.throwsError("RGS header cannot be posted to") {
                     _ = try chart.postings(from: [nonpostable])
                 }

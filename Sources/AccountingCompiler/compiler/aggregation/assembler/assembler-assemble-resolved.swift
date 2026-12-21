@@ -33,7 +33,7 @@ public extension RGSAssembler {
     /// nonpostable source targets, as well as ambiguous chart hierarchy.
     static func assembleResolved(
         chart: CompiledChart,
-        entries: [ResolvedEntry],
+        entries: [LinkedEntry],
         cut: AssembleCut,
         omslag: OmslagMode,
         for businessEntity: BusinessEntity = .vof,

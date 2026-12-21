@@ -35,7 +35,7 @@ enum AssetsOverviewCommand: ParsedArgumentCommand {
             result: context.result,
             windows: period.windows,
             anchor: period.anchor,
-            shape: period.effectiveShape,
+            shape: period.shape,
             cut: AssembleCut(
                 target: .L3,
                 includeCodes: [],

@@ -1,80 +1,117 @@
+import Errors
 import Foundation
+import Primitives
 
-public struct DepreciationConfig: Sendable, Codable {
-    public var schedule: DepreciationScheduleSetting
-    public var acquistion: AssetAcquisitionCost
-    public var residual: DepreciationResidualValue
+/// Everything the depreciation of an asset is calculated from.
+public struct DepreciationConfig: Invariant, Sendable {
+    public struct Raw: Sendable {
+        public var cost: Decimal
+        /// The day the asset was taken into use.
+        public var start: Date
+        public var life: UsefulLife
+        public var residual: DepreciationResidual
+        public var account: AccountKey
+        public var contra: AccountKey
+
+        public init(
+            cost: Decimal,
+            start: Date,
+            life: UsefulLife,
+            residual: DepreciationResidual = .percentage(.zero),
+            account: AccountKey,
+            contra: AccountKey
+        ) {
+            self.cost = cost
+            self.start = start
+            self.life = life
+            self.residual = residual
+            self.account = account
+            self.contra = contra
+        }
+    }
+
+    public enum Error: SemanticError, ErrorNamespaced, Equatable {
+        case residualExceedsCost(residual: Decimal, cost: Decimal)
+
+        public static let errorNamespace = "accounting.depreciation"
+
+        public var errorCode: String {
+            "residual_exceeds_cost"
+        }
+
+        public var errorPresentation: ErrorPresentation {
+            switch self {
+            case .residualExceedsCost(let residual, let cost):
+                .init(message: "The residual value is \(residual), more than the cost of \(cost).")
+            }
+        }
+    }
+
+    public let cost: Decimal
+    public let start: Date
+    public let life: UsefulLife
+    public let residualAmount: Decimal
+    public let residualPercentage: Decimal
     public let account: AccountKey
     public let contra: AccountKey
 
-    public init(
-        schedule: DepreciationScheduleSetting,
-        acquistion: AssetAcquisitionCost,
-        residual: DepreciationResidual,
-        account: AccountKey,
-        contra: AccountKey
-    ) {
-        self.schedule = schedule
-        self.acquistion = acquistion
-        self.residual = DepreciationResidualValue(
-            residual,
-            acquisitionCost: acquistion
-        )
-        self.account = account
-        self.contra = contra
-    }
-    
-    public init(
-        method: DepreciationMethod,
-        acquisitionCost: AssetAcquisitionCost,
-        usefulLifeYears: Decimal,
-        residual: DepreciationResidual,
-        effectiveDate: Date,
-        account: AccountKey,
-        contra: AccountKey
-    ) {
-        self.schedule = DepreciationScheduleSetting(
-            method: method,
-            usefulLifeYears: usefulLifeYears,
-            effectiveDate: effectiveDate
-        )
-        self.acquistion = acquisitionCost
-        self.residual = DepreciationResidualValue(
-            residual,
-            acquisitionCost: acquisitionCost
-        )
-        self.account = account
-        self.contra = contra
+    /// What is written off in total.
+    public var base: Decimal {
+        cost - residualAmount
     }
 
-    public func depreciableBase() -> Decimal {
-        let base = Money.round(acquistion.cost - residual.amount)
-        return base > 0 ? base : 0
+    public init(_ raw: Raw) throws(Error) {
+        let residual = raw.residual.amount(of: raw.cost)
+
+        guard residual <= raw.cost else {
+            throw .residualExceedsCost(residual: residual, cost: raw.cost)
+        }
+
+        self.cost = raw.cost
+        self.start = raw.start
+        self.life = raw.life
+        self.residualAmount = residual
+        self.residualPercentage = raw.residual.percentage(of: raw.cost)
+        self.account = raw.account
+        self.contra = raw.contra
     }
 }
 
-extension DepreciationConfig {
-    public var usefulLifeMonths: Int {
-        guard schedule.usefulLifeYears > 0 else {
-            return 0
-        }
-
-        let months = schedule.usefulLifeYears * 12
-        let doubleVal = (months as NSDecimalNumber).doubleValue
-        return Int(ceil(doubleVal))
+public extension EntityStore {
+    func pairs() -> AnySequence<(EntityKey, EntityDef)> {
+        AnySequence(self.byFull.map { ($0.key, $0.value) })
     }
 
-    public func validate() throws {
-        if schedule.usefulLifeYears <= 0 {
-            throw DepreciationValidationError.nonPositiveUsefulLife
+    /// Links every `depreciation` block to its accounts in the chart, and to the cost and first day
+    /// in the profile of its asset.
+    func linkDepreciation(
+        using accounts: AccountStore
+    ) throws -> [EntityKey: DepreciationConfig] {
+        var configs: [EntityKey: DepreciationConfig] = [:]
+
+        for (key, entity) in byFull {
+            guard let declared = entity.depreciation else {
+                continue
+            }
+
+            do {
+                let profile = try DepreciationProfileAccess.resolve(for: key, entity: entity)
+
+                configs[key] = try DepreciationConfig(
+                    .init(
+                        cost: profile.acquisition.cost,
+                        start: profile.commissionDate,
+                        life: declared.life,
+                        residual: declared.residual,
+                        account: AccountKey(accounts.resolve(declared.account, at: nil).codes.code),
+                        contra: AccountKey(accounts.resolve(declared.contra, at: nil).codes.code)
+                    )
+                )
+            } catch {
+                throw error.inContext("reading the depreciation of \(key.identifier(displaying: .fullchain))")
+            }
         }
 
-        let rv = residual.amount
-        if rv > acquistion.cost {
-            throw DepreciationValidationError.residualExceedsCost(
-                residual: rv,
-                cost: acquistion.cost
-            )
-        }
+        return configs
     }
 }

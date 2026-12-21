@@ -5,7 +5,7 @@ public enum MetaAuditRunner {
     public static func run(
         result: EntryCompileDriver.Result,
         settings: EntryCompilerSettings,
-        period reported: ResolvedPeriodRequest,
+        period reported: PeriodRequest,
         calendar: Calendar,
         cut: AssembleCut = .init(
             target: .L3,
@@ -19,7 +19,7 @@ public enum MetaAuditRunner {
         reconciliationTolerance: Decimal = 0,
         depreciationOptions: DepreciationAuditRunner.Options
     ) throws -> MetaAuditReport {
-        let shape = reported.effectiveShape
+        let shape = reported.shape
         let anchor = reported.anchor
         let windows = reported.windows
 
@@ -111,7 +111,7 @@ public enum MetaAuditRunner {
         let depreciation = try DepreciationAuditRunner.run(
             entities: result.entities,
             accounts: result.accounts,
-            resolvedEntries: result.resolved,
+            linkedEntries: result.linked,
             through: windows.window.to ?? DepreciationAuditHorizon.endOfMonth(
                 containing: anchor,
                 calendar: calendar

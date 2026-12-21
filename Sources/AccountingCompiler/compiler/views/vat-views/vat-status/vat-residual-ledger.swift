@@ -81,7 +81,7 @@ public struct VATResidualLedger: Sendable, Codable, Hashable {
 
 public enum VATResidualLedgerBuilder {
     public static func buildCarryIn(
-        resolvedEntries: [ResolvedEntry],
+        linkedEntries: [LinkedEntry],
         chart: CompiledChart,
         targetPeriod: VATPeriod,
         calendar: Calendar,
@@ -98,7 +98,7 @@ public enum VATResidualLedgerBuilder {
         var openLots: [MutableVATResidualLot] = []
         var settledPeriods: Set<VATPeriod> = []
 
-        let sortedEntries = resolvedEntries.sorted { lhs, rhs in
+        let sortedEntries = linkedEntries.sorted { lhs, rhs in
             let lhsDate = absoluteDate(lhs) ?? Date.distantPast
             let rhsDate = absoluteDate(rhs) ?? Date.distantPast
 
@@ -235,11 +235,9 @@ private struct MutableVATResidualLot: Sendable {
 
 private extension VATResidualLedgerBuilder {
     static func absoluteDate(
-        _ entry: ResolvedEntry
+        _ entry: LinkedEntry
     ) -> Date? {
-        guard case .absolute(let postingDate) = entry.date else {
-            return nil
-        }
+        let postingDate = entry.date
 
         return postingDate
     }
@@ -290,7 +288,7 @@ private extension VATResidualLedgerBuilder {
     }
 
     static func vatMovements(
-        entry: ResolvedEntry,
+        entry: LinkedEntry,
         sourcePeriod: VATPeriod,
         postingDate: Date,
         roots: VATRoots,
@@ -355,11 +353,9 @@ private extension VATResidualLedgerBuilder {
     }
 
     static func signedRaw(
-        _ line: ResolvedLine
+        _ line: LinkedLine
     ) -> Decimal {
-        line.direction == .debit
-            ? line.amount.value
-            : -line.amount.value
+        line.signedAmount
     }
 
     /// A settlement pays the return of its quarter, which includes what earlier settled quarters

@@ -1,29 +1,17 @@
 import Foundation
 
 public enum DepreciationAuditHorizonError: Error, Equatable, Sendable {
-    case noAbsoluteEntryDates
-    case unresolvedEntryDate
+    case noEntries
 }
 
 public enum DepreciationAuditHorizon {
-    /// End-of-month for the latest absolute posting date.
-    /// Empty or unresolved input cannot silently acquire the current month.
+    /// The end of the month of the last entry. Without entries there is none; it is never today's month.
     public static func endOfMonth(
-        using entries: [ResolvedEntry],
+        using entries: [LinkedEntry],
         calendar: Calendar
     ) throws -> Date {
-        guard entries.allSatisfy({
-            if case .absolute = $0.date { return true }
-            return false
-        }) else {
-            throw DepreciationAuditHorizonError.unresolvedEntryDate
-        }
-
-        guard let latest = entries.compactMap({ re -> Date? in
-            if case let .absolute(date) = re.date { return date }
-            return nil
-        }).max() else {
-            throw DepreciationAuditHorizonError.noAbsoluteEntryDates
+        guard let latest = entries.map(\.date).max() else {
+            throw DepreciationAuditHorizonError.noEntries
         }
 
         return endOfMonth(containing: latest, calendar: calendar)

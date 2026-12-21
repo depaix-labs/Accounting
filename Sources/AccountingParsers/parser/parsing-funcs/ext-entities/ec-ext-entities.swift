@@ -26,7 +26,7 @@ public extension EntryCompilerParsing {
         var displayName: String?
         var details: String?
         var metadata: [String:String] = [:]
-        var dep: DepreciationConfigDraft?
+        var dep: DepreciationDeclaration?
         var extraDefs: [EntityDef] = []              // collect unit/variant outputs
         var ownershipStart: OwnershipState?
         var ownershipChanges: [OwnershipChange]?
@@ -126,7 +126,7 @@ public extension EntryCompilerParsing {
                 core.trace("  metadata { ... } (\(metadata.count) keys)")
 
             case .ident("depreciation"), .keyword("depreciation"):
-                dep = try parseDepreciationBlock(meta: &metadata, tz: defaultTZ)   // ← pass tz
+                dep = try parseDepreciationBlock()   // ← pass tz
                 core.trace("  depreciation { … }")
 
             // Nested blocks that produce additional concrete aliases
@@ -177,8 +177,7 @@ public extension EntryCompilerParsing {
             displayName: displayName,
             details: details,
             metadata: metadata,
-            depreciation: nil,
-            depreciationDraft: dep,
+            depreciation: dep,
             ownership: ownership
         )
         defs.append(base)

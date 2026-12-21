@@ -6,12 +6,12 @@ extension VATCommand {
     static func resolvePeriod(
         _ request: VATPeriodRequest,
         settings: EntryCompilerSettings
-    ) throws -> ResolvedPeriodRequest {
-        try PeriodSlicer.resolve(
+    ) throws -> PeriodRequest {
+        try PeriodRequest(
             shape: request.shape,
             anchor: request.anchor,
-            customFrom: request.from,
-            customTo: request.to,
+            from: request.from,
+            to: request.to,
             defaultAnchor: EntryCompilerDefaults.vat.anchor(
                 for: request,
                 timeZone: settings.entry.defaultTimezone
@@ -22,13 +22,13 @@ extension VATCommand {
 
     static func makePeriodLabel(
         request: VATPeriodRequest,
-        period: ResolvedPeriodRequest,
+        period: PeriodRequest,
         settings: EntryCompilerSettings,
         calendar: Calendar
     ) -> String {
         EntryCompilerLabels.vat(
             kind: request.kind,
-            shape: period.effectiveShape,
+            shape: period.shape,
             anchor: period.anchor,
             window: period.windows.window,
             calendar: calendar
@@ -37,13 +37,13 @@ extension VATCommand {
 
     static func makeVATSlug(
         request: VATPeriodRequest,
-        period: ResolvedPeriodRequest,
+        period: PeriodRequest,
         settings: EntryCompilerSettings,
         calendar: Calendar
     ) -> String {
         EntryCompilerSlugs.vat(
             kind: request.kind,
-            shape: period.effectiveShape,
+            shape: period.shape,
             anchor: period.anchor,
             window: period.windows.window,
             timeZone: settings.entry.defaultTimezone,

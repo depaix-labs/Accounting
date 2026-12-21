@@ -36,40 +36,29 @@ extension AccountingTestFlowsSuite {
                     _ entity: EntityKey,
                     _ date: Date,
                     _ amount: Money
-                ) -> ResolvedEntry {
-                    ResolvedEntry(
+                ) throws -> LinkedEntry {
+                    try LinkedEntry(.init(
                         id: id,
-                        date: .absolute(date),
+                        date: date,
                         lines: [
-                            ResolvedLine(entity: entity, account: account, direction: .debit, amount: amount, adjustment: nil),
-                            ResolvedLine(entity: entity, account: contra, direction: .credit, amount: amount, adjustment: nil),
-                        ],
-                        details: nil,
-                        timezone: nil,
-                        metadata: [:],
-                        transactionReferences: []
-                    )
+                            LinkedLine(entity: entity, account: account, direction: .debit, amount: amount, adjustment: nil),
+                            LinkedLine(entity: entity, account: contra, direction: .credit, amount: amount, adjustment: nil),
+                        ]
+                    ))
                 }
 
                 // 720 over three years is 20 a month.
-                let config = DepreciationConfig(
-                    method: .straight_line,
-                    acquisitionCost: AssetAcquisitionCost(direct: 720),
-                    usefulLifeYears: 3,
-                    residual: .percentage(.zero),
-                    effectiveDate: day(1, 1),
-                    account: account,
-                    contra: contra
+                let config = try DepreciationConfig(
+                    .init(cost: 720, start: day(1, 1), life: UsefulLife(3), account: account, contra: contra)
                 )
                 let slices = config.project(
                     through: day(3, 31),
-                    startDate: day(1, 1),
                     calendar: calendar
                 )
                 try Expect.equal(slices.map(\.depreciation), [20, 20, 20], "projection")
 
                 let assets = [over, short, late]
-                let report = [
+                let report = try [
                     booked(1, over, day(1, 31), 120),
                     booked(2, late, day(3, 31), 60),
                 ].auditDepreciation(
@@ -78,8 +67,7 @@ extension AccountingTestFlowsSuite {
                     granularity: .monthly,
                     calendar: calendar,
                     tolerance: 0,
-                    horizonEnd: day(4, 1),
-                    dateOf: { absDate($0.date)! }
+                    horizonEnd: day(4, 1)
                 )
 
                 func coverage(

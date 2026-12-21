@@ -17,25 +17,23 @@ public extension PeriodAssembler {
 
     @inline(__always)
     static func entriesForWindows(
-        _ src: [ResolvedEntry],
+        _ src: [LinkedEntry],
         _ w: PeriodWindows
     ) -> (
-        historical: [ResolvedEntry],
-        window: [ResolvedEntry],
-        ytd: [ResolvedEntry]
+        historical: [LinkedEntry],
+        window: [LinkedEntry],
+        ytd: [LinkedEntry]
     ) {
-        var historical: [ResolvedEntry] = []
-        var windowSlice: [ResolvedEntry] = []
-        var ytd: [ResolvedEntry] = []
+        var historical: [LinkedEntry] = []
+        var windowSlice: [LinkedEntry] = []
+        var ytd: [LinkedEntry] = []
 
         historical.reserveCapacity(src.count)
         windowSlice.reserveCapacity(src.count)
         ytd.reserveCapacity(src.count)
 
         for re in src {
-            guard let d = absDate(re.date) else {
-                continue
-            }
+            let d = re.date
 
             if let history = w.historical, within(d, window: history) {
                 historical.append(re)

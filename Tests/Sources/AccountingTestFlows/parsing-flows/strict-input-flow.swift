@@ -173,11 +173,9 @@ extension AccountingTestFlowsSuite {
                     let entities = try StrictInput.entities(
                         StrictInput.asset("method = straight_line \(text)")
                     )
-                    let declared = entities.lazy.compactMap { $0.depreciationDraft?.residual }.first
+                    let declared = entities.lazy.compactMap { $0.depreciation?.residual }.first
 
-                    return declared.map {
-                        DepreciationResidualValue($0, acquisitionCost: .init(direct: 1200)).amount
-                    }
+                    return declared?.amount(of: 1200)
                 }
 
                 try Expect.equal(try residual("residual_value { percentage = 20 }"), 240, "residual.percentage")
@@ -188,6 +186,20 @@ extension AccountingTestFlowsSuite {
                 try Expect.true(
                     ECModelFixtures.didThrow { _ = try StrictInput.entities(StrictInput.asset("method = ddb")) },
                     "method.not-calculated"
+                )
+                try Expect.true(
+                    ECModelFixtures.didThrow {
+                        _ = try StrictInput.entities(
+                            StrictInput.asset("method = straight_line rollforward { capex { amount = 100 } }")
+                        )
+                    },
+                    "rollforward.not-calculated"
+                )
+                try Expect.true(
+                    ECModelFixtures.didThrow {
+                        _ = try StrictInput.entities(StrictInput.asset("method = straight_line useful_life = 0"))
+                    },
+                    "life.zero"
                 )
             }
 

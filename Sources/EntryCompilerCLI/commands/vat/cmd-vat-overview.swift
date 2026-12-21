@@ -37,7 +37,7 @@ extension VATCommand {
                 result: context.result,
                 windows: period.windows,
                 anchor: period.anchor,
-                shape: period.effectiveShape,
+                shape: period.shape,
                 cut: .init(
                     target: .L3,
                     includeCodes: [],

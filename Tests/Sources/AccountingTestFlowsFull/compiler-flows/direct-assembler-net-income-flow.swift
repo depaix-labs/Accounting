@@ -43,21 +43,19 @@ extension AccountingTestFlowsSuite {
                 let revenue = try AccountKey("WOmzNodOdh")
                 let ni = try AccountKey("WNerKapKap")
                 let date = Date(timeIntervalSince1970: 0)
-                let sale = ResolvedEntry(
-                    id: 9951, date: .absolute(date),
+                let sale = try LinkedEntry(.init(
+                    id: 9951, date: date,
                     lines: [
-                        ResolvedLine(
+                        LinkedLine(
                             entity: entity, account: bank,
                             direction: .debit, amount: 100, adjustment: nil
                         ),
-                        ResolvedLine(
+                        LinkedLine(
                             entity: entity, account: revenue,
                             direction: .credit, amount: 100, adjustment: nil
                         ),
-                    ],
-                    details: nil, timezone: nil, metadata: [:],
-                    transactionReferences: []
-                )
+                    ]
+                ))
                 let cut = AssembleCut(target: .L5)
                 let saleRows = trialBalance([sale])
                 let closed = try RGSAssembler.assemble(
@@ -89,21 +87,19 @@ extension AccountingTestFlowsSuite {
 
                 // A manually posted NI line suppresses the virtual close; the
                 // authoritative income root then reflects ONLY real postings.
-                let manual = ResolvedEntry(
-                    id: 9952, date: .absolute(date),
+                let manual = try LinkedEntry(.init(
+                    id: 9952, date: date,
                     lines: [
-                        ResolvedLine(
+                        LinkedLine(
                             entity: entity, account: ni,
                             direction: .debit, amount: 20, adjustment: nil
                         ),
-                        ResolvedLine(
+                        LinkedLine(
                             entity: entity, account: bank,
                             direction: .credit, amount: 20, adjustment: nil
                         ),
-                    ],
-                    details: nil, timezone: nil, metadata: [:],
-                    transactionReferences: []
-                )
+                    ]
+                ))
                 let manualClosed = try RGSAssembler.assemble(
                     chart: chart, trialRows: trialBalance([sale, manual]),
                     cut: cut, omslag: .ignore, autoClose: true

@@ -6,7 +6,7 @@ public struct ECWorkspaceIndex: Sendable {
     public let entities: EntityStore
     public let accounts: AccountStore
     public let transactions: TransactionStore
-    public let resolvedEntries: [ResolvedEntry]
+    public let entries: [Entry]
 
     public let chartDefinition: ECDefinitionResult
     public let entityDefinitionByKey: [EntityKey: ECDefinitionResult]
@@ -35,7 +35,7 @@ public struct ECWorkspaceIndex: Sendable {
         self.entities = result.entities
         self.accounts = result.accounts
         self.transactions = result.transactions
-        self.resolvedEntries = result.resolved
+        self.entries = result.entries
         self.chartDefinition = chartDefinition
 
         var entityDefs: [EntityKey: ECDefinitionResult] = [:]
@@ -69,7 +69,7 @@ public struct ECWorkspaceIndex: Sendable {
         var transactionDefs: [Int: ECDefinitionResult] = [:]
         var entryDefs: [Int: ECDefinitionResult] = [:]
 
-        for entry in result.resolved {
+        for entry in result.entries {
             if let id = entry.id,
                let loc = entry.location,
                let file = loc.file {
@@ -88,7 +88,7 @@ public struct ECWorkspaceIndex: Sendable {
             }
 
             for tx in entry.transactionReferences {
-                transactionDefs[tx.id] = ECDefinitionResult(
+                transactionDefs[tx] = ECDefinitionResult(
                     file: file,
                     line: loc.line,
                     column: loc.column
@@ -103,7 +103,7 @@ public struct ECWorkspaceIndex: Sendable {
         self.entryDefinitionByID = entryDefs
 
         self.usedEntryIDs = Array(
-            Set(result.resolved.compactMap(\.id))
+            Set(result.entries.compactMap(\.id))
         ).sorted()
 
         self.usedTransactionIDs = Array(
@@ -193,7 +193,7 @@ public struct ECWorkspaceIndex: Sendable {
             }
 
         let selectGroups = EntrySelect.normalizedUniqueGroups(
-            result.resolved.flatMap { $0.select?.groups ?? [] }
+            result.entries.flatMap { $0.select?.groups ?? [] }
         )
 
         self.selectGroupCompletionItems = selectGroups.map { group in
@@ -418,7 +418,7 @@ public struct ECWorkspaceIndex: Sendable {
                 accounts: true,
                 transactions: true,
                 entries: true,
-                assertion: false,
+                linking: false,
                 loc_trace: true
             ),
             verbose: verbose

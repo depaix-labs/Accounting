@@ -103,9 +103,9 @@ extension AccountingTestFlowsSuite {
                 }
 
                 // Auto-close is presentation only: the entries stay as they were written.
-                try Expect.equal(source.result.resolved.count, 7, "entries.none-added")
+                try Expect.equal(source.result.linked.count, 7, "entries.none-added")
                 try Expect.true(
-                    source.result.resolved.allSatisfy { entry in
+                    source.result.linked.allSatisfy { entry in
                         entry.lines.allSatisfy { $0.account.code != "BEivKapOndAow" }
                     },
                     "entries.no-closing-entry"

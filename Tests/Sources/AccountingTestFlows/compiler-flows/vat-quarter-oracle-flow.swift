@@ -48,24 +48,22 @@ extension AccountingTestFlowsSuite {
                 let expense = try AccountKey("WBedAlkOal")
                 let output = try AccountKey("BSchBepBtwOla")
                 let deductible = try AccountKey("BSchBepBtwVoo")
-                func line(_ account: AccountKey, _ direction: Direction, _ amount: Int) -> ResolvedLine {
-                    ResolvedLine(
+                func line(_ account: AccountKey, _ direction: Direction, _ amount: Int) -> LinkedLine {
+                    LinkedLine(
                         entity: entity, account: account,
                         direction: direction, amount: Money(integerLiteral: amount), adjustment: nil
                     )
                 }
                 func entry(
-                    _ id: Int, _ date: Date, _ lines: [ResolvedLine],
+                    _ id: Int, _ date: Date, _ lines: [LinkedLine],
                     _ vat: VATAnnotation? = nil
-                ) -> ResolvedEntry {
-                    ResolvedEntry(
-                        id: id, date: .absolute(date), lines: lines,
-                        details: nil, timezone: nil, metadata: [:],
-                        transactionReferences: [], vat: vat
-                    )
+                ) throws -> LinkedEntry {
+                    try LinkedEntry(.init(
+                        id: id, date: date, lines: lines, vat: vat
+                    ))
                 }
                 let q2 = VATPeriod(year: 2026, quarter: .q2)
-                let entries: [ResolvedEntry] = [
+                let entries: [LinkedEntry] = try [
                     entry(1, day(2026, 4, 15), [
                         line(bank, .debit, 1210),
                         line(turnover, .credit, 1000),
@@ -85,9 +83,8 @@ extension AccountingTestFlowsSuite {
                         line(output, .credit, 33),
                     ]),
                 ]
-                for entry in entries { try entry.assertBalancing() }
                 let report = try VATFilingBuilder.build(
-                    resolvedEntries: entries, chart: chart,
+                    linkedEntries: entries, chart: chart,
                     window: PeriodWindow(
                         from: day(2026, 4, 1), to: day(2026, 6, 30).addingTimeInterval(86399),
                         timeZone: calendar.timeZone
@@ -115,11 +112,10 @@ extension AccountingTestFlowsSuite {
 
                 // Settled quarters leave nothing on the rows of the next return.
                 func filing(
-                    _ entries: [ResolvedEntry]
+                    _ entries: [LinkedEntry]
                 ) throws -> VATFilingReport {
-                    for entry in entries { try entry.assertBalancing() }
                     return try VATFilingBuilder.build(
-                        resolvedEntries: entries, chart: chart,
+                        linkedEntries: entries, chart: chart,
                         window: PeriodWindow(
                             from: day(2026, 4, 1), to: day(2026, 6, 30).addingTimeInterval(86399),
                         timeZone: calendar.timeZone
@@ -129,8 +125,8 @@ extension AccountingTestFlowsSuite {
                     )
                 }
                 let q1 = VATPeriod(year: 2026, quarter: .q1)
-                func quarters(settled: Int) -> [ResolvedEntry] {
-                    [
+                func quarters(settled: Int) throws -> [LinkedEntry] {
+                    try [
                         entry(11, day(2026, 2, 1), [
                             line(bank, .debit, 12100), line(turnover, .credit, 10000), line(output, .credit, 2100),
                         ]),
@@ -156,19 +152,19 @@ extension AccountingTestFlowsSuite {
                         uniquingKeysWith: +
                     )
                 }
-                try Expect.equal(carried(try filing(quarters(settled: 1680))), [:], "settled.no-carry")
+                try Expect.equal(carried(try filing(try quarters(settled: 1680))), [:], "settled.no-carry")
                 try Expect.equal(
-                    carried(try filing(quarters(settled: 1679))),
+                    carried(try filing(try quarters(settled: 1679))),
                     ["BSchBepBtwOla": Decimal(-1)], "settled.rounding-stays-on-one-row"
                 )
                 // An overpayment is a balance to reclaim, not input VAT of the next return.
-                let overpaid = try filing(quarters(settled: 1681)).carryRows
+                let overpaid = try filing(try quarters(settled: 1681)).carryRows
                 try Expect.equal(overpaid.map(\.amount), [Decimal(1)], "settled.overpayment")
                 try Expect.equal(overpaid.map(\.isFileableRubricCarry), [false], "settled.overpayment-is-no-rubric")
 
                 // Q1 was paid 100 short; the Q2 payment of 900 + 100 covers both.
                 let caughtUp = try VATFilingBuilder.build(
-                    resolvedEntries: quarters(settled: 1580) + [
+                    linkedEntries: try quarters(settled: 1580) + [
                         entry(16, day(2026, 7, 30), [
                             line(output, .debit, 1000), line(bank, .credit, 1000),
                         ], VATAnnotation(kind: .settlement, period: q2)),

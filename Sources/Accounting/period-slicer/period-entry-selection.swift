@@ -6,7 +6,7 @@ import Foundation
 /// A source entry may belong to several overlapping reporting views,
 /// but its identity and contents are not reconstructed or flattened.
 public struct PeriodEntrySelection: Sendable {
-    public let sourceEntries: [ResolvedEntry]
+    public let sourceEntries: [LinkedEntry]
     public let windows: PeriodWindows
 
     public let historicalOffsets: [Int]
@@ -18,12 +18,8 @@ public struct PeriodEntrySelection: Sendable {
     public let previousHistoricalOffsets: [Int]?
     public let previousHistoricalWindow: PeriodWindow?
 
-    /// Entries without an absolute date are retained in sourceEntries,
-    /// but are not assigned to a reporting window.
-    public let unresolvedDateOffsets: [Int]
-
     public init(
-        sourceEntries: [ResolvedEntry],
+        sourceEntries: [LinkedEntry],
         windows: PeriodWindows,
         calendar: Calendar
     ) {
@@ -47,13 +43,9 @@ public struct PeriodEntrySelection: Sendable {
         var ytd: [Int] = []
         var previous: [Int] = []
         var previousHistorical: [Int] = []
-        var unresolved: [Int] = []
 
         for (offset, entry) in sourceEntries.enumerated() {
-            guard let date = absDate(entry.date) else {
-                unresolved.append(offset)
-                continue
-            }
+            let date = entry.date
 
             if let range = windows.historical, within(date, window: range) {
                 historical.append(offset)
@@ -85,12 +77,11 @@ public struct PeriodEntrySelection: Sendable {
         self.previousOffsets = windows.previous == nil ? nil : previous
         self.previousHistoricalOffsets = previousHistoricalWindow == nil
             ? nil : previousHistorical
-        self.unresolvedDateOffsets = unresolved
     }
 
     /// Materialize an existing reporting view only when a downstream
     /// consumer requires entries rather than source offsets.
-    public func entries(at offsets: [Int]) -> [ResolvedEntry] {
+    public func entries(at offsets: [Int]) -> [LinkedEntry] {
         offsets.map { sourceEntries[$0] }
     }
 }

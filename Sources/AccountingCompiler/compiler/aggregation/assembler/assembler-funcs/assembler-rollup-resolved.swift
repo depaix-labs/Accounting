@@ -11,7 +11,7 @@ public extension RGSAssembler {
     /// net-income overlays, and presentation adjustments must be applied at
     /// their respective accounting stages, not fabricated as source postings.
     static func rollupResolvedEntries(
-        _ entries: [ResolvedEntry],
+        _ entries: [LinkedEntry],
         in source: CompiledChart,
         entityId: (EntityKey) -> Int? = { _ in nil }
     ) throws -> RGSResolvedRollup {

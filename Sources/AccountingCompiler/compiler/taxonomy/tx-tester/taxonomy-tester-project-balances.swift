@@ -17,13 +17,13 @@ extension TaxonomyTester {
                 accounts: true,
                 transactions: true,
                 entries: true,
-                assertion: true,
+                linking: true,
                 loc_trace: false
             ),
             verbose: false
         )
 
-        let rows = trialBalance(compileResult.resolved)
+        let rows = trialBalance(compileResult.linked)
 
         var balances: [String: Decimal] = [:]
         balances.reserveCapacity(rows.count)

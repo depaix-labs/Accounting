@@ -100,7 +100,7 @@ public extension EntityStore {
 
     /// An owner that `collapses` is over once its share is 0%: nothing can be booked on it from then on.
     func assertCollapsedOwnersUnused(
-        in entries: [ResolvedEntry],
+        in entries: [LinkedEntry],
         timeZone: TimeZone
     ) throws {
         let collapsing = byFull.compactMapValues(\.ownership).filter(\.value.collapses)
@@ -112,9 +112,7 @@ public extension EntityStore {
         var uses: [CollapsedOwnerError.Use] = []
 
         for entry in entries {
-            guard let date = absDate(entry.date) else {
-                continue
-            }
+            let date = entry.date
 
             for owner in Set(entry.lines.map(\.entity)) {
                 guard let ownership = collapsing[owner],

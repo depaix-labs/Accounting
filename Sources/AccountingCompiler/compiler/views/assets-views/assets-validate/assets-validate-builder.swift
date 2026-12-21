@@ -8,10 +8,7 @@ extension AssetViews {
             timeZone: TimeZone,
             tolerance: Decimal = 0
         ) throws -> AssetValidationReport {
-            let entities = try DepreciationResolutionPass.run(
-                on: result.entities,
-                using: result.accounts
-            )
+            let entities = result.entities
 
             var rows: [AssetValidationRow] = []
             var diagnosticsCounts: [String: Int] = [:]
@@ -87,7 +84,7 @@ extension AssetViews {
                 }
 
                 let matches = collectLedgerMatches(
-                    resolved: result.resolved,
+                    resolved: result.linked,
                     entryId: acquisitionEntry,
                     entityKey: key,
                     account: acquisitionAccount
@@ -157,7 +154,7 @@ extension AssetViews {
         }
 
         private static func collectLedgerMatches(
-            resolved: [ResolvedEntry],
+            resolved: [LinkedEntry],
             entryId: Int?,
             entityKey: EntityKey,
             account: AccountRef?
@@ -187,9 +184,7 @@ extension AssetViews {
                         }
                     }
 
-                    guard case let .absolute(date) = entry.date else {
-                        continue
-                    }
+                    let date = entry.date
 
                     out.append(
                         .init(

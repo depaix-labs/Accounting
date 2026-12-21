@@ -1,22 +1,31 @@
 import Foundation
 
-extension PeriodSlicer {
-    public static func resolve(
+/// The period a report was asked for, read from what was typed: `2026Q2`, `2026-06-15`, or --from
+/// and --to.
+public struct PeriodRequest: Sendable {
+    /// `custom` when a range was given.
+    public let shape: PeriodShape
+    public let anchor: Date
+    public let customFrom: Date?
+    public let customTo: Date?
+    public let windows: PeriodWindows
+
+    public init(
         shape requestedShape: PeriodShape,
         anchor rawAnchor: String?,
-        customFrom rawCustomFrom: String?,
-        customTo rawCustomTo: String?,
+        from rawCustomFrom: String? = nil,
+        to rawCustomTo: String? = nil,
         defaultAnchor: @autoclosure () -> Date = Date(),
         now: Date = Date(),
         timeZone: TimeZone
-    ) throws -> ResolvedPeriodRequest {
+    ) throws {
         let calendar = periodCalendar(
             timeZone: timeZone
         )
 
-        let trimmedAnchor = normalizedPeriodInput(rawAnchor)
-        let trimmedCustomFrom = normalizedPeriodInput(rawCustomFrom)
-        let trimmedCustomTo = normalizedPeriodInput(rawCustomTo)
+        let trimmedAnchor = Self.normalizedPeriodInput(rawAnchor)
+        let trimmedCustomFrom = Self.normalizedPeriodInput(rawCustomFrom)
+        let trimmedCustomTo = Self.normalizedPeriodInput(rawCustomTo)
 
         let parsedCustomFrom = try trimmedCustomFrom.map {
             try PeriodAnchorParser.parseFullDate(
@@ -40,8 +49,8 @@ extension PeriodSlicer {
            let parsedCustomTo,
            parsedCustomFrom > parsedCustomTo {
             throw PeriodAnchorParseError.invalidCustomRange(
-                from: parsedCustomFrom,
-                to: parsedCustomTo
+                from: localDateString(parsedCustomFrom, timeZone: timeZone),
+                to: localDateString(parsedCustomTo, timeZone: timeZone)
             )
         }
 
@@ -51,7 +60,7 @@ extension PeriodSlicer {
             throw PeriodAnchorParseError.missingCustomRange
         }
 
-        let effectiveShape: PeriodShape = {
+        let shape: PeriodShape = {
             guard parsedCustomFrom != nil || parsedCustomTo != nil else {
                 return requestedShape
             }
@@ -78,14 +87,14 @@ extension PeriodSlicer {
                     calendar: calendar
                 ) != nil
 
-                guard effectiveShape.rangeToDate, !namesDay else {
+                guard shape.rangeToDate, !namesDay else {
                     return parsed
                 }
 
                 // "2025" or "2026Q2" names a whole period, so its to-date range runs
                 // through today, or through its end once it has passed.
-                let whole = Self.resolve(
-                    shape: .init(kind: effectiveShape.kind),
+                let whole = PeriodSlicer.resolve(
+                    shape: .init(kind: shape.kind),
                     anchor: parsed,
                     calendar: calendar
                 ).window
@@ -110,21 +119,16 @@ extension PeriodSlicer {
             return defaultAnchor()
         }()
 
-        let windows = Self.resolve(
-            shape: effectiveShape,
+        self.shape = shape
+        self.anchor = resolvedAnchor
+        self.customFrom = parsedCustomFrom
+        self.customTo = parsedCustomTo
+        self.windows = PeriodSlicer.resolve(
+            shape: shape,
             anchor: resolvedAnchor,
             customFrom: parsedCustomFrom,
             customTo: parsedCustomTo,
             calendar: calendar
-        )
-
-        return .init(
-            requestedShape: requestedShape,
-            effectiveShape: effectiveShape,
-            anchor: resolvedAnchor,
-            customFrom: parsedCustomFrom,
-            customTo: parsedCustomTo,
-            windows: windows
         )
     }
 

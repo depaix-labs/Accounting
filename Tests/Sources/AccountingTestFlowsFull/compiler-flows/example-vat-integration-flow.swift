@@ -28,7 +28,7 @@ extension AccountingTestFlowsSuite {
                         timeZone: cal.timeZone
                 )
                 let report = try VATFilingBuilder.build(
-                    resolvedEntries: driver.resolved, chart: chart,
+                    linkedEntries: driver.linked, chart: chart,
                     window: q2Window, targetPeriod: q2,
                     statusQuarter: nil, balanceSheetNetPosition: nil,
                     calendar: cal
@@ -142,7 +142,7 @@ extension AccountingTestFlowsSuite {
                 // Filing reuses the chart from the window output.
                 let standaloneChart = try PeriodAssembler.buildChart(from: driver)
                 let standaloneStatus = try VATStatusBuilder.build(
-                    resolvedEntries: driver.resolved,
+                    linkedEntries: driver.linked,
                     chart: standaloneChart,
                     title: "VAT standalone status",
                     period: windows.window,
@@ -151,7 +151,7 @@ extension AccountingTestFlowsSuite {
                     businessEntity: .vof
                 )
                 let filingStatus = try VATStatusBuilder.build(
-                    resolvedEntries: driver.resolved,
+                    linkedEntries: driver.linked,
                     chart: native.chart,
                     title: "VAT filing status",
                     period: windows.window,
@@ -179,7 +179,7 @@ extension AccountingTestFlowsSuite {
                 }
 
                 let filing = try VATFilingBuilder.build(
-                    resolvedEntries: driver.resolved,
+                    linkedEntries: driver.linked,
                     chart: native.chart,
                     window: windows.window,
                     targetPeriod: q2,

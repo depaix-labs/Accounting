@@ -45,9 +45,9 @@ extension AccountingTestFlowsSuite {
                 let compiled = try EntryCompileDriver.compile(
                     project: project, setting: CompileDriveSetting(loc_trace: false)
                 )
-                try Expect.equal(compiled.resolved.count - base.resolved.count, 4, "four-new-entries")
+                try Expect.equal(compiled.linked.count - base.linked.count, 4, "four-new-entries")
                 let ids: Set<Int> = [9960, 9961, 9962, 9963]
-                let added = compiled.resolved.filter { $0.id.map(ids.contains) ?? false }
+                let added = compiled.linked.filter { $0.id.map(ids.contains) ?? false }
                 try Expect.equal(added.count, 4, "scenario-entry-identities")
 
                 func total(_ code: String, _ side: Direction) -> Decimal {
@@ -63,10 +63,8 @@ extension AccountingTestFlowsSuite {
                 try Expect.equal(total("WAfsAmvMei", .debit), Decimal(34), "depreciation-expense")
                 try Expect.equal(total("BMvaMeiCaeAfs", .credit), Decimal(34), "depreciation-contra")
 
-                let configured = try DepreciationResolutionPass.run(
-                    on: compiled.entities, using: compiled.accounts
-                )
-                try Expect.equal(configured.depreciationMap.count, 3, "three-assets")
+                let configured = try compiled.entities.linkDepreciation(using: compiled.accounts)
+                try Expect.equal(configured.count, 3, "three-assets")
                 var calendar = Calendar(identifier: .gregorian)
                 calendar.timeZone = TimeZone(identifier: "Europe/Amsterdam") ?? .gmt
                 guard let december1 = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1)),
@@ -77,7 +75,7 @@ extension AccountingTestFlowsSuite {
                 let depreciation = try DepreciationAuditRunner.run(
                     entities: compiled.entities,
                     accounts: compiled.accounts,
-                    resolvedEntries: compiled.resolved,
+                    linkedEntries: compiled.linked,
                     through: december1.addingTimeInterval(-1),
                     options: .init(granularity: .monthly, tolerance: 0, calendar: calendar)
                 )

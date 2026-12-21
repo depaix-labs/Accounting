@@ -9,10 +9,7 @@ extension AssetViews {
             anchor: Date,
             calendar: Calendar
         ) throws -> AcquiredAssetsReport {
-            let entities = try DepreciationResolutionPass.run(
-                on: result.entities,
-                using: result.accounts
-            )
+            let entities = result.entities
 
             var rows: [AcquiredAssetRow] = []
             var diagnosticCounts: [String: Int] = [:]

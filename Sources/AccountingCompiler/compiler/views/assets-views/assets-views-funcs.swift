@@ -30,7 +30,7 @@ public struct AssetViews {
             return true
         }
 
-        if entity.depreciation != nil || entity.depreciationDraft != nil {
+        if entity.depreciation != nil {
             return true
         }
 

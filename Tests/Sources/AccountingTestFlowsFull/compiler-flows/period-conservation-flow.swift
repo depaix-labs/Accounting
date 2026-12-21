@@ -39,29 +39,27 @@ extension AccountingTestFlowsSuite {
                     (9811, day(2026, 9, 10), 900),
                 ]
 
-                let entries: [ResolvedEntry] = events.map { event in
+                let entries: [LinkedEntry] = try events.map { event in
                     let (id, date, change) = event
                     let amount = Money(integerLiteral: Swift.abs(change))
-                    return ResolvedEntry(
-                        id: id, date: .absolute(date),
+                    return try LinkedEntry(.init(
+                        id: id, date: date,
                         lines: [
-                            ResolvedLine(
+                            LinkedLine(
                                 entity: entity, account: bank,
                                 direction: change >= 0 ? .debit : .credit,
                                 amount: amount, adjustment: nil
                             ),
-                            ResolvedLine(
+                            LinkedLine(
                                 entity: entity, account: offset,
                                 direction: change >= 0 ? .credit : .debit,
                                 amount: amount, adjustment: nil
                             ),
-                        ],
-                        details: nil, timezone: nil, metadata: [:],
-                        transactionReferences: []
-                    )
+                        ]
+                    ))
                 }
 
-                func bankTotal(_ source: [ResolvedEntry]) -> Decimal {
+                func bankTotal(_ source: [LinkedEntry]) -> Decimal {
                     source.reduce(into: Decimal(0)) { total, entry in
                         for line in entry.lines where line.account == bank {
                             total += line.direction == .debit ? line.amount.value : -line.amount.value
@@ -113,11 +111,6 @@ extension AccountingTestFlowsSuite {
                         selection.windowOffsets.map { entries[$0].id },
                         parts.window.map(\.id),
                         "\(name).source-offsets-preserve-entry-order"
-                    )
-                    try Expect.equal(
-                        selection.unresolvedDateOffsets,
-                        [Int](),
-                        "\(name).fixture-has-no-unresolved-dates"
                     )
 
                     if let previousWindow = windows.previous {
@@ -261,7 +254,7 @@ extension AccountingTestFlowsSuite {
                 let entityIDs = driver.entities.idIndex
                 let postingIndex = try RGSPeriodPostingIndex(
                     chart: chart,
-                    entries: driver.resolved,
+                    entries: driver.linked,
                     entityId: { entityIDs[$0] }
                 )
 
@@ -352,7 +345,7 @@ extension AccountingTestFlowsSuite {
                         calendar: calendar
                     )
                     let selection = PeriodEntrySelection(
-                        sourceEntries: driver.resolved,
+                        sourceEntries: driver.linked,
                         windows: windows,
                         calendar: calendar
                     )
@@ -360,12 +353,12 @@ extension AccountingTestFlowsSuite {
 
                     try Expect.equal(
                         projection.batch.entries,
-                        driver.resolved,
+                        driver.linked,
                         "\(name).validated-source-entries-retained"
                     )
                     try Expect.equal(
                         projection.batch.postings.count,
-                        driver.resolved.reduce(0) { $0 + $1.lines.count },
+                        driver.linked.reduce(0) { $0 + $1.lines.count },
                         "\(name).source-postings-validated-once"
                     )
 
@@ -403,7 +396,7 @@ extension AccountingTestFlowsSuite {
                         let expectedEntryOrigins = offsets.flatMap { offset in
                             Array(
                                 repeating: offset,
-                                count: driver.resolved[offset].lines.count
+                                count: driver.linked[offset].lines.count
                             )
                         }
                         let actualEntryOrigins = view.postingOffsets.map { offset in
@@ -714,7 +707,7 @@ extension AccountingTestFlowsSuite {
                     }
                     try Expect.equal(
                         activeSources.batch.entries,
-                        driver.resolved,
+                        driver.linked,
                         "\(name).active-original-source-entries"
                     )
                     try Expect.equal(
