@@ -18,10 +18,6 @@ let package = Package(
             targets: ["AccountingCompiler"]
         ),
         .library(
-            name: "AccountingLegacy",
-            targets: ["AccountingLegacy"]
-        ),
-        .library(
             name: "AccountingV2",
             targets: ["AccountingV2"]
         ),
@@ -123,19 +119,6 @@ let package = Package(
                 .product(name: "Readers", package: "Readers"),
                 .product(name: "Path", package: "Path"),
                 .product(name: "Workspace", package: "Workspace"),
-            ],
-        ),
-        .target(
-            name: "AccountingLegacy",
-            dependencies: [
-                "Accounting",
-                .product(name: "plate", package: "plate"),
-                .product(name: "Primitives", package: "Primitives"),
-                .product(name: "Methods", package: "Methods"),
-                .product(name: "HTML", package: "HTML"),
-                .product(name: "CSS", package: "CSS"),
-                .product(name: "Writers", package: "Writers"),
-                .product(name: "Terminal", package: "Terminal"),
             ],
         ),
         .target(
