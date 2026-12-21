@@ -1,5 +1,6 @@
 import Foundation
 import Accounting
+import Errors
 import Position
 
 public enum EntryCompilerLexDiagnosticSeverity: String, Codable, Sendable {
@@ -84,7 +85,8 @@ public struct EntryCompilerLexResult: Sendable {
     }
 }
 
-public struct EntryCompilerLexError: Error, CustomStringConvertible, Sendable {
+/// The characters of a file can't be read as `.ec`.
+public struct EntryCompilerLexError: SemanticError, ErrorNamespaced, CustomStringConvertible, Sendable {
     public let filePath: String?
     public let diagnostics: [EntryCompilerLexDiagnostic]
 
@@ -96,14 +98,25 @@ public struct EntryCompilerLexError: Error, CustomStringConvertible, Sendable {
         self.diagnostics = diagnostics
     }
 
-    public var description: String {
-        let prefix = filePath.map { "lex failed for \($0)" } ?? "lex failed"
-        let body = diagnostics.map(\.description).joined(separator: "\n")
+    public static let errorNamespace = "accounting.lexer"
 
-        guard !body.isEmpty else {
-            return prefix
+    public var errorCode: String {
+        "unreadable"
+    }
+
+    public var errorPresentation: ErrorPresentation {
+        let file = filePath ?? "the source"
+        let places = diagnostics.map {
+            "\(file):\($0.span.start.line):\($0.span.start.column): \($0.message)"
         }
 
-        return prefix + "\n" + body
+        return .init(
+            message: "Can't read \(file).",
+            reason: places.isEmpty ? nil : places.joined(separator: "\n")
+        )
+    }
+
+    public var description: String {
+        errorPresentation.line
     }
 }

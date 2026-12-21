@@ -301,7 +301,6 @@ enum ECModelFixtures {
         )
 
         let prepared = try lexer.prepareTokenStream(
-            trace: true,
             filePath: fileURL.path
         )
 
@@ -326,7 +325,6 @@ enum ECModelFixtures {
         )
 
         let prepared = try lexer.prepareTokenStream(
-            trace: true,
             filePath: fileURL.path
         )
 
@@ -351,7 +349,6 @@ enum ECModelFixtures {
         )
 
         let prepared = try lexer.prepareTokenStream(
-            trace: true,
             filePath: fileURL.path
         )
 

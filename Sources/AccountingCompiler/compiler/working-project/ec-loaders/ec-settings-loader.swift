@@ -1,21 +1,32 @@
 import Accounting
 import AccountingParsers
+import Errors
 import Foundation
 import IO
 
-public enum EntryCompilerSettingsLoaderError: Error, LocalizedError, Sendable {
+public enum EntryCompilerSettingsLoaderError: SemanticError, ErrorNamespaced, Sendable {
     case fileNotFound(URL)
     case fileEmpty(URL)
 
-    public var errorDescription: String? {
+    public static let errorNamespace = "accounting.settings"
+
+    public var errorCode: String {
         switch self {
-        case .fileNotFound(let url): 
-            return """
-            settings.ec not found at: \(url.path)
-            note: ensure this is a valid accounting directory project
-            """
-        case .fileEmpty(let url):    
-            return "settings.ec is empty at: \(url.path)"
+        case .fileNotFound: "missing"
+        case .fileEmpty: "empty"
+        }
+    }
+
+    public var errorPresentation: ErrorPresentation {
+        switch self {
+        case .fileNotFound(let url):
+            .init(
+                message: "There are no settings at \(url.path).",
+                recoverySuggestion: "Run ec in a folder with books, or name it with --project."
+            )
+
+        case .fileEmpty(let url):
+            .init(message: "The settings at \(url.path) are empty.")
         }
     }
 }
@@ -45,7 +56,6 @@ public enum EntryCompilerSettingsLoader {
         var lexer = EntryCompilerLexer(source: src, flavor: .settings)
 
         let prepared = try lexer.prepareTokenStream(
-            trace: trace,
             filePath: url.path
         )
 

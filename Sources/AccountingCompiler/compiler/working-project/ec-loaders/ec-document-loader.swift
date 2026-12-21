@@ -24,7 +24,6 @@ public enum ECDocumentLoader {
             var lx = EntryCompilerLexer(source: src, flavor: .documents)
 
             let prepared = try lx.prepareTokenStream(
-                trace: trace,
                 filePath: url.path
             )
 

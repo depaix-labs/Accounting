@@ -17,7 +17,6 @@ public enum EntityStoreLoader {
                 var lx = EntryCompilerLexer(source: src, flavor: .entities)
 
                 let prepared = try lx.prepareTokenStream(
-                    trace: trace,
                     filePath: url.path
                 )
 
@@ -72,7 +71,6 @@ public enum EntityStoreLoader {
                     var lx = EntryCompilerLexer(source: src, flavor: .entities)
 
                     let prepared = try lx.prepareTokenStream(
-                        trace: trace,
                         filePath: url.path
                     )
 

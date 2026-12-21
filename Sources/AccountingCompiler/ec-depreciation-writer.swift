@@ -429,7 +429,6 @@ private struct GeneratedFile {
             flavor: .entries
         )
         let prepared = try lexer.prepareTokenStream(
-            trace: false,
             filePath: url.path
         )
         let entries = try EntryCompilerEntriesParser(

@@ -1,4 +1,5 @@
 import Accounting
+import AccountingParsers
 import Foundation
 import TestFlows
 
@@ -198,6 +199,24 @@ extension AccountingTestFlowsSuite {
                     Decimal(string: "0.01"),
                     "divide.one-percent"
                 )
+            }
+
+            Step("an error says what is wrong and exactly where") {
+                do {
+                    _ = try StrictInput.entities("entity {\n    use alias alfa\n    ownership {\n        effective_date = 2025-01-01\n        share = 100.00\n    }\n}\n")
+                    try Expect.true(false, "error.must-throw")
+                } catch let error as ParserError {
+                    try Expect.equal(
+                        error.errorPresentation.message,
+                        "Expected effective_date or percentage, but found 'share'.",
+                        "error.message"
+                    )
+                    try Expect.equal(
+                        error.errorPresentation.reason,
+                        "In /project/config/entities/people/owner.ec:5:9.",
+                        "error.place"
+                    )
+                }
             }
         }
     }

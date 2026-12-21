@@ -21,4 +21,11 @@ enum EntryCompilerCLICommand: ArgumentCommand {
         MetaCommand.self,
         CostCommand.self,
     ]
+
+    static func main() async {
+        await main { error in
+            CLIErrorOutput.print(error)
+            return 1
+        }
+    }
 }

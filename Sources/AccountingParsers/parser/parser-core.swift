@@ -47,7 +47,7 @@ public struct EntryCompilerParserCore: Sendable {
         guard current == expected else {
             throw ParserError.unexpectedToken(
                 current,
-                expected: "\(expected)",
+                expected: expected.written,
                 at: currentLocation()
             )
         }

@@ -66,6 +66,7 @@ let package = Package(
         .target(
             name: "Accounting",
             dependencies: [
+                .product(name: "Errors", package: "Errors"),
                 .product(name: "plate", package: "plate"),
                 .product(name: "Primitives", package: "Primitives"),
                 .product(name: "Methods", package: "Methods"),
@@ -80,6 +81,7 @@ let package = Package(
         .target(
             name: "AccountingParsers",
             dependencies: [
+                .product(name: "Errors", package: "Errors"),
                 "Accounting",
                 .product(name: "plate", package: "plate"),
                 .product(name: "Primitives", package: "Primitives"),

@@ -1,3 +1,4 @@
+import Errors
 import Foundation
 import Position
 
@@ -90,8 +91,9 @@ public enum EntryResolutionPass {
                     )
                 )
             } catch {
-                // ← add entry id + entry-level location to whatever blew up (ambiguous alias, unknown account, etc.)
-                throw ResolutionContextError(entryID: e.id, location: e.location, underlying: error)
+                throw error.inContext(
+                    "reading entry \(e.id.map(String.init) ?? "without an id")\(e.location.map { " (\($0))" } ?? "")"
+                )
             }
         }
 

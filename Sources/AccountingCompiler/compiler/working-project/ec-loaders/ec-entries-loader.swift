@@ -25,7 +25,6 @@ public enum EntryCompilerEntriesLoader {
             var lx = EntryCompilerLexer(source: src, flavor: .entries)
 
             let prepared = try lx.prepareTokenStream(
-                trace: trace,
                 filePath: url.path
             )
 
@@ -95,7 +94,6 @@ public enum EntryCompilerEntriesLoader {
                     var lx = EntryCompilerLexer(source: src, flavor: .entries)
 
                     let prepared = try lx.prepareTokenStream(
-                        trace: trace,
                         filePath: url.path
                     )
 
