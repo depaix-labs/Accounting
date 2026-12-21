@@ -6,6 +6,7 @@ enum AccountingTestFlowsSuite: TestFlowRegistry {
     static let flows: [TestFlow] = [
         periodConservationFlow,
         equityRollforwardFlow,
+        openingBalancesFlow,
         directAssemblerNetIncomeFlow,
         exampleDepreciationWriterFlow,
         exampleVATIntegrationFlow,
