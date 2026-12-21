@@ -2,6 +2,7 @@ import Accounting
 import AccountingCompiler
 import Arguments
 import Foundation
+import IO
 import Writers
 
 enum DepreciationDetailMode: String, Sendable, ArgumentValue {
@@ -107,44 +108,29 @@ enum DepreciationCommand: BoundArgumentCommand {
             @Group("project")
             var project: ProjectOptions
 
-            @Opt("month")
+            @Opt("month", help: "YYYY-MM. Default: the first month that lacks depreciation.")
             var month: String?
 
-            @Opt("timezone")
-            var timezone: String?
+            @Flag("all", help: "Every month that lacks depreciation.")
+            var all: Bool
 
-            @Opt(
-                "tolerance",
-                default: Decimal(0)
-            )
-            var tolerance: Decimal
-
-            @Flag(
-                "verbose",
-                short: "v"
-            )
-            var verbose: Bool
-
-            @Flag("abort")
-            var abort: Bool
-
-            @Flag("replace")
+            @Flag("replace", help: "Write depreciation.ec again in full instead of adding to it. Entry ids are kept.")
             var replace: Bool
 
-            @Flag("backup")
+            @Flag("abort", help: "Stop when a depreciation.ec already exists.")
+            var abort: Bool
+
+            @Flag("dry-run", short: "n", help: "Show the changes without writing them.")
+            var dryRun: Bool
+
+            @Opt("tolerance", default: Decimal(0))
+            var tolerance: Decimal
+
+            @Flag("backup", help: "Keep the old version of every changed file in archive/trash.")
             var backup: Bool
 
-            @Flag("whitespace-only-is-blank")
-            var whitespaceOnlyIsBlank: Bool
-
-            @Opt(
-                "backup-suffix",
-                default: "_previous_version.bak"
-            )
-            var backupSuffix: String
-
-            @Flag("all")
-            var all: Bool
+            @Flag("verbose", short: "v")
+            var verbose: Bool
 
             init() {}
         }
@@ -153,31 +139,24 @@ enum DepreciationCommand: BoundArgumentCommand {
             _ options: Options,
             invocation: ParsedInvocation
         ) async throws {
+            guard !(options.replace && options.abort) else {
+                throw EntryCompilerCLIError.validation("Use --replace or --abort, not both.")
+            }
+            guard !(options.all && options.month != nil) else {
+                throw EntryCompilerCLIError.validation("Use --all or --month, not both.")
+            }
+
             let start = URL(
                 fileURLWithPath: options.project.resolvedPath,
                 isDirectory: true
             )
-
-            guard let root = EntryCompilerProject.findRoot(
-                startingAt: start
-            ) else {
+            guard let root = EntryCompilerProject.findRoot(startingAt: start) else {
                 throw EntryCompilerCLIError.validation(
                     "Could not locate project root starting at: \(start.path)"
                 )
             }
 
-            let project = EntryCompilerProject(
-                root: root
-            )
-
-            let settings = try EntryCompilerSettingsLoader.load(
-                from: root
-            )
-
-            let timeZone = options.timezone.flatMap(
-                TimeZone.init(identifier:)
-            ) ?? settings.entry.defaultTimezone
-
+            let settings = try EntryCompilerSettingsLoader.load(from: root)
             let compiled = try await EntryCompileDriver.compile(
                 projectRoot: root,
                 setting: .init(
@@ -192,158 +171,44 @@ enum DepreciationCommand: BoundArgumentCommand {
 
             EntryPlaceholderCLIReporter.emit(entries: compiled.entries, verbose: options.verbose)
 
-            let entitiesResolved = try DepreciationResolutionPass.run(
-                on: compiled.entities,
-                using: compiled.accounts
-            )
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = settings.entry.defaultTimezone
 
-            var calendar = Calendar(
-                identifier: .gregorian
-            )
-            calendar.timeZone = timeZone
-
-            // Explicit --month determines the audit horizon even for an empty ledger.
-            let requestedHorizon = try options.month.map { month in
-                let start = try parseDepreciationMonthStart(month, calendar: calendar)
-                return DepreciationAuditHorizon.endOfMonth(
-                    containing: start,
-                    calendar: calendar
-                )
-            }
-
-            let report = try DepreciationAuditRunner.run(
-                entities: entitiesResolved,
-                accounts: compiled.accounts,
-                resolvedEntries: compiled.resolved,
-                through: requestedHorizon,
-                options: .init(
-                    granularity: .monthly,
-                    tolerance: options.tolerance,
-                    tolerateAggregateIntraQuarter: true,
-                    calendar: calendar
-                )
-            )
-
-            let failing = report.items.filter { item in
-                item.coverage == .none && item.expected > item.actual
-            }
-
-            let failingMonths = Array(
-                Set(
-                    failing.map { item in
-                        DepreciationPostingWindow.postingMonthStart(
-                            for: item,
-                            calendar: calendar
-                        )
-                    }
-                )
-            )
-            .sorted()
-
-            let targets: [Date]
-
+            let months: DepreciationMonths
             if let month = options.month {
-                targets = [
-                    try parseDepreciationMonthStart(
-                        month,
-                        calendar: calendar
-                    ),
-                ]
-            } else if options.all {
-                targets = failingMonths.isEmpty
-                    ? [
-                        DepreciationPostingWindow.monthStart(
-                            for: try DepreciationAuditHorizon.endOfMonth(
-                                using: compiled.resolved,
-                                calendar: calendar
-                            ),
-                            calendar: calendar
-                        ),
-                    ]
-                    : failingMonths
-            } else if let earliestFail = failingMonths.first {
-                if options.verbose {
-                    print("Auto-selecting earliest failing month: \(earliestFail)")
-                }
-
-                targets = [
-                    earliestFail,
-                ]
+                months = .month(try parseDepreciationMonthStart(month, calendar: calendar))
             } else {
-                targets = [
-                    DepreciationPostingWindow.monthStart(
-                        for: try DepreciationAuditHorizon.endOfMonth(
-                            using: compiled.resolved,
-                            calendar: calendar
-                        ),
-                        calendar: calendar
-                    ),
-                ]
+                months = options.all ? .all : .earliest
             }
 
-            let safeOptions = SafeWriteOptions(
-                existingFilePolicy: options.abort ? .abort : .overwrite,
-                makeBackupOnOverride: options.backup,
-                whitespaceOnlyIsBlank: options.whitespaceOnlyIsBlank,
-                backupSuffix: options.backupSuffix
+            let plan = try DepreciationWriter.plan(
+                compiled,
+                project: EntryCompilerProject(root: root),
+                months: months,
+                mode: options.replace ? .replace : options.abort ? .create : .append,
+                tolerance: options.tolerance,
+                calendar: calendar,
+                backup: options.backup
             )
 
-            var total = 0
-
-            for target in targets {
-                let wrote = try DepreciationEntryWriter.writeMissingForMonth(
-                    monthStart: target,
-                    project: project,
-                    settings: settings,
-                    entities: entitiesResolved,
-                    report: report,
-                    projectRoot: root,
-                    options: .init(
-                        tz: timeZone,
-                        tolerance: options.tolerance,
-                        safe: safeOptions,
-                        contentOverwriteMode: options.replace ? .replace : .append
-                    ),
-                    verbose: options.verbose
-                )
-
-                let year = calendar.component(
-                    .year,
-                    from: target
-                )
-
-                let month = calendar.component(
-                    .month,
-                    from: target
-                )
-
-                if wrote == 0 {
-                    if options.verbose {
-                        print("Nothing to write for \(year)-\(String(format: "%02d", month)).")
-                    }
-                } else {
-                    print("Wrote \(wrote) entr\(wrote == 1 ? "y" : "ies") for \(year)-\(String(format: "%02d", month)).")
-                }
-
-                total += wrote
+            guard !plan.months.isEmpty else {
+                print("No depreciation to write\(options.month.map { " for \($0)" } ?? "").")
+                return
             }
 
-            if total == 0,
-               !options.verbose,
-               targets.count == 1 {
-                let target = targets[0]
+            if options.dryRun {
+                print(plan.diff(relativeTo: root))
+                print("")
+            } else {
+                try plan.apply()
+            }
 
-                let year = calendar.component(
-                    .year,
-                    from: target
-                )
+            for month in plan.months {
+                print("\(options.dryRun ? "Would write" : "Wrote") \(month.entries) entr\(month.entries == 1 ? "y" : "ies") for \(month.label).")
+            }
 
-                let month = calendar.component(
-                    .month,
-                    from: target
-                )
-
-                print("No missing depreciation to write for \(year)-\(String(format: "%02d", month)) (≤ tol or already covered).")
+            if options.dryRun {
+                print("Dry run: nothing was written.")
             }
         }
     }
@@ -369,6 +234,9 @@ enum DepreciationCommand: BoundArgumentCommand {
 
             @Opt("to")
             var to: String?
+
+            @Flag("dry-run", short: "n", help: "List the files without moving them.")
+            var dryRun: Bool
 
             @Flag(
                 "yes",
@@ -471,6 +339,12 @@ enum DepreciationCommand: BoundArgumentCommand {
                 print("    -> \(candidate.archiveDestination.path)")
             }
 
+            if options.dryRun {
+                print("")
+                print("Dry run: nothing was moved.")
+                return
+            }
+
             if !options.yes {
                 print("")
                 print("Proceed and move these files to archive/trash? Type yes or no:", terminator: " ")
@@ -485,34 +359,30 @@ enum DepreciationCommand: BoundArgumentCommand {
                 }
             }
 
-            let fileManager = FileManager.default
-            var movedCount = 0
+            // All files move, or none.
+            let result = StandardMutationAPI().apply(
+                try StandardMutationAPI().plan(
+                    candidates.map {
+                        .move(
+                            .init(
+                                source: $0.source,
+                                destination: makeUniqueArchiveDestination(desired: $0.archiveDestination),
+                                createParentDirectories: true
+                            )
+                        )
+                    }
+                ),
+                options: .init(failure: .rollback_applied)
+            )
 
-            for candidate in candidates {
-                let destination = makeUniqueArchiveDestination(
-                    desired: candidate.archiveDestination,
-                    fileManager: fileManager
+            guard result.status == .applied else {
+                throw EntryCompilerCLIError.validation(
+                    "Can't move \(result.failed?.target.path ?? "the files"): \(result.failed?.message ?? result.status.rawValue)."
                 )
-
-                try fileManager.createDirectory(
-                    at: destination.deletingLastPathComponent(),
-                    withIntermediateDirectories: true
-                )
-
-                try fileManager.moveItem(
-                    at: candidate.source,
-                    to: destination
-                )
-
-                movedCount += 1
-
-                if options.verbose {
-                    print("Moved \(candidate.source.path) -> \(destination.path)")
-                }
             }
 
             print("")
-            print("Moved \(movedCount) depreciation file\(movedCount == 1 ? "" : "s").")
+            print("Moved \(candidates.count) depreciation file\(candidates.count == 1 ? "" : "s").")
         }
     }
 }
@@ -798,12 +668,9 @@ private func parseDepreciationQuarterDirectory(
 }
 
 private func makeUniqueArchiveDestination(
-    desired: URL,
-    fileManager: FileManager
+    desired: URL
 ) -> URL {
-    guard fileManager.fileExists(
-        atPath: desired.path
-    ) else {
+    guard FileSystem.default.exists(desired) else {
         return desired
     }
 
@@ -830,9 +697,7 @@ private func makeUniqueArchiveDestination(
             )
         }
 
-        if !fileManager.fileExists(
-            atPath: candidate.path
-        ) {
+        if !FileSystem.default.exists(candidate) {
             return candidate
         }
 

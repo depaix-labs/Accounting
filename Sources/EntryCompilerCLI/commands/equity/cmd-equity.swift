@@ -193,7 +193,7 @@ enum EquityCommandRunner {
             )
         }
 
-        guard options.pdf else {
+        guard options.pdf.enabled else {
             return
         }
 
@@ -241,7 +241,7 @@ enum EquityCommandRunner {
             root: context.root,
             filename: "\(slug).pdf",
             html: html,
-            margins: 40
+            options: options.pdf
         )
     }
 

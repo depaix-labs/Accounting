@@ -55,13 +55,13 @@ extension VATCommand {
         root: URL,
         filename: String,
         html: String,
-        margins: Double
+        options: PDFOptions
     ) async throws {
         try await EntryCompilerPDFWriter.write(
             root: root,
             filename: filename,
             html: html,
-            margins: margins
+            options: options
         )
     }
 }

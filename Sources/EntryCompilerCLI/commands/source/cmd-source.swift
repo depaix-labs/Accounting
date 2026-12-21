@@ -3,12 +3,12 @@ import AccountingCompiler
 import Arguments
 import Foundation
 import Interfaces
+import IO
 import Writers
 
 enum SourceCLIError: LocalizedError {
     case noMatchingEntryIDs([Int])
     case noMatchingGroups([String])
-    case pdfRenderingFailed(URL)
 
     var errorDescription: String? {
         switch self {
@@ -18,8 +18,6 @@ enum SourceCLIError: LocalizedError {
         case .noMatchingGroups(let groups):
             return "No entry blocks matched requested groups: \(groups.joined(separator: ", "))"
 
-        case .pdfRenderingFailed(let url):
-            return "PDF rendering did not produce output at: \(url.path)"
         }
     }
 }
@@ -97,6 +95,9 @@ enum SourceCommand: ArgumentCommand {
 
             @Flag("overwrite")
             var overwrite: Bool
+
+            @Flag("dry-run", short: "n", help: "Say which files would be written, without writing them.")
+            var dryRun: Bool
 
             @Flag("backup")
             var backup: Bool
@@ -180,11 +181,6 @@ enum SourceCommand: ArgumentCommand {
                 .statements
             )
 
-            try FileManager.default.createDirectory(
-                at: outDir,
-                withIntermediateDirectories: true
-            )
-
             let presentationOptions = ECSourcePresentationOptions(
                 title: options.title ?? "EC Source",
                 subtitle: options.subtitle ?? ECSourceSelection.selectionLabel(
@@ -232,12 +228,17 @@ enum SourceCommand: ArgumentCommand {
                     "\(baseName).html"
                 )
 
-                let result = try SafeFile(htmlURL).write(
-                    renderedHTML,
-                    options: safeWriteOptions
-                )
+                if options.dryRun {
+                    try preflightSafeWrite([htmlURL], options: safeWriteOptions)
+                    print("Would \(FileSystem.default.exists(htmlURL) ? "replace" : "create") \(htmlURL.path)")
+                } else {
+                    let result = try SafeFile(htmlURL).write(
+                        renderedHTML,
+                        options: safeWriteOptions
+                    )
 
-                print(result.description)
+                    print(result.description)
+                }
             }
 
             if options.pdf {
@@ -252,22 +253,12 @@ enum SourceCommand: ArgumentCommand {
                     options: safeWriteOptions
                 )
 
-                try await renderedHTML.weasyPDF(
-                    css: CSSPageSetting(
-                        margins: CSSMargins(options.margins)
-                    ),
-                    destination: pdfURL.path
+                try await EntryCompilerPDFWriter.write(
+                    renderedHTML,
+                    to: pdfURL,
+                    margins: options.margins,
+                    dryRun: options.dryRun
                 )
-
-                guard FileManager.default.fileExists(
-                    atPath: pdfURL.path
-                ) else {
-                    throw SourceCLIError.pdfRenderingFailed(
-                        pdfURL
-                    )
-                }
-
-                print("Created \(pdfURL.path)")
             }
         }
     }

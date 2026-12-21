@@ -4,12 +4,12 @@ import Arguments
 import Foundation
 import Interfaces
 import Milieu
+import IO
 import Writers
 
 enum DocumentCLIError: LocalizedError {
     case noDocumentsFound(URL)
     case documentNotFound(String)
-    case pdfRenderingFailed(URL)
 
     var errorDescription: String? {
         switch self {
@@ -19,8 +19,6 @@ enum DocumentCLIError: LocalizedError {
         case .documentNotFound(let id):
             return "No document found with id '\(id)'."
 
-        case .pdfRenderingFailed(let url):
-            return "PDF rendering did not produce output at: \(url.path)"
         }
     }
 }
@@ -117,6 +115,9 @@ enum DocumentCommand: ArgumentCommand {
             @Flag("overwrite")
             var overwrite: Bool
 
+            @Flag("dry-run", short: "n", help: "Say which files would be written, without writing them.")
+            var dryRun: Bool
+
             @Flag("backup")
             var backup: Bool
 
@@ -166,11 +167,6 @@ enum DocumentCommand: ArgumentCommand {
                 .statements
             )
 
-            try FileManager.default.createDirectory(
-                at: outDir,
-                withIntermediateDirectories: true
-            )
-
             let safeWriteOptions = makeSafeWriteOptions(
                 overwrite: options.overwrite,
                 backup: options.backup,
@@ -199,12 +195,17 @@ enum DocumentCommand: ArgumentCommand {
                         "\(base).html"
                     )
 
-                    let result = try SafeFile(htmlURL).write(
-                        renderedHTML,
-                        options: safeWriteOptions
-                    )
+                    if options.dryRun {
+                        try preflightSafeWrite([htmlURL], options: safeWriteOptions)
+                        print("Would \(FileSystem.default.exists(htmlURL) ? "replace" : "create") \(htmlURL.path)")
+                    } else {
+                        let result = try SafeFile(htmlURL).write(
+                            renderedHTML,
+                            options: safeWriteOptions
+                        )
 
-                    print(result.description)
+                        print(result.description)
+                    }
                 }
 
                 if options.pdf {
@@ -219,22 +220,12 @@ enum DocumentCommand: ArgumentCommand {
                         options: safeWriteOptions
                     )
 
-                    try await renderedHTML.weasyPDF(
-                        css: CSSPageSetting(
-                            margins: CSSMargins(options.margins)
-                        ),
-                        destination: pdfURL.path
+                    try await EntryCompilerPDFWriter.write(
+                        renderedHTML,
+                        to: pdfURL,
+                        margins: options.margins,
+                        dryRun: options.dryRun
                     )
-
-                    guard FileManager.default.fileExists(
-                        atPath: pdfURL.path
-                    ) else {
-                        throw DocumentCLIError.pdfRenderingFailed(
-                            pdfURL
-                        )
-                    }
-
-                    print("Created \(pdfURL.path)")
                 }
             }
         }

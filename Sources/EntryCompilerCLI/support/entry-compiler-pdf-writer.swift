@@ -1,43 +1,54 @@
 import Accounting
 import AccountingCompiler
 import Foundation
+import IO
 import Interfaces
 
-// use Writers lib instead!
-// placeholder
 enum EntryCompilerPDFWriter {
     static func write(
         root: URL,
         filename: String,
         html: String,
-        margins: Double
+        options: PDFOptions
     ) async throws {
-        let project = EntryCompilerProject(
-            root: root
-        )
+        let folder = EntryCompilerProject(root: root).url(.statements)
 
-        let outDir = project.url(
-            .statements
+        try await write(
+            html,
+            to: folder.appendingPathComponent(filename),
+            margins: options.margins,
+            dryRun: options.dryRun
         )
+    }
 
-        try FileManager.default.createDirectory(
-            at: outDir,
-            withIntermediateDirectories: true
-        )
+    static func write(
+        _ html: String,
+        to file: URL,
+        margins: Double,
+        dryRun: Bool
+    ) async throws {
+        let replaces = FileSystem.default.exists(file)
 
-        let css = CSSPageSetting(
-            margins: CSSMargins(
-                margins
-            )
-        )
+        guard !dryRun else {
+            print("Would \(replaces ? "replace" : "create") \(file.path)")
+            print("Dry run: nothing was written.")
+            return
+        }
 
+        try FileSystem.default.directory.create(file.deletingLastPathComponent())
         try await html.weasyPDF(
-            css: css,
-            destination: outDir
-                .appendingPathComponent(
-                    filename
-                )
-                .path
+            css: CSSPageSetting(
+                margins: CSSMargins(margins)
+            ),
+            destination: file.path
         )
+
+        guard FileSystem.default.exists(file) else {
+            throw EntryCompilerCLIError.validation(
+                "The PDF renderer finished without writing \(file.path)."
+            )
+        }
+
+        print("\(replaces ? "Replaced" : "Created") \(file.path)")
     }
 }

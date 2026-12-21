@@ -50,6 +50,8 @@ let package = Package(
         .package(url: "https://github.com/swift-dsl/HTML.git", branch: "master"),
         .package(url: "https://github.com/swift-dsl/CSS.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Writers.git", branch: "master"),
+        .package(url: "https://github.com/swift-lco/IO.git", branch: "master"),
+        .package(url: "https://github.com/swift-lco/Errors.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Terminal.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Interfaces.git", branch: "master"),
         .package(url: "https://github.com/swift-lco/Arguments.git", branch: "master"),
@@ -102,6 +104,8 @@ let package = Package(
         .target(
             name: "AccountingCompiler",
             dependencies: [
+                .product(name: "IO", package: "IO"),
+                .product(name: "Errors", package: "Errors"),
                 "Accounting",
                 "AccountingParsers",
                 "AccountingSyntax",
@@ -131,6 +135,8 @@ let package = Package(
         .executableTarget(
             name: "ec",
             dependencies: [
+                .product(name: "IO", package: "IO"),
+                .product(name: "Errors", package: "Errors"),
                 "Accounting",
                 "AccountingParsers",
                 "AccountingCompiler",

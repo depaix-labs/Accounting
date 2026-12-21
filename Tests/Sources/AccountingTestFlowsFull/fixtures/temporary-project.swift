@@ -34,6 +34,18 @@ struct TemporaryProject {
             to: root.appendingPathComponent("entries")
         )
 
+        let transactions = source.appendingPathComponent("transactions")
+        if files.fileExists(atPath: transactions.path) {
+            try files.copyItem(
+                at: transactions,
+                to: root.appendingPathComponent("transactions")
+            )
+        }
+
+        guard source != example else {
+            return
+        }
+
         let entities = source.appendingPathComponent("config/entities")
         for folder in try files.contentsOfDirectory(at: entities, includingPropertiesForKeys: nil) {
             try files.copyItem(

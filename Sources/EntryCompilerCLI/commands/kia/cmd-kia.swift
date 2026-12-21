@@ -113,7 +113,7 @@ enum KIACommand: ArgumentCommand {
                 root: root,
                 filename: "kia-\(resolvedYear).pdf",
                 html: html,
-                margins: options.pdf.margins
+                options: options.pdf
             )
         }
     }

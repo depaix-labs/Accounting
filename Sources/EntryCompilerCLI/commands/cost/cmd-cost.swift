@@ -83,7 +83,7 @@ enum CostCommand: ArgumentCommand {
                 root: context.root,
                 filename: "\(current.assembled.current.range.filenameSlug())-cost-breakdown.pdf",
                 html: html,
-                margins: options.pdf.margins
+                options: options.pdf
             )
         }
     }

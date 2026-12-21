@@ -82,7 +82,7 @@ extension VATCommand {
                 root: context.root,
                 filename: "vat-audit-\(slug).pdf",
                 html: html,
-                margins: options.pdf.margins
+                options: options.pdf
             )
         }
     }

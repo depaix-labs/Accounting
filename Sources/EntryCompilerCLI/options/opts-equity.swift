@@ -10,7 +10,7 @@ struct EquityCommandOptions: Sendable, ArgumentParsed {
     var history: Bool
     var compare: Bool
     var byEntity: Bool
-    var pdf: Bool
+    var pdf: PDFOptions
     var trace: Bool
     var useAsync: Bool
 
@@ -45,8 +45,8 @@ struct EquityCommandOptions: Sendable, ArgumentParsed {
         @Flag("by-entity")
         var byEntity: Bool
 
-        @Flag("pdf")
-        var pdf: Bool
+        @Group("pdf")
+        var pdf: PDFOptions
 
         @Flag("trace")
         var trace: Bool

@@ -2,93 +2,133 @@ import Accounting
 import AccountingCompiler
 import Foundation
 import TestFlows
-import Writers
 
 extension AccountingTestFlowsSuite {
+    /// The example has one asset: 1200 with 20% residual over four years, from 1 April 2026: 20 a month.
     static var exampleDepreciationWriterFlow: TestFlow {
         TestFlow("accounting-example-depreciation-writer", tags: ["accounting", "example", "depreciation", "writer"]) {
-            Step("April writer posts once and subsequent runs preserve the ledger") {
-                let packageRoot = URL(fileURLWithPath: #filePath)
-                    .deletingLastPathComponent().deletingLastPathComponent()
-                    .deletingLastPathComponent().deletingLastPathComponent()
-                let exampleRoot = packageRoot.appendingPathComponent(
-                    "Fixtures/accounting-example", isDirectory: true
-                )
+            let timeZone = TimeZone(identifier: "Europe/Amsterdam")!
 
-                // Writer tests must never mutate the version-controlled example.
-                let fm = FileManager.default
-                let scratch = fm.temporaryDirectory.appendingPathComponent(
-                    "accounting-depreciation-writer-\(UUID().uuidString)", isDirectory: true
-                )
-                try fm.createDirectory(at: scratch, withIntermediateDirectories: true)
-                defer { try? fm.removeItem(at: scratch) }
-                let projectRoot = scratch.appendingPathComponent("project", isDirectory: true)
-                try fm.copyItem(at: exampleRoot, to: projectRoot)
-
+            @Sendable func plan(
+                _ project: TemporaryProject,
+                _ months: DepreciationMonths,
+                _ mode: DepreciationWriteMode = .append,
+                backup: Bool = false
+            ) async throws -> DepreciationWritePlan {
                 var calendar = Calendar(identifier: .gregorian)
-                let timezone = TimeZone(identifier: "Europe/Amsterdam")!
-                calendar.timeZone = timezone
-                let aprilStart = calendar.date(from: DateComponents(year: 2026, month: 4, day: 1))!
-                let mayStart = calendar.date(from: DateComponents(year: 2026, month: 5, day: 1))!
-                let generated = projectRoot.appendingPathComponent(
-                    "entries/2026/2/4/depreciation.ec"
-                )
-                let safe = SafeWriteOptions(
-                    existingFilePolicy: .overwrite,
-                    makeBackupOnOverride: false,
-                    whitespaceOnlyIsBlank: false,
-                    backupSuffix: "_previous_version.bak"
-                )
+                calendar.timeZone = timeZone
 
-                let first = try DepreciationAuditRunner.writeMissingForMonth(
-                    monthStart: aprilStart,
-                    projectRoot: projectRoot,
-                    tz: timezone,
+                return try DepreciationWriter.plan(
+                    try await project.compile(),
+                    project: EntryCompilerProject(root: project.root),
+                    months: months,
+                    mode: mode,
                     tolerance: 0,
-                    safe: safe
+                    calendar: calendar,
+                    backup: backup
                 )
-                try Expect.equal(first, 1, "example.writer-first-creates-one-entry")
-                try Expect.true(fm.fileExists(atPath: generated.path), "example.writer-generated-month-path")
-                let firstBytes = try Data(contentsOf: generated)
-                let firstText = String(decoding: firstBytes, as: UTF8.self)
-                try Expect.equal(
-                    firstText.components(separatedBy: "entry {").count - 1,
-                    1, "example.writer-one-entry-in-file"
-                )
-                try Expect.true(firstText.contains("debit = 20.00"), "example.writer-amount-debit")
-                try Expect.true(firstText.contains("credit = 20.00"), "example.writer-amount-credit")
-
-                let second = try DepreciationAuditRunner.writeMissingForMonth(
-                    monthStart: aprilStart,
-                    projectRoot: projectRoot,
-                    tz: timezone,
-                    tolerance: 0,
-                    safe: safe
-                )
-                try Expect.equal(second, 0, "example.writer-second-creates-nothing")
-                try Expect.equal(
-                    try Data(contentsOf: generated), firstBytes,
-                    "example.writer-second-preserves-file-bytes"
-                )
-
-                // An April-scoped audit must be fully reconciled; later months
-                // remain intentionally unposted in the example.
-                let report = try DepreciationAuditRunner.run(
-                    projectRoot: projectRoot,
-                    through: mayStart.addingTimeInterval(-1),
-                    options: .init(granularity: .monthly, tolerance: 0, calendar: calendar)
-                )
-                try Expect.equal(report.items.count, 1, "example.writer-april-audit-slice")
-                guard let item = report.items.first else {
-                    try Expect.true(false, "example.writer-april-audit-present")
-                    return
-                }
-                try Expect.equal(item.expected, Decimal(20), "example.writer-april-expected")
-                try Expect.equal(item.actual, Decimal(20), "example.writer-april-posted")
-                try Expect.equal(item.actualAutoGenerated, Decimal(20), "example.writer-april-auto-generated")
-                try Expect.equal(item.delta, Decimal(0), "example.writer-april-zero-deficit")
-                try Expect.equal(item.coverage.rawValue, "exact", "example.writer-april-exact")
             }
+
+            @Sendable func month(
+                _ month: Int
+            ) -> DepreciationMonths {
+                var calendar = Calendar(identifier: .gregorian)
+                calendar.timeZone = timeZone
+                return .month(calendar.date(from: DateComponents(year: 2026, month: month, day: 1))!)
+            }
+
+            @Sendable func text(
+                _ project: TemporaryProject,
+                _ path: String
+            ) throws -> String {
+                try String(contentsOf: project.root.appendingPathComponent(path), encoding: .utf8)
+            }
+
+            @Sendable func exists(
+                _ project: TemporaryProject,
+                _ path: String
+            ) -> Bool {
+                FileManager.default.fileExists(atPath: project.root.appendingPathComponent(path).path)
+            }
+
+            let april = "entries/2026/2/4/depreciation.ec"
+            let may = "entries/2026/2/5/depreciation.ec"
+
+            return [
+                Step("a plan changes nothing until it is applied, and then only once") {
+                    let project = try TemporaryProject(fixture: "accounting-example")
+                    defer { project.remove() }
+
+                    let first = try await plan(project, month(4))
+                    try Expect.equal(first.months.map(\.label), ["2026-04"], "plan.month")
+                    try Expect.equal(first.entryCount, 1, "plan.entries")
+                    try Expect.contains(first.diff(relativeTo: project.root), "b/\(april)", "plan.diff-names-the-file")
+                    try Expect.contains(first.diff(relativeTo: project.root), "debit = 20.00", "plan.diff-shows-the-amount")
+                    try Expect.true(!exists(project, april), "plan.writes-nothing")
+
+                    try first.apply()
+                    let written = try text(project, april)
+                    try Expect.contains(written, "date = 2026-04-30", "write.last-day-of-the-month")
+                    try Expect.contains(written, "credit = 20.00", "write.credit")
+
+                    try Expect.isEmpty(try await plan(project, month(4)).months, "write.nothing-left")
+                    try Expect.equal(try text(project, april), written, "write.file-unchanged")
+                },
+
+                Step("replacing keeps every entry and its id") {
+                    let project = try TemporaryProject(fixture: "accounting-example")
+                    defer { project.remove() }
+
+                    try await plan(project, month(4)).apply()
+                    let written = try text(project, april)
+
+                    // Correct already: there is nothing to replace.
+                    try Expect.isEmpty(try await plan(project, month(4), .replace).months, "replace.correct-file")
+
+                    // A wrong amount is replaced in full, not topped up.
+                    let file = project.root.appendingPathComponent(april)
+                    try written
+                        .replacingOccurrences(of: "20.00", with: "5.00")
+                        .write(to: file, atomically: true, encoding: .utf8)
+                    try await plan(project, month(4), .replace, backup: true).apply()
+                    try Expect.equal(try text(project, april), written, "replace.same-entry-same-id")
+                    let archive = project.root.appendingPathComponent("archive/trash/2026/2/4")
+                    let kept = try FileManager.default.contentsOfDirectory(at: archive, includingPropertiesForKeys: nil)
+                    try Expect.equal(kept.count, 1, "backup.one-file")
+                    try Expect.contains(try String(contentsOf: kept[0], encoding: .utf8), "debit = 5.00", "backup.old-version")
+                    try Expect.isEmpty(try await plan(project, month(4)).months, "backup.does-not-count")
+
+                    // An entry written by hand is never thrown away.
+                    try (written + "\nentry {\n    id = 99001\n    date = 2026-04-02\n    sort regular\n    details { By hand }\n}\n")
+                        .write(to: file, atomically: true, encoding: .utf8)
+                    do {
+                        _ = try await plan(project, month(4), .replace)
+                        try Expect.true(false, "replace.handwritten-must-throw")
+                    } catch DepreciationWriteError.handwritten(_, let ids) {
+                        try Expect.equal(ids, [99001], "replace.handwritten-ids")
+                    }
+                },
+
+                Step("all months get their own ids and are written together") {
+                    let project = try TemporaryProject(fixture: "accounting-example")
+                    defer { project.remove() }
+
+                    let all = try await plan(project, .all)
+                    try Expect.true(all.months.count > 1, "all.several-months")
+                    try all.apply()
+
+                    // Compiling again refuses duplicate ids.
+                    try Expect.isEmpty(try await plan(project, .all).months, "all.complete")
+                    try Expect.contains(try text(project, may), "date = 2026-05-31", "all.may")
+
+                    do {
+                        try "".write(to: project.root.appendingPathComponent(may), atomically: true, encoding: .utf8)
+                        try "// kept\n".write(to: project.root.appendingPathComponent(april), atomically: true, encoding: .utf8)
+                        _ = try await plan(project, .all, .create)
+                        try Expect.true(false, "create.must-throw")
+                    } catch DepreciationWriteError.fileExists {}
+                },
+            ]
         }
     }
 }

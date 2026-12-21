@@ -230,5 +230,8 @@ struct PDFOptions: ArgumentGroup {
     )
     var margins: Double
 
+    @Flag("dry-run", short: "n", help: "With --pdf: say which file would be written, without writing it.")
+    var dryRun: Bool
+
     init() {}
 }

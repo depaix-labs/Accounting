@@ -67,7 +67,7 @@ enum AssetsSharesCommand: ParsedArgumentCommand {
             root: context.root,
             filename: "\(slug).pdf",
             html: html,
-            margins: options.pdf.margins
+            options: options.pdf
         )
     }
 }
