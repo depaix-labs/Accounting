@@ -309,23 +309,7 @@ enum ECModelFixtures {
         _ source: String,
         fileURL: URL = transactionURL
     ) throws -> [Transaction] {
-        var lexer = EntryCompilerLexer(
-            source: source,
-            flavor: .transactions
-        )
-
-        let prepared = try lexer.prepareTokenStream(
-            filePath: fileURL.path
-        )
-
-        let parser = EntryCompilerTransactionsFileParser(
-            tokens: prepared.tokens,
-            fileURL: fileURL,
-            lineMap: prepared.lineMap,
-            spanMap: prepared.spanMap
-        )
-
-        return try parser.parseTransactionsFile()
+        try ECTransactionsReader(timeZone: utc).read(source, filePath: fileURL.path)
     }
 
     static func didThrow(

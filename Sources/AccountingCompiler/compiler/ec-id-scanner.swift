@@ -32,7 +32,7 @@ public enum IDScanner: Sendable {
         project: EntryCompilerProject,
         verbose: Bool = false
     ) throws -> Int {
-        let store = try EntryCompilerTransactionsLoader.load(from: project, verbose: verbose)
+        let store = try EntryCompilerTransactionsLoader.load(from: project, timeZone: EntryCompilerSettingsLoader.load(from: project, trace: false).entry.defaultTimezone, verbose: verbose)
         let latest = store.byID.keys.map(\.id).max() ?? 0
         return latest + 1
     }
@@ -55,7 +55,7 @@ public enum IDScanner: Sendable {
             ) // scans entries/*.ec
             return Array(Set(entries.compactMap { $0.id })).sorted()
         case .transaction:
-            let store = try EntryCompilerTransactionsLoader.load(from: project, verbose: verbose) // scans transactions/*.ec
+            let store = try EntryCompilerTransactionsLoader.load(from: project, timeZone: EntryCompilerSettingsLoader.load(from: project, trace: false).entry.defaultTimezone, verbose: verbose) // scans transactions/*.ec
             return Array(Set(store.byID.keys.map(\.id))).sorted()
         }
     }

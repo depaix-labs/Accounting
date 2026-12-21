@@ -5,6 +5,7 @@ import Foundation
 public enum EntryCompilerTransactionsLoader {
     public static func load(
         from project: EntryCompilerProject,
+        timeZone: TimeZone,
         verbose: Bool = false,
         trace: Bool = true
     ) throws -> TransactionStore {
@@ -12,24 +13,7 @@ public enum EntryCompilerTransactionsLoader {
         var txs: [Transaction] = []
         for url in try project.ecFileURLs(at: root) {
                 let src = try project.readECSource(at: url)
-                var lx = EntryCompilerLexer(source: src, flavor: .transactions)
-
-                let prepared = try lx.prepareTokenStream(
-                    filePath: url.path
-                )
-
-                let parser = EntryCompilerTransactionsFileParser(
-                    core: .init(
-                        tokens: prepared.tokens,
-                        filePath: url.path,
-                        lineMap: prepared.lineMap,
-                        spanMap: prepared.spanMap,
-                        verbose: verbose
-                    ),
-                    fileURL: url
-                )
-
-                let parsed = try parser.parseTransactionsFile()
+                let parsed = try ECTransactionsReader(timeZone: timeZone).read(src, filePath: url.path)
                 txs.append(contentsOf: parsed)
 
                 if verbose {
@@ -41,6 +25,7 @@ public enum EntryCompilerTransactionsLoader {
 
     public static func load(
         from project: EntryCompilerProject,
+        timeZone: TimeZone,
         verbose: Bool = false,
         trace: Bool = true
     ) async throws -> TransactionStore {
@@ -57,24 +42,7 @@ public enum EntryCompilerTransactionsLoader {
             for url in urls {
                 group.addTask {
                     let src = try project.readECSource(at: url)
-                    var lx = EntryCompilerLexer(source: src, flavor: .transactions)
-
-                    let prepared = try lx.prepareTokenStream(
-                        filePath: url.path
-                    )
-
-                    let parser = EntryCompilerTransactionsFileParser(
-                        core: .init(
-                            tokens: prepared.tokens,
-                            filePath: url.path,
-                            lineMap: prepared.lineMap,
-                            spanMap: prepared.spanMap,
-                            verbose: verbose
-                        ),
-                        fileURL: url
-                    )
-
-                    let parsed = try parser.parseTransactionsFile()
+                    let parsed = try ECTransactionsReader(timeZone: timeZone).read(src, filePath: url.path)
                     if verbose {
                         fputs("  ✓ \(url.lastPathComponent): \(parsed.count) txn(s)\n", stderr)
                     }

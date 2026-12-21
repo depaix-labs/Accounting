@@ -126,6 +126,45 @@ enum ParserParity {
         return (files, count, differences)
     }
 
+    static func compareTransactions(project root: URL) throws -> (files: Int, transactions: Int, differences: [Difference]) {
+        let project = EntryCompilerProject(root: root)
+        let settings = try EntryCompilerSettingsLoader.load(from: project, trace: false)
+        let reader = ECTransactionsReader(timeZone: settings.entry.defaultTimezone)
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        var differences: [Difference] = []
+        var files = 0
+        var count = 0
+
+        for url in try project.ecFileURLs(at: project.url(ProjectLayout.transactions)) {
+            files += 1
+            let source = try project.readECSource(at: url)
+            let name = url.path.replacingOccurrences(of: root.path + "/", with: "")
+            let before = Result { () throws -> [String] in
+                var lexer = EntryCompilerLexer(source: source, flavor: .transactions)
+                let prepared = try lexer.prepareTokenStream(filePath: url.path)
+                return try EntryCompilerTransactionsFileParser(
+                    core: .init(tokens: prepared.tokens, filePath: url.path, lineMap: prepared.lineMap, spanMap: prepared.spanMap),
+                    fileURL: url
+                ).parseTransactionsFile().map { String(decoding: try encoder.encode($0), as: UTF8.self) }
+            }
+            let after = Result { try reader.read(source, filePath: url.path).map { String(decoding: try encoder.encode($0), as: UTF8.self) } }
+
+            switch (before, after) {
+            case (.success(let old), .success(let new)):
+                count += old.count
+                if old != new { differences.append(.init(file: name, what: "\n    old \(old)\n    new \(new)")) }
+            case (.failure, .failure):
+                continue
+            case (.failure(let error), .success):
+                differences.append(.init(file: name, what: "only the old parser refuses: \(error)"))
+            case (.success, .failure(let error)):
+                differences.append(.init(file: name, what: "only the new parser refuses: \(error)"))
+            }
+        }
+        return (files, count, differences)
+    }
+
     /// The first field that differs, both ways.
     static func diff(_ a: Entry, _ b: Entry) -> String {
         let fields: [(String, String, String)] = [
@@ -176,6 +215,20 @@ extension AccountingTestFlowsSuite {
                     print("parity entities \(root.lastPathComponent): \(files) files, \(entities) entities, \(differences.count) differences")
                     for difference in differences.prefix(25) { print("  " + difference.description) }
                     try Expect.equal(differences.count, 0, "parity.entities.\(root.lastPathComponent)")
+                }
+            }
+            Step("the grammar reads every transaction like the old parser") {
+                var roots = [URL(fileURLWithPath: #filePath)
+                    .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+                    .deletingLastPathComponent().appendingPathComponent("Fixtures/accounting-example")]
+                if let extra = ProcessInfo.processInfo.environment["EC_PARITY_PROJECT"], !extra.isEmpty {
+                    roots.append(URL(fileURLWithPath: extra))
+                }
+                for root in roots {
+                    let (files, transactions, differences) = try ParserParity.compareTransactions(project: root)
+                    print("parity transactions \(root.lastPathComponent): \(files) files, \(transactions) transactions, \(differences.count) differences")
+                    for difference in differences.prefix(10) { print("  " + difference.description) }
+                    try Expect.equal(differences.count, 0, "parity.transactions.\(root.lastPathComponent)")
                 }
             }
         }

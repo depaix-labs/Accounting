@@ -104,6 +104,7 @@ public struct EntryCompileDriver {
             vprint(verbose, "▶ Transactions …")
             transactions = try EntryCompilerTransactionsLoader.load(
                 from: project,
+                timeZone: settings.entry.defaultTimezone,
                 verbose: verbose,
                 trace: setting.loc_trace
             )
@@ -198,6 +199,7 @@ extension EntryCompileDriver {
             vprint(verbose, "▶ Transactions …")
             transactions = try await EntryCompilerTransactionsLoader.load(
                 from: project,
+                timeZone: settings.entry.defaultTimezone,
                 verbose: verbose,
                 trace: setting.loc_trace
             )

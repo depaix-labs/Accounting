@@ -315,4 +315,46 @@ public enum ECGrammar {
             word: "identifier"
         )
     }
+
+    /// `transactions/**.ec`: a list of `transaction { … }`.
+    public static func transactions() throws -> Grammar.Language {
+        try Grammar.Language(
+            name: "ec_transactions",
+            start: "source_file",
+            productions: [
+                .init(name: "source_file", expression: many(p("transaction"))),
+                .init(name: "transaction", expression: block("transaction", p("transaction_item"))),
+                .init(name: "transaction_item", expression: any(
+                    seq(l("id"), l("="), .field("id", t("number"))),
+                    p("date_field"),
+                    seq(l("source"), l("="), .field("source", any(t("identifier"), t("quoted")))),
+                    seq(l("status"), l("="), .field("status", any(t("identifier"), t("quoted")))),
+                    p("identifiers"),
+                    p("amount"),
+                    t("free_text"),
+                    p("counterparty"),
+                    p("metadata")
+                )),
+                .init(name: "date_field", expression: seq(l("date"), any(
+                    seq(l("="), p("date_value")),
+                    seq(l("infer"), .field("infer", t("number")))
+                ))),
+                .init(name: "identifiers", expression: block(
+                    "identifiers",
+                    seq(.field("key", any(l("platform_account_id"), l("platform_transaction_id"))), l("="),
+                        .field("value", any(t("number"), t("identifier"), t("quoted"))))
+                )),
+                .init(name: "amount", expression: block(
+                    "amount",
+                    seq(.field("key", any(l("currency"), l("gross"), l("fee"), l("net"))), l("="),
+                        .field("value", any(t("number"), t("identifier"), t("quoted"))))
+                )),
+                // Read like metadata: name = words or { words }, iban = …, bic = ….
+                .init(name: "counterparty", expression: block("counterparty", p("meta_token"))),
+            ] + shared,
+            terminals: terminals,
+            extras: extras,
+            word: "identifier"
+        )
+    }
 }
