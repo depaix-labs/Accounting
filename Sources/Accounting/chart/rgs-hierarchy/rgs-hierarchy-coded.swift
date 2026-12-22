@@ -24,28 +24,58 @@ public enum RGSIdentifierHierarchy {
     /// Build child→parent strictly from:
     ///   - code prefix: parent.code is a proper prefix of child.code
     ///   - level rule:  parent.level == child.level - 1
+    ///
+    /// Candidates are found by looking up each prefix of the child's code at the level above, not by
+    /// scanning that level: linear in the number of nodes instead of quadratic.
     public static func build(from nodes: [RGSNode]) -> Result {
-        let byLevel = Dictionary(grouping: nodes, by: { $0.level })
+        struct Peer {
+            let order: Int
+            let id: Int
+            let code: String
+        }
+
+        // Per level, per code: the nodes with that code, in input order.
+        var byLevelCode: [UInt8: [Substring: [Peer]]] = [:]
+        for (order, n) in nodes.enumerated() {
+            let code = n.codes.code
+            byLevelCode[n.level, default: [:]][code[...], default: []].append(Peer(order: order, id: n.id, code: code))
+        }
+
         var parentById: [Int:Int?] = [:]
         var problems: [Problem] = []
+        parentById.reserveCapacity(nodes.count)
 
-        for n in nodes {
-            if n.level <= 1 { parentById[n.id] = nil; continue }
-            let wantLevel = n.level &- 1
-            let peers = byLevel[wantLevel] ?? []
-            let cands = peers.filter { n.codes.code.hasPrefix($0.codes.code) && $0.id != n.id }
+        for index in nodes.indices {
+            let level = nodes[index].level
+            let id = nodes[index].id
+            let code = nodes[index].codes.code
+            if level <= 1 { parentById[id] = nil; continue }
+            let wantLevel = level &- 1
+            var cands: [Peer] = []
+            if let peers = byLevelCode[wantLevel] {
+                var end = code.startIndex
+                while true {
+                    // Every prefix, the empty one and the whole code included, as `hasPrefix` matches them.
+                    if let found = peers[code[code.startIndex..<end]] {
+                        cands.append(contentsOf: found.lazy.filter { $0.id != id })
+                    }
+                    guard end < code.endIndex else { break }
+                    end = code.index(after: end)
+                }
+            }
+            cands.sort { $0.order < $1.order }
 
             switch cands.count {
             case 0:
-                problems.append(.init(childId: n.id, childCode: n.codes.code, childLevel: n.level, kind: .noParent(level: wantLevel)))
-                parentById[n.id] = nil
+                problems.append(.init(childId: id, childCode: code, childLevel: level, kind: .noParent(level: wantLevel)))
+                parentById[id] = nil
             case 1:
-                parentById[n.id] = cands[0].id
+                parentById[id] = cands[0].id
             default:
-                let best = cands.max(by: { $0.codes.code.count < $1.codes.code.count })!
-                problems.append(.init(childId: n.id, childCode: n.codes.code, childLevel: n.level,
-                                      kind: .multipleParents(level: wantLevel, candidates: cands.map { $0.codes.code }.sorted())))
-                parentById[n.id] = best.id
+                let best = cands.max(by: { $0.code.count < $1.code.count })!
+                problems.append(.init(childId: id, childCode: code, childLevel: level,
+                                      kind: .multipleParents(level: wantLevel, candidates: cands.map { $0.code }.sorted())))
+                parentById[id] = best.id
             }
         }
         return .init(parentById: parentById, problems: problems)

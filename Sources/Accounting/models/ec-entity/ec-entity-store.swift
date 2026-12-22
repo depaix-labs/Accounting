@@ -4,12 +4,39 @@ import Position
 public struct EntityStore: Sendable, Codable {
     public let byFull: [EntityKey: EntityDef]
     public let byAlias: [String: [EntityKey]]
+    /// Every entity numbered from 1 in the order of its full identifier; reports key owners by it.
+    /// Made once: it was sorted again on every lookup, once per entry line.
+    public let idIndex: [EntityKey: Int]
 
     public init(_ map: [EntityKey: EntityDef]) {
         self.byFull = map
         var idx: [String:[EntityKey]] = [:]
         for k in map.keys { idx[k.alias.name, default: []].append(k) }
         self.byAlias = idx
+        var ids: [EntityKey: Int] = [:]
+        ids.reserveCapacity(map.count)
+        for (offset, key) in map.keys
+            .map({ ($0, $0.identifier(displaying: .fullchain)) })
+            .sorted(by: { $0.1 < $1.1 })
+            .enumerated()
+        {
+            ids[key.0] = offset + 1
+        }
+        self.idIndex = ids
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case byFull
+    }
+
+    public init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.init(try container.decode([EntityKey: EntityDef].self, forKey: .byFull))
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(byFull, forKey: .byFull)
     }
 
     public func resolve(_ ref: EntityRef, at loc: Position?) throws -> EntityDef {
@@ -154,18 +181,6 @@ public struct EntityStoreBuilder {
 }
 
 public extension EntityStore {
-    var idIndex: [EntityKey: Int] {
-        var out: [EntityKey: Int] = [:]
-        var next = 1
-        for k in byFull.keys.sorted(by: {
-            $0.identifier(displaying: .fullchain) < $1.identifier(displaying: .fullchain)
-        }) {
-            out[k] = next
-            next += 1
-        }
-        return out
-    }
-
     /// Every owner with a share on `date`. Together they have 100%; `validateOwnership` checks that.
     func ownershipSlices(asOf date: Date) -> [OwnershipSlice] {
         let idx = idIndex
