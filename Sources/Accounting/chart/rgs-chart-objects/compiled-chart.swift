@@ -6,7 +6,10 @@ public struct CompiledChart: Sendable, Codable {
     public let version: ChartVersion           // 3.8
     public let nodes: [RGSNode]                // leaf + intermediate + whatever you want (even just leaves)
     public let index: RGSIndex?
-    
+    /// What is derived from this chart (lookup tables, groupings, the enriched index), made once and
+    /// shared by every copy: a chart never changes, and each period used to derive them again.
+    public let derived: ChartDerivations
+
     internal init(
         name: String,                    // "RGS-DutchGAAP-2025 (v3.8)",
         version: ChartVersion,           // 3.8,
@@ -17,6 +20,7 @@ public struct CompiledChart: Sendable, Codable {
         self.version = version
         self.nodes = nodes
         self.index = index
+        self.derived = ChartDerivations()
     }
 
     public init(
@@ -33,6 +37,13 @@ public struct CompiledChart: Sendable, Codable {
     /// enrichment requests must rebuild from authoritative nodes.
     public func ensuringIndex(enrichNodes: Bool = false, strict: Bool = false) throws -> CompiledChart {
         if index != nil && !enrichNodes && !strict { return self }
+        // Rebuilt from the nodes, never from an existing index; once per chart, as the nodes don't change.
+        return try derived.value("ensuringIndex.\(enrichNodes).\(strict)") {
+            try rebuildingIndex(enrichNodes: enrichNodes, strict: strict)
+        }
+    }
+
+    private func rebuildingIndex(enrichNodes: Bool, strict: Bool) throws -> CompiledChart {
 
         // Build index (optionally enrich nodes)
         let (builtIndex, enrichedNodes) = try RGSIndex.build(from: nodes, enrichNodes: enrichNodes, strict: strict)
@@ -56,5 +67,28 @@ public struct CompiledChart: Sendable, Codable {
         // `index` is serialized for compatibility but remains derived data.
         // Never trust a persisted cache over the decoded chart nodes.
         self = try CompiledChart(name: name, version: version, nodes: nodes)
+    }
+}
+
+/// Values derived from one chart, by key. Each is made by the first caller and kept; a race at most
+/// makes one twice. Derived from immutable nodes, so it is never stale.
+public final class ChartDerivations: @unchecked Sendable {
+    private let lock = NSLock()
+    private var values: [String: any Sendable] = [:]
+
+    public init() {}
+
+    public func value<T: Sendable>(_ key: String, _ make: () throws -> T) rethrows -> T {
+        lock.lock()
+        if let found = values[key] as? T {
+            lock.unlock()
+            return found
+        }
+        lock.unlock()
+        let made = try make()
+        lock.lock()
+        defer { lock.unlock() }
+        values[key] = made
+        return made
     }
 }

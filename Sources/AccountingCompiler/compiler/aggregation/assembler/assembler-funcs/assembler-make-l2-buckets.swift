@@ -2,9 +2,19 @@ import Accounting
 import Foundation
 
 extension RGSAssembler {
+    /// Once per chart and equity code; see `CompiledChart.derived`.
     public static func makeL2Buckets(
         chart: CompiledChart,
         defaultEquityCode: String = "BEiv"
+    ) throws -> L2Buckets {
+        try chart.derived.value("RGSAssembler.makeL2Buckets.\(defaultEquityCode)") {
+            try buildL2Buckets(chart: chart, defaultEquityCode: defaultEquityCode)
+        }
+    }
+
+    private static func buildL2Buckets(
+        chart: CompiledChart,
+        defaultEquityCode: String
     ) throws -> L2Buckets {
         let maps = try makeMaps(from: chart)
 

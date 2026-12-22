@@ -2,7 +2,12 @@ import Accounting
 import Foundation
 
 extension RGSAssembler {
+    /// Once per chart; see `CompiledChart.derived`.
     public static func makeMaps(from ch: CompiledChart) throws -> RGSAssemblerResult {
+        try ch.derived.value("RGSAssembler.makeMaps") { try buildMaps(from: ch) }
+    }
+
+    private static func buildMaps(from ch: CompiledChart) throws -> RGSAssemblerResult {
         guard let index = ch.index else { throw RGSAssemblerError.missingIndex }
 
         let nodes = ch.nodes
