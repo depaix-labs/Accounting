@@ -31,6 +31,8 @@ public struct V2Books: Sendable {
     public let ledger: AccountingV2.Ledger
     /// Where `ec` puts profit and opening equity.
     public let equityOpening: AccountingV2.Account.Reference
+    /// The v2 reference of every entity `ec` knows.
+    public let references: [EntityKey: AccountingV2.Entity.Reference]
     /// Entries without lines (kept with a reason) are left out; they change nothing.
     public let skippedEntries: Int
 
@@ -57,7 +59,7 @@ public struct V2Books: Sendable {
                 accounts.append(try AccountingV2.Account(.init(
                     code: code,
                     label: node.labels.short.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : node.labels.short,
-                    category: node.postable ? Self.category(node) : nil,
+                    category: node.postable ? Self.category(node, drawings: business.capitalRoots.drawingRootCode) : nil,
                     postable: node.postable
                 )))
             } catch {
@@ -214,13 +216,16 @@ public struct V2Books: Sendable {
         self.entities = registry
         self.ownership = ownership
         self.equityOpening = equity
+        self.references = references
         self.skippedEntries = skipped
     }
 
     /// RGS: under B, `BEiv` is equity and `BVrz`, `BLas`, `BSch` are liabilities; under W, an
     /// account that is credited by nature is revenue, otherwise an expense.
-    static func category(_ node: RGSNode) -> AccountingV2.AccountCategory {
+    /// Private drawings (`BEivKapPro` for a VOF) are V2's dividends: owners take them out of equity.
+    static func category(_ node: RGSNode, drawings: String) -> AccountingV2.AccountCategory {
         let code = node.codes.code
+        if code.hasPrefix(drawings) { return .dividends }
         if code.hasPrefix("B") {
             if code.hasPrefix("BEiv") { return .equity }
             if ["BVrz", "BLas", "BSch"].contains(where: code.hasPrefix) { return .liabilities }
