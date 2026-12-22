@@ -34,6 +34,7 @@ enum AccountingTestFlowsSuite: TestFlowRegistry {
         resolvedPostingRollupFlow,
         accountingEntityIdentitiesFlow,
         accountingInputIntegrityFlow,
+        accountingChecksFlow,
         accountingInvarianceFlow,
         periodRequestFlow,
         vatQuarterOracleFlow,

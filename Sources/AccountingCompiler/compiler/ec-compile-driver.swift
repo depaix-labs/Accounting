@@ -42,6 +42,8 @@ public struct EntryCompileDriver {
         /// Empty when the setting leaves out linking.
         public let linked: [LinkedEntry]
         public let profitSplit: ProfitSplitRule
+        /// From the checks in the settings; an error is thrown instead.
+        public let warnings: [CompileWarning]
 
         public init(
             entities: EntityStore,
@@ -49,7 +51,8 @@ public struct EntryCompileDriver {
             transactions: TransactionStore,
             entries: [Entry],
             linked: [LinkedEntry],
-            profitSplit: ProfitSplitRule = .by_date
+            profitSplit: ProfitSplitRule = .by_date,
+            warnings: [CompileWarning] = []
         ) {
             self.entities = entities
             self.accounts = accounts
@@ -57,6 +60,7 @@ public struct EntryCompileDriver {
             self.entries = entries
             self.linked = linked
             self.profitSplit = profitSplit
+            self.warnings = warnings
         }
     }
 
@@ -147,7 +151,8 @@ public struct EntryCompileDriver {
             transactions: transactions,
             entries: entries,
             linked: linked,
-            profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date
+            profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date,
+            warnings: try checks(linked, settings: settings)
         )
     }
 }
@@ -242,7 +247,22 @@ extension EntryCompileDriver {
             transactions: transactions,
             entries: entries,
             linked: linked,
-            profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date
+            profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date,
+            warnings: try checks(linked, settings: settings)
         )
+    }
+}
+
+extension EntryCompileDriver {
+    /// The checks of the settings over the linked entries: warnings, or an error at `error`.
+    public static func checks(
+        _ linked: [LinkedEntry],
+        settings: EntryCompilerSettings
+    ) throws -> [CompileWarning] {
+        let zero = settings.checks.zeroAmounts == .allow ? [] : CompileWarning.zeroAmounts(in: linked)
+        if settings.checks.zeroAmounts == .error, !zero.isEmpty {
+            throw CompileWarningsError(warnings: zero)
+        }
+        return zero
     }
 }

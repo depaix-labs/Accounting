@@ -51,6 +51,7 @@ enum EntryCompilerCommandContextBuilder {
         )
 
         EntryPlaceholderCLIReporter.emit(entries: result.entries, verbose: verbose)
+        try CompileWarningsReporter.report(result, settings: settings, project: project)
 
         return EntryCompilerCommandContext(
             root: root,

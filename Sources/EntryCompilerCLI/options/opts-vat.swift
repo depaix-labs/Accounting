@@ -211,6 +211,9 @@ struct ProjectOptions: ArgumentGroup {
     )
     var path: String?
 
+    @Flag("warnings-as-errors", help: "Stop at a warning, as at an error.")
+    var warningsAsErrors: Bool
+
     init() {}
 
     var resolvedPath: String {

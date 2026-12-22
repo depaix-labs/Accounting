@@ -169,6 +169,7 @@ enum DepreciationCommand: BoundArgumentCommand {
             )
 
             EntryPlaceholderCLIReporter.emit(entries: compiled.entries, verbose: options.verbose)
+            try CompileWarningsReporter.report(compiled, settings: settings, project: options.project)
 
             let calendar = periodCalendar(timeZone: settings.entry.defaultTimezone)
 

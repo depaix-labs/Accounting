@@ -21,6 +21,7 @@ public struct ECSettingsReader: Sendable {
         var entry: EntrySettings?
         var aggregation: AggregationSettings?
         var statementData: StatementDataSettings?
+        var checks = CheckSettings()
 
         for item in root.all("settings_item").compactMap(\.children.first) {
             switch item.name {
@@ -32,6 +33,17 @@ public struct ECSettingsReader: Sendable {
                 entry = EntrySettings(defaultTimezone: zone)
             case "aggregation":
                 aggregation = try self.aggregation(item, in: syntax)
+            case "checks":
+                for (key, value) in zip(item.fields("key"), item.fields("value")) {
+                    if key.text == "zero_amounts" {
+                        guard let level = CheckSettings.Level(rawValue: text(value)) else {
+                            throw syntax.fail("Expected allow, warning or error, but found '\(text(value))'.", at: value)
+                        }
+                        checks.zeroAmounts = level
+                    } else {
+                        checks.warningsAsErrors = try bool(value, in: syntax)
+                    }
+                }
             default:
                 statementData = try self.statementData(item, in: syntax)
             }
@@ -43,7 +55,7 @@ public struct ECSettingsReader: Sendable {
         guard let aggregation else {
             throw syntax.fail("The settings need aggregation { include_previous_periods = … }.", at: root)
         }
-        return EntryCompilerSettings(entry: entry, aggregation: aggregation, statementData: statementData)
+        return EntryCompilerSettings(entry: entry, aggregation: aggregation, statementData: statementData, checks: checks)
     }
 
     /// Text as written: a word, a number with its digits (`01234567` keeps its 0), or quoted text.

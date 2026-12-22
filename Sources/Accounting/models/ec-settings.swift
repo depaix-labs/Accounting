@@ -4,15 +4,18 @@ public struct EntryCompilerSettings: Codable, Sendable {
     public var entry: EntrySettings
     public var aggregation: AggregationSettings
     public var statementData: StatementDataSettings?
-    
+    public var checks: CheckSettings
+
     public init(
         entry: EntrySettings,
         aggregation: AggregationSettings,
-        statementData: StatementDataSettings? = nil
+        statementData: StatementDataSettings? = nil,
+        checks: CheckSettings = .init()
     ) {
         self.entry = entry
         self.statementData = statementData
         self.aggregation = aggregation
+        self.checks = checks
     }
 
     public func makeEquityRollforwardConfig(
@@ -212,5 +215,27 @@ public struct StatementEntityPath: Codable, Sendable, Hashable {
         segments: [String]
     ) {
         self.segments = segments
+    }
+}
+
+/// What `ec` reports about books that compile, from `checks { … }` in the settings.
+public struct CheckSettings: Codable, Sendable, Equatable {
+    public enum Level: String, Codable, Sendable, CaseIterable {
+        case allow
+        case warning
+        case error
+    }
+
+    /// A line of 0 changes nothing; this says whether `ec` mentions it.
+    public var zeroAmounts: Level
+    /// Every warning stops the command, as an error does. `--warnings-as-errors` does the same once.
+    public var warningsAsErrors: Bool
+
+    public init(
+        zeroAmounts: Level = .allow,
+        warningsAsErrors: Bool = false
+    ) {
+        self.zeroAmounts = zeroAmounts
+        self.warningsAsErrors = warningsAsErrors
     }
 }

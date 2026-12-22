@@ -367,7 +367,11 @@ public enum ECGrammar {
             start: "source_file",
             productions: [
                 .init(name: "source_file", expression: block("settings", p("settings_item"))),
-                .init(name: "settings_item", expression: any(p("entry_settings"), p("aggregation"), p("statement_data"))),
+                .init(name: "settings_item", expression: any(p("entry_settings"), p("aggregation"), p("statement_data"), p("checks"))),
+                .init(name: "checks", expression: block(
+                    "checks",
+                    seq(.field("key", any(l("zero_amounts"), l("warnings_as_errors"))), l("="), .field("value", value))
+                )),
                 .init(name: "entry_settings", expression: block(
                     "entry", seq(l("default_timezone"), l("="), .field("timezone", t("identifier")))
                 )),
