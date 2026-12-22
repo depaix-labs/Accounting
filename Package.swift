@@ -21,6 +21,7 @@ let package = Package(
             name: "AccountingV2",
             targets: ["AccountingV2"]
         ),
+        .library(name: "AccountingV2Books", targets: ["AccountingV2Books"]),
         .library(name: "AccountingSyntax", targets: ["AccountingSyntax"]),
 
         .executable(
@@ -141,6 +142,13 @@ let package = Package(
             ],
         ),
         .target(
+            name: "AccountingV2Books",
+            dependencies: [
+                "AccountingCompiler",
+                "AccountingV2",
+            ]
+        ),
+        .target(
             name: "AccountingV2",
             dependencies: [
                 "AccountingValues",
@@ -173,6 +181,8 @@ let package = Package(
             name: "ec_v2",
             dependencies: [
                 "AccountingV2",
+                "AccountingV2Books",
+                "AccountingCompiler",
                 "AccountingV2Fixtures",
                 .product(name: "Arguments", package: "Arguments")
             ],

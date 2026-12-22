@@ -86,11 +86,10 @@ extension AccountingTestFlowsSuite {
                         account: unknown, direction: .debit, amount: 100
                     )
                 }
-                try Expect.throwsError("zero amount") {
-                    _ = try fixture.line(
+                // A line of 0 adds nothing; ec reports it according to its settings.
+                _ = try fixture.line(
                         account: fixture.bank, direction: .debit, amount: 0
                     )
-                }
                 try Expect.throwsError("negative amount") {
                     _ = try fixture.line(
                         account: fixture.bank, direction: .debit, amount: -100

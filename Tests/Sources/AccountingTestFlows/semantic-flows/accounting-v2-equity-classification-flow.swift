@@ -83,7 +83,7 @@ private func correctionAnchor(
             inputs: []
         )
     )
-    return try Equity.Anchor(position: position, account: fixture.equity)
+    return try Equity.Anchor(position: position, account: fixture.equity, owners: v2TestOwners(position))
 }
 
 private func correctionProfit(

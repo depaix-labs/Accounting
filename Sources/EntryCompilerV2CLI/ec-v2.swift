@@ -15,7 +15,8 @@ enum EntryCompilerV2Command: ArgumentCommand {
         V2WindowsCommand.self,
         V2PositionsCommand.self,
         V2BoundedCommand.self,
-        V2ComparativeCommand.self
+        V2ComparativeCommand.self,
+        V2BooksCommand.self
     ]
 }
 

@@ -35,7 +35,7 @@ private func equityPrior(
             inputs: []
         )
     )
-    return try Equity.Anchor(position: state, account: fixture.equity)
+    return try Equity.Anchor(position: state, account: fixture.equity, owners: v2TestOwners(state))
 }
 
 private func equityOwnership(_ fixture: V2ClosingFixture) throws -> Ownership.Structure {
@@ -148,7 +148,7 @@ extension AccountingTestFlowsSuite {
                 let anchor = try equityPrior(fixture, ledger: ledger)
                 let allocation = try equityProfit(fixture, period: equityCurrent(ledger))
                 try Expect.throwsError("asset account is not an owner capital anchor") {
-                    _ = try Equity.Anchor(position: anchor.position, account: fixture.bank)
+                    _ = try Equity.Anchor(position: anchor.position, account: fixture.bank, owners: v2TestOwners(anchor.position))
                 }
                 try Expect.throwsError("bank cannot be a contribution account") {
                     _ = try Equity.Rollforward().evaluate(.init(
@@ -179,4 +179,9 @@ extension AccountingTestFlowsSuite {
             }
         }
     }
+}
+
+/// The owners of the v2 test fixtures: the entities of class person, family owner.
+func v2TestOwners(_ position: PositionState) -> Set<Entity.Reference> {
+    Set(position.entities.all.map(\.reference).filter { $0.class == "person" && $0.family == "owner" })
 }

@@ -221,7 +221,7 @@ extension AccountingTestFlowsSuite {
                 try Expect.equal(original.adjustmentTotal, 0, "no implicit reallocation")
             }
 
-            Step("expired routes and inactive owners cannot absorb recorded balances") {
+            Step("an ended pool keeps its last route; inactive owners absorb nothing") {
                 let fixture = try ownershipStructureFixture()
                 let inception = try ownershipStructureDate("2020-02-01")
                 let ended = try ownershipStructureDate("2025-09-18")
@@ -230,9 +230,9 @@ extension AccountingTestFlowsSuite {
                 try Expect.throwsError("positive pool capital without an initial route") {
                     _ = try fixture.structure.distribute([fixture.pool: 10], at: inception)
                 }
-                try Expect.throwsError("abolished pool capital requires an explicit route") {
-                    _ = try fixture.structure.distribute([fixture.pool: 10], at: ended)
-                }
+                // Once its share has ended, what was booked on the pool follows its last division.
+                let abolished = try fixture.structure.distribute([fixture.pool: 10], at: ended)
+                try Expect.equal(abolished.effectiveTotal, 10, "abolished pool capital follows its last route")
                 try Expect.throwsError("new owner is inactive before initial date") {
                     _ = try fixture.structure.distribute(
                         [fixture.entrant: 5], at: try ownershipStructureDate("2023-06-01")

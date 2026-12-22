@@ -93,7 +93,7 @@ private func reattributionFixture(
             inputs: []
         )
     )
-    let anchor = try Equity.Anchor(position: position, account: fixture.equity)
+    let anchor = try Equity.Anchor(position: position, account: fixture.equity, owners: v2TestOwners(position))
 
     let inception = try reattributionDate("2025-01-01")
     let current = try reattributionDate("2026-01-01")

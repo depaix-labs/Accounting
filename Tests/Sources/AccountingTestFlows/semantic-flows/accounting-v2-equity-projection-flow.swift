@@ -115,7 +115,7 @@ private func projectionRollforward(
         )
     ))
     return try Equity.Rollforward().evaluate(.init(
-        anchor: Equity.Anchor(position: state, account: fixture.equity),
+        anchor: Equity.Anchor(position: state, account: fixture.equity, owners: v2TestOwners(state)),
         allocation: allocation,
         contributions: [fixture.equity],
         drawings: [fixture.dividends]
@@ -197,7 +197,7 @@ private func projectionPostedRollforward(
         )
     ))
     return try Equity.Rollforward().evaluate(.init(
-        anchor: Equity.Anchor(position: state, account: fixture.equity),
+        anchor: Equity.Anchor(position: state, account: fixture.equity, owners: v2TestOwners(state)),
         allocation: allocation,
         drawings: [fixture.dividends]
     ))
@@ -318,14 +318,19 @@ extension AccountingTestFlowsSuite {
                 try Expect.equal(result.adjustmentTotal, 0, "conservation")
             }
 
-            Step("expired capital routes reject, earned profit remains attributed") {
+            Step("an ended route still carries capital, earned profit remains attributed") {
                 let fixture = try V2ClosingFixture()
                 let capital = try projectionRollforward(
                     fixture, contributes: true, expires: true, attribution: .declared
                 )
-                try Expect.throwsError("recorded capital with expired route rejects") {
-                    _ = try Equity.Projection().evaluate(.init(rollforward: capital))
-                }
+                // Capital recorded on the pool follows its last route after the pool has ended.
+                let routed = try Equity.Projection().evaluate(.init(rollforward: capital))
+                try Expect.equal(routed.adjustmentTotal, 0, "routing recorded capital moves nothing out of equity")
+                try Expect.equal(
+                    routed.effectiveClosing.values.reduce(Decimal.zero, +),
+                    routed.directClosing.values.reduce(Decimal.zero, +),
+                    "all capital stays with someone"
+                )
                 let onlyProfit = try projectionRollforward(
                     fixture, expires: true, attribution: .declared
                 )

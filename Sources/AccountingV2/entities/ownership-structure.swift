@@ -20,7 +20,6 @@ public extension Ownership {
 
         public enum Error: Swift.Error, Equatable, Sendable {
             case emptyPortfolio
-            case nonOwner(Entity.Reference)
             case unknownCollapse(Entity.Reference)
             case invalidTotal(date: Date, total: Decimal)
             case incompleteDivision(owner: Entity.Reference, date: Date, total: Decimal)
@@ -47,11 +46,6 @@ public extension Ownership {
         public init(_ raw: Raw) throws(Error) {
             guard !raw.portfolio.histories.isEmpty else {
                 throw .emptyPortfolio
-            }
-            for history in raw.portfolio.histories {
-                guard history.owner.class == "person", history.owner.family == "owner" else {
-                    throw .nonOwner(history.owner)
-                }
             }
             for owner in raw.collapsing {
                 guard raw.portfolio.history(for: owner) != nil else {

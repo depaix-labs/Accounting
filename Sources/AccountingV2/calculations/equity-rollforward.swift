@@ -8,10 +8,13 @@ public extension Equity {
         public struct Raw: Sendable {
             public let position: PositionState
             public let account: Account.Reference
+            /// The entities with an ownership history; capital on any other is an error.
+            public let owners: Set<Entity.Reference>
 
-            public init(position: PositionState, account: Account.Reference) {
+            public init(position: PositionState, account: Account.Reference, owners: Set<Entity.Reference>) {
                 self.position = position
                 self.account = account
+                self.owners = owners
             }
         }
 
@@ -33,8 +36,7 @@ public extension Equity {
                 let signed = raw.position.amount(
                     for: raw.account, entity: entity.reference
                 )?.total ?? 0
-                guard entity.reference.class == "person",
-                      entity.reference.family == "owner" else {
+                guard raw.owners.contains(entity.reference) else {
                     if signed != 0 {
                         throw .unassignedCapital(entity.reference, signed)
                     }
@@ -47,8 +49,8 @@ public extension Equity {
             self.amounts = amounts
         }
 
-        public init(position: PositionState, account: Account.Reference) throws(Error) {
-            try self.init(.init(position: position, account: account))
+        public init(position: PositionState, account: Account.Reference, owners: Set<Entity.Reference>) throws(Error) {
+            try self.init(.init(position: position, account: account, owners: owners))
         }
 
         public var total: Decimal {

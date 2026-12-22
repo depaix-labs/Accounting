@@ -4,7 +4,7 @@ import Foundation
 /// Shared RGS opening-account destination policy.
 /// Source movements are not mutated; this resolves only their derived
 /// opening-balance presentation destinations.
-struct RGSOpeningRouter {
+public struct RGSOpeningRouter: Sendable {
     let kindById: [Int: StatementKind]
     let parentById: [Int: Int]
     let codeById: [Int: String]
@@ -15,7 +15,7 @@ struct RGSOpeningRouter {
     let equityOpeningId: Int?
     let exceptionAnchorIds: [Int]
 
-    init(
+    public init(
         chart: CompiledChart,
         index: RGSIndex,
         maps: RGSAssemblerResult,
@@ -59,7 +59,7 @@ struct RGSOpeningRouter {
         }
     }
 
-    var equityTarget: Int? {
+    public var equityTarget: Int? {
         equityOpeningId ?? equityAnchorId
     }
 
@@ -81,7 +81,8 @@ struct RGSOpeningRouter {
         return nil
     }
 
-    func destination(for id: Int) -> Int {
+    /// Where the opening balance of account `id` is shown.
+    public func destination(for id: Int) -> Int {
         let code = codeById[id] ?? ""
         let label = labelById[id] ?? ""
 

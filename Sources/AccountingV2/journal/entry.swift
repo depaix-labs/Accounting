@@ -50,7 +50,7 @@ public struct Entry: Invariant, Sendable {
             case nonPostableAccount(Account.Reference)
             case missingAccountCategory(Account.Reference)
             case unknownEntity(Entity.Reference)
-            case nonPositiveAmount
+            case negativeAmount
         }
 
         public let account: Account.Reference
@@ -71,8 +71,9 @@ public struct Entry: Invariant, Sendable {
             guard raw.entities.entity(raw.entity) != nil else {
                 throw .unknownEntity(raw.entity)
             }
-            guard raw.amount > 0 else {
-                throw .nonPositiveAmount
+            // A line of 0 adds nothing; ec reports it according to its settings.
+            guard raw.amount >= 0 else {
+                throw .negativeAmount
             }
 
             self.account = raw.account

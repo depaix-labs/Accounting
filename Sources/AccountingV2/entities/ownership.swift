@@ -181,10 +181,17 @@ public extension Ownership {
             return lower == 0 ? nil : changes[lower - 1]
         }
 
-        /// The latest change decides: without divisions of its own there are none, also when an
-        /// earlier change had them. `ec` keeps dividing an ended share's balance instead.
+        /// The division in force on `date`. A later change with a share replaces it. Once the share
+        /// has ended (0%, without a division of its own), the last one still applies to what was
+        /// booked before, or that balance would be stranded. As in `ec`.
         public func divisions(at date: Date) -> [Division] {
-            change(at: date)?.divisions ?? []
+            guard let current = change(at: date) else { return [] }
+            guard current.state.share.fraction == 0, current.divisions.isEmpty else {
+                return current.divisions
+            }
+            return changes.last {
+                $0.state.effectiveFrom < current.state.effectiveFrom && !$0.divisions.isEmpty
+            }?.divisions ?? []
         }
     }
 

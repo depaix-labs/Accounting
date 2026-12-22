@@ -79,6 +79,7 @@ let package = Package(
         .executableTarget(
             name: "AccountingTestFlowsFull",
             dependencies: [
+                .product(name: "AccountingV2Books", package: "Accounting"),
                 .product(name: "Accounting", package: "Accounting"),
                 .product(name: "AccountingParsers", package: "Accounting"),
                 .product(name: "AccountingCompiler", package: "Accounting"),
