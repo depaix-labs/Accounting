@@ -1,5 +1,5 @@
 {
-  "originHash" : "ec81767ce1305bda426b572f6ad96378dce73b98d934d8894390bda6d2027eed",
+  "originHash" : "5cd2bcc6062bb67e7b84304a71443c240133ad2dafb79ff72ba2a69fafb05451",
   "pins" : [
     {
       "identity" : "ansi",
@@ -151,7 +151,7 @@
       "location" : "https://github.com/swift-langs/Lexing.git",
       "state" : {
         "branch" : "master",
-        "revision" : "510259696d892d20fa2d67528c4e6e965c05992c"
+        "revision" : "94f2821ff62503b71c345b8c087044d173390350"
       }
     },
     {
@@ -205,7 +205,7 @@
       "location" : "https://github.com/swift-langs/Parsing.git",
       "state" : {
         "branch" : "master",
-        "revision" : "c957d985effb62a9fe795cbac617ae790a5eaeba"
+        "revision" : "b528b1e1e83bdb7d7cfeda779e6b722e2fe4ff5f"
       }
     },
     {
