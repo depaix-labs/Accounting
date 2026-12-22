@@ -92,39 +92,3 @@ public struct EntryCompilerLexResult: Sendable {
         return tokens[i]
     }
 }
-
-/// The characters of a file can't be read as `.ec`.
-public struct EntryCompilerLexError: SemanticError, ErrorNamespaced, CustomStringConvertible, Sendable {
-    public let filePath: String?
-    public let diagnostics: [EntryCompilerLexDiagnostic]
-
-    public init(
-        filePath: String?,
-        diagnostics: [EntryCompilerLexDiagnostic]
-    ) {
-        self.filePath = filePath
-        self.diagnostics = diagnostics
-    }
-
-    public static let errorNamespace = "accounting.lexer"
-
-    public var errorCode: String {
-        "unreadable"
-    }
-
-    public var errorPresentation: ErrorPresentation {
-        let file = filePath ?? "the source"
-        let places = diagnostics.map {
-            "\(file):\($0.span.start.line):\($0.span.start.column): \($0.message)"
-        }
-
-        return .init(
-            message: "Can't read \(file).",
-            reason: places.isEmpty ? nil : places.joined(separator: "\n")
-        )
-    }
-
-    public var description: String {
-        errorPresentation.line
-    }
-}

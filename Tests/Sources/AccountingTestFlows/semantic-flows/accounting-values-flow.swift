@@ -219,6 +219,26 @@ extension AccountingTestFlowsSuite {
                 try Expect.true(ECModelFixtures.didThrow { _ = try percentages.divide(0) }, "kia.no-cost")
             }
 
+            Step("accounts declared by hand are read, for a chart other than RGS") {
+                let accounts = try ECAccountsReader().read("""
+                    account {
+                        use code 10201
+                        label { Bank, main account }
+                        direction = debit
+                        level = 4
+                        identifiers { rgs = BLimBanRba }
+                        applicability { zzp = yes ez = 1 }
+                    }
+                    account { use code 80 label = "Turnover" direction = cr }
+                    """)
+                try Expect.equal(accounts.map(\.code), ["10201", "80"], "accounts.codes")
+                try Expect.equal(accounts.map(\.label), [" Bank, main account ", "Turnover"], "accounts.labels")
+                try Expect.equal(accounts.map(\.direction), [.debit, .credit], "accounts.directions")
+                try Expect.equal(accounts.first?.identifiers?.rgs, "BLimBanRba", "accounts.rgs")
+                try Expect.equal(accounts.first?.applicability?.ez, "1", "accounts.applicability")
+                try Expect.true(ECModelFixtures.didThrow { _ = try ECAccountsReader().read("account { label = \"x\" }") }, "accounts.code-required")
+            }
+
             Step("a transaction's net is gross minus fee") {
                 try Expect.equal(
                     try TransactionAmount(.init(currency: "EUR", gross: 100, fee: 2, net: 98)).net,

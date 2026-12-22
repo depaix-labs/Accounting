@@ -484,4 +484,36 @@ public enum ECGrammar {
             word: "identifier"
         )
     }
+
+    /// `config/accounts/**.ec`: accounts declared by hand, for a chart other than RGS.
+    public static func accounts() throws -> Grammar.Language {
+        let value = any(t("quoted"), t("number"), t("identifier"))
+        return try Grammar.Language(
+            name: "ec_accounts",
+            start: "source_file",
+            productions: [
+                .init(name: "source_file", expression: many(p("account"))),
+                .init(name: "account", expression: block(
+                    "account",
+                    seq(l("use"), l("code"), .field("code", t("number"))),
+                    t("free_text"),
+                    seq(l("label"), l("="), .field("label", t("quoted"))),
+                    seq(l("direction"), l("="), .field("direction", t("identifier"))),
+                    seq(l("level"), l("="), .field("level", t("number"))),
+                    p("identifiers"),
+                    p("applicability")
+                )),
+                .init(name: "identifiers", expression: block(
+                    "identifiers", seq(.field("key", any(l("rgs"), l("omslag"))), l("="), .field("value", value))
+                )),
+                .init(name: "applicability", expression: block(
+                    "applicability",
+                    seq(.field("key", any(l("zzp"), l("ez"), l("bv"), l("svc"), l("branche"))), l("="), .field("value", value))
+                )),
+            ],
+            terminals: terminals,
+            extras: extras,
+            word: "identifier"
+        )
+    }
 }
