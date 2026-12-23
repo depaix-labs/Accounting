@@ -3,13 +3,16 @@ import Foundation
 public struct EntityUnitProfile: Sendable, Codable {
     public var acquisition: AssetAcquisitionProfile?
     public var commissionDate: Date?
+    public var disposal: AssetDisposalProfile?
 
     public init(
         acquisition: AssetAcquisitionProfile? = nil,
-        commissionDate: Date? = nil
+        commissionDate: Date? = nil,
+        disposal: AssetDisposalProfile? = nil
     ) {
         self.acquisition = acquisition
         self.commissionDate = commissionDate
+        self.disposal = disposal
     }
 
     public init(

@@ -100,6 +100,7 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "capex",
 
         "acquisition",
+        "disposal",
         "acquisition_date",
     ]
 

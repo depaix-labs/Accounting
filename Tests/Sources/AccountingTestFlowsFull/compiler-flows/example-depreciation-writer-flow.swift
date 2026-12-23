@@ -109,6 +109,31 @@ extension AccountingTestFlowsSuite {
                     }
                 },
 
+                Step("replacing removes a month in which nothing is due any more") {
+                    let project = try TemporaryProject(fixture: "accounting-example")
+                    defer { project.remove() }
+
+                    try await plan(project, .all).apply()
+                    try Expect.true(exists(project, april), "stale.written")
+
+                    // In use from July instead of April.
+                    let asset = "config/entities/objects/usable/equipment.ec"
+                    try text(project, asset)
+                        .replacingOccurrences(
+                            of: "commission_date { year = 2026 month = 4 day = 1 }",
+                            with: "commission_date { year = 2026 month = 7 day = 1 }"
+                        )
+                        .write(to: project.root.appendingPathComponent(asset), atomically: true, encoding: .utf8)
+
+                    try await plan(project, .all, .replace, backup: true).apply()
+                    try Expect.true(!exists(project, april), "stale.april-removed")
+                    try Expect.true(!exists(project, may), "stale.may-removed")
+
+                    let archive = project.root.appendingPathComponent("archive/trash/2026/2/4")
+                    let kept = try FileManager.default.contentsOfDirectory(at: archive, includingPropertiesForKeys: nil)
+                    try Expect.equal(kept.count, 1, "stale.backup")
+                },
+
                 Step("all months get their own ids and are written together") {
                     let project = try TemporaryProject(fixture: "accounting-example")
                     defer { project.remove() }

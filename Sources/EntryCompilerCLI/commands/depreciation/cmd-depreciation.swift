@@ -203,6 +203,11 @@ enum DepreciationCommand: BoundArgumentCommand {
             }
 
             for month in plan.months {
+                guard month.entries > 0 else {
+                    print("\(options.dryRun ? "Would remove" : "Removed") the depreciation of \(month.label): none is due.")
+                    continue
+                }
+
                 print("\(options.dryRun ? "Would write" : "Wrote") \(month.entries) entr\(month.entries == 1 ? "y" : "ies") for \(month.label).")
             }
 

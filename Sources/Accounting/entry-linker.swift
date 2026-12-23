@@ -30,6 +30,7 @@ public struct EntryLinker: Sendable {
     ) throws -> [LinkedEntry] {
         // Books with an impossible depreciation aren't right, also when nothing reports it yet.
         _ = try entities.linkDepreciation(using: accounts)
+        _ = try entities.linkDisposals(using: accounts)
         return try entries.map(link)
     }
 

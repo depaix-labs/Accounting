@@ -214,7 +214,10 @@ public struct AssetsOverviewRow: Sendable {
 
     public let acquisitionDate: Date?
     public let commissionDate: Date?
+    /// Set when the asset was gone by the end of the period. The cost and residual are 0 then.
+    public let disposalDate: Date?
 
+    /// What is on the balance sheet at the end of the period.
     public let acquisitionCost: Decimal?
     public let usefulLifeYears: Decimal?
     public let residualPercentage: Decimal?
@@ -241,6 +244,7 @@ public struct AssetsOverviewRow: Sendable {
         type: String?,
         acquisitionDate: Date?,
         commissionDate: Date?,
+        disposalDate: Date?,
         acquisitionCost: Decimal?,
         usefulLifeYears: Decimal?,
         residualPercentage: Decimal?,
@@ -261,6 +265,7 @@ public struct AssetsOverviewRow: Sendable {
         self.type = type
         self.acquisitionDate = acquisitionDate
         self.commissionDate = commissionDate
+        self.disposalDate = disposalDate
         self.acquisitionCost = acquisitionCost
         self.usefulLifeYears = usefulLifeYears
         self.residualPercentage = residualPercentage

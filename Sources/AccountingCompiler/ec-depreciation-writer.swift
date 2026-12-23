@@ -49,6 +49,7 @@ public struct DepreciationWritePlan: Sendable {
         /// `2026-04`
         public let label: String
         public let file: URL
+        /// None when the file is removed.
         public let entries: Int
     }
 
@@ -195,7 +196,9 @@ public enum DepreciationWriter {
                 )
             }
 
-            guard !entries.isEmpty else {
+            let outdated = entries.isEmpty && generated[month]?.ids.isEmpty == false
+
+            guard !entries.isEmpty || outdated else {
                 continue
             }
 
@@ -242,6 +245,12 @@ public enum DepreciationWriter {
                     )
                 )
             }
+
+            guard !outdated else {
+                changes.append(.delete(.init(target: target)))
+                continue
+            }
+
             changes.append(
                 .replace_text(
                     .init(

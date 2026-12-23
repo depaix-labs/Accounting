@@ -286,6 +286,7 @@ public enum ECGrammar {
                 .init(name: "profile", expression: block(
                     "profile",
                     seq(l("acquisition"), p("acquisition")),
+                    seq(l("disposal"), p("disposal")),
                     seq(.field("date", any(l("acquisition_date"), l("commission_date"))), p("date_block")),
                     seq(l("valuation"), p("valuation"))
                 )),
@@ -294,6 +295,13 @@ public enum ECGrammar {
                     seq(l("entry"), l("="), .field("entry", t("number"))),
                     seq(l("account"), l("="), p("account_ref")),
                     seq(l("valuation"), p("valuation"))
+                )), l("}"))),
+                .init(name: "disposal", expression: seq(l("{"), many(any(
+                    seq(l("date"), p("date_block")),
+                    seq(l("entry"), l("="), .field("entry", t("number"))),
+                    seq(l("account"), l("="), .field("account", p("account_ref"))),
+                    seq(l("contra"), l("="), .field("contra", p("account_ref"))),
+                    seq(l("result"), l("="), .field("result", p("account_ref")))
                 )), l("}"))),
                 .init(name: "valuation", expression: seq(l("{"), many(seq(l("acquisition_cost"), p("cost"))), l("}"))),
                 .init(name: "cost", expression: seq(l("{"), many(seq(

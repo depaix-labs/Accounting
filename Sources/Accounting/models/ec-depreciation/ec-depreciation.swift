@@ -12,6 +12,8 @@ public struct DepreciationConfig: Invariant, Sendable {
         public var residual: DepreciationResidual
         public var account: AccountKey
         public var contra: AccountKey
+        /// The day the asset was sold or scrapped. That month has no depreciation any more.
+        public var disposed: Date?
 
         public init(
             cost: Decimal,
@@ -19,7 +21,8 @@ public struct DepreciationConfig: Invariant, Sendable {
             life: UsefulLife,
             residual: DepreciationResidual = .percentage(.zero),
             account: AccountKey,
-            contra: AccountKey
+            contra: AccountKey,
+            disposed: Date? = nil
         ) {
             self.cost = cost
             self.start = start
@@ -27,6 +30,7 @@ public struct DepreciationConfig: Invariant, Sendable {
             self.residual = residual
             self.account = account
             self.contra = contra
+            self.disposed = disposed
         }
     }
 
@@ -54,6 +58,7 @@ public struct DepreciationConfig: Invariant, Sendable {
     public let residualPercentage: Decimal
     public let account: AccountKey
     public let contra: AccountKey
+    public let disposed: Date?
 
     /// What is written off in total.
     public var base: Decimal {
@@ -74,6 +79,7 @@ public struct DepreciationConfig: Invariant, Sendable {
         self.residualPercentage = raw.residual.percentage(of: raw.cost)
         self.account = raw.account
         self.contra = raw.contra
+        self.disposed = raw.disposed
     }
 }
 
@@ -104,7 +110,8 @@ public extension EntityStore {
                         life: declared.life,
                         residual: declared.residual,
                         account: AccountKey(accounts.resolve(declared.account, at: nil).codes.code),
-                        contra: AccountKey(accounts.resolve(declared.contra, at: nil).codes.code)
+                        contra: AccountKey(accounts.resolve(declared.contra, at: nil).codes.code),
+                        disposed: entity.profile?.disposal?.date
                     )
                 )
             } catch {

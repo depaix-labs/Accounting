@@ -67,6 +67,13 @@ extension AssetViews {
                     continue
                 }
 
+                let disposalDate = entity.profile?.disposal?.date
+                let isDisposed = disposalDate.map { $0 <= closingAsOf } ?? false
+
+                if isDisposed, let disposalDate, let from = period.from, disposalDate < from {
+                    continue
+                }
+
                 let (ownerShares, shareIssues) = AssetViews.resolveShares(
                     entity: entity,
                     totalAmount: acquisitionCost
@@ -77,6 +84,7 @@ extension AssetViews {
                     acquisitionCost: acquisitionCost,
                     depreciation: depreciation,
                     availableFrom: effectiveStartDate,
+                    disposedOn: disposalDate,
                     calendar: calendar
                 )
 
@@ -98,6 +106,7 @@ extension AssetViews {
                     acquisitionCost: acquisitionCost,
                     depreciation: depreciation,
                     availableFrom: effectiveStartDate,
+                    disposedOn: disposalDate,
                     calendar: calendar
                 )
 
@@ -129,10 +138,11 @@ extension AssetViews {
                     ),
                     acquisitionDate: acquisitionDate,
                     commissionDate: commissionDate,
-                    acquisitionCost: acquisitionCost,
+                    disposalDate: isDisposed ? disposalDate : nil,
+                    acquisitionCost: isDisposed ? 0 : acquisitionCost,
                     usefulLifeYears: depreciation?.life.years,
                     residualPercentage: depreciation?.residualPercentage,
-                    residualAmount: depreciation?.residualAmount,
+                    residualAmount: isDisposed ? 0 : depreciation?.residualAmount,
                     depreciationAccountCode: depreciation?.account.code,
                     contraAccountCode: depreciation?.contra.code,
                     openingCarryingAmount: openingCarryingAmount,
@@ -165,10 +175,11 @@ extension AssetViews {
                     ),
                     acquisitionDate: acquisitionDate,
                     commissionDate: commissionDate,
-                    acquisitionCost: acquisitionCost,
+                    disposalDate: isDisposed ? disposalDate : nil,
+                    acquisitionCost: isDisposed ? 0 : acquisitionCost,
                     usefulLifeYears: depreciation?.life.years,
                     residualPercentage: depreciation?.residualPercentage,
-                    residualAmount: depreciation?.residualAmount,
+                    residualAmount: isDisposed ? 0 : depreciation?.residualAmount,
                     depreciationAccountCode: depreciation?.account.code,
                     contraAccountCode: depreciation?.contra.code,
                     openingCarryingAmount: openingCarryingAmount,
@@ -505,6 +516,7 @@ extension AssetViews {
             acquisitionCost: Decimal?,
             depreciation: DepreciationConfig?,
             availableFrom: Date?,
+            disposedOn: Date?,
             calendar: Calendar
         ) -> Decimal {
             guard let acquisitionCost,
@@ -518,6 +530,10 @@ extension AssetViews {
             }
 
             if let availableFrom, asOf < availableFrom {
+                return 0
+            }
+
+            if let disposedOn, asOf >= disposedOn {
                 return 0
             }
 

@@ -23,6 +23,7 @@ private enum DepreciationProjectionFixture {
         residual: DepreciationResidual = .percentage(.zero),
         start: Date,
         through: Date,
+        disposed: Date? = nil,
         granularity: DepreciationGranularity = .monthly
     ) throws -> [DepreciationSlice] {
         try DepreciationConfig(
@@ -32,7 +33,8 @@ private enum DepreciationProjectionFixture {
                 life: UsefulLife(years),
                 residual: residual,
                 account: AccountKey("WAfsAmvBei"),
-                contra: AccountKey("BMvaBeiCaeAfs")
+                contra: AccountKey("BMvaBeiCaeAfs"),
+                disposed: disposed
             )
         ).project(
             through: through,
@@ -128,9 +130,44 @@ extension AccountingTestFlowsSuite {
                     "published.first-year-from-1-october"
                 )
 
-                // The book values its two sale examples start from; the sale result itself isn't calculated by ec.
+                // The book values its two sale examples start from; the sales are in accounting-example-asset-disposal.
                 try Expect.equal(try slices(from: january, through: F.day(2032, 12, 31)).last?.nbvClosing, 10000, "published.book-value-after-8-years")
                 try Expect.equal(try slices(from: january, through: F.day(2036, 12, 31)).last?.nbvClosing, 5000, "published.book-value-after-12-years")
+            }
+
+            Step("the month of a disposal has no depreciation") {
+                typealias F = DepreciationProjectionFixture
+
+                // 100 a month from January.
+                for (disposed, months) in [
+                    (F.day(2025, 1, 31), 0),
+                    (F.day(2025, 5, 1), 4),
+                    (F.day(2025, 5, 31), 4),
+                    (F.day(2025, 6, 1), 5),
+                    (F.day(2027, 6, 1), 12),
+                ] {
+                    func total(_ granularity: DepreciationGranularity, through: Date) throws -> Decimal {
+                        try F.slices(
+                            cost: 1200,
+                            years: 1,
+                            start: F.day(2025, 1, 1),
+                            through: through,
+                            disposed: disposed,
+                            granularity: granularity
+                        ).reduce(0) { $0 + $1.depreciation }
+                    }
+
+                    let end = F.day(2030, 12, 31)
+                    try Expect.equal(try total(.monthly, through: end), Decimal(months * 100), "disposal.months.\(disposed)")
+                    try Expect.equal(try total(.quarterly, through: end), Decimal(months * 100), "disposal.quarters.\(disposed)")
+                }
+
+                // A disposal later than the horizon changes nothing yet.
+                try Expect.equal(
+                    try F.slices(cost: 1200, years: 1, start: F.day(2025, 1, 1), through: F.day(2025, 3, 31), disposed: F.day(2025, 9, 1)).count,
+                    3,
+                    "disposal.in-the-future"
+                )
             }
 
             Step("quarters add up to their months") {

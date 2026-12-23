@@ -124,6 +124,14 @@ extension AssetViews {
                 }
             }
 
+            if let disposal = row.disposal {
+                lines.append("    Disposal: \(localDateString(disposal.date, timeZone: timeZone)), entry \(disposal.entry)")
+                lines.append("        Accumulated depreciation: \(fmt(disposal.accumulatedDepreciation))")
+                lines.append("        Book value: \(fmt(disposal.bookValue))")
+                lines.append("        Booked price without VAT: \(fmt(disposal.proceeds))")
+                lines.append("        Booked gain or loss: \(fmt(disposal.result))")
+            }
+
             if !row.issues.isEmpty {
                 lines.append("    Issues:")
 

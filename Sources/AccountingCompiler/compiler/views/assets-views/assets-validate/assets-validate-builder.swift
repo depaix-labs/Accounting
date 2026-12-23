@@ -9,6 +9,9 @@ extension AssetViews {
             tolerance: Decimal = 0
         ) throws -> AssetValidationReport {
             let entities = result.entities
+            let depreciations = try entities.linkDepreciation(using: result.accounts)
+            let disposals = try entities.linkDisposals(using: result.accounts)
+            let calendar = periodCalendar(timeZone: timeZone)
 
             var rows: [AssetValidationRow] = []
             var diagnosticsCounts: [String: Int] = [:]
@@ -117,6 +120,17 @@ extension AssetViews {
                     }
                 }
 
+                let (disposal, disposalIssues) = AssetDisposalCheck.run(
+                    key: key,
+                    disposal: disposals[key],
+                    cost: acquisitionCost,
+                    depreciation: depreciations[key],
+                    entries: result.linked,
+                    calendar: calendar,
+                    tolerance: tolerance
+                )
+                issues.append(contentsOf: disposalIssues)
+
                 issues = uniqueIssues(issues)
 
                 for issue in issues {
@@ -135,6 +149,7 @@ extension AssetViews {
                         acquisitionCost: acquisitionCost,
                         matchedLedgerAmount: matchedAmount,
                         ledgerMatches: matches,
+                        disposal: disposal,
                         issues: issues
                     )
                 )

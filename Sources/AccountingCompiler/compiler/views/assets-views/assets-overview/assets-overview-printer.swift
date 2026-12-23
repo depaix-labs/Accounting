@@ -251,7 +251,8 @@ extension AssetViews {
             into lines: inout [String]
         ) {
             let marker = issueMarker(for: row)
-            let label = "    · \(row.displayName)\(marker.isEmpty ? "" : " \(marker)")"
+            let gone = row.disposalDate == nil ? "" : " (disposed)"
+            let label = "    · \(row.displayName)\(gone)\(marker.isEmpty ? "" : " \(marker)")"
 
             switch profile {
             case .intangibleFixedAssets:

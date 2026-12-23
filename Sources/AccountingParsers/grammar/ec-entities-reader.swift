@@ -404,6 +404,7 @@ public struct ECEntitiesReader: Sendable {
     private func profile(_ node: Node, in syntax: ECSyntax) throws -> EntityUnitProfile {
         var acquisition: AssetAcquisitionProfile?
         var commission: Date?
+        var disposal: AssetDisposalProfile?
         var legacyDate: Date?
         var legacyCost: AssetAcquisitionCost?
 
@@ -420,6 +421,9 @@ public struct ECEntitiesReader: Sendable {
                 } else {
                     acquisition = parsed
                 }
+            case "disposal":
+                guard disposal == nil else { throw syntax.fail("An asset has one disposal.", at: part) }
+                disposal = try self.disposal(part, in: syntax)
             case "date_block":
                 let date = try ECValues.date(Node(name: "date_value", children: [part], range: part.range), timeZone: timeZone, in: syntax)
                 if node.children[index - 1].text == "commission_date" { commission = date } else { legacyDate = date }
@@ -440,7 +444,39 @@ public struct ECEntitiesReader: Sendable {
         if let found = acquisition, found.date == nil, found.entry == nil, found.account == nil, found.valuation == nil {
             acquisition = nil
         }
-        return EntityUnitProfile(acquisition: acquisition, commissionDate: commission)
+        return EntityUnitProfile(acquisition: acquisition, commissionDate: commission, disposal: disposal)
+    }
+
+    private func disposal(_ node: Node, in syntax: ECSyntax) throws -> AssetDisposalProfile {
+        var date: Date?
+        var entry: Int?
+        var account: AccountRef?
+        var contra: AccountRef?
+        var result: AccountRef?
+
+        for part in node.children {
+            switch part.field ?? part.name {
+            case "date_block":
+                date = try ECValues.date(Node(name: "date_value", children: [part], range: part.range), timeZone: timeZone, in: syntax)
+            case "entry":
+                entry = try ECValues.integer(part, in: syntax)
+            case "account":
+                account = try ECValues.account(part, inParentheses: false, in: syntax)
+            case "contra":
+                contra = try ECValues.account(part, inParentheses: false, in: syntax)
+            case "result":
+                result = try ECValues.account(part, inParentheses: false, in: syntax)
+            default:
+                continue
+            }
+        }
+
+        guard let date else { throw syntax.fail("A disposal needs a date.", at: node) }
+        guard let entry else { throw syntax.fail("A disposal needs the entry that books it.", at: node) }
+        guard let account else { throw syntax.fail("A disposal needs an account.", at: node) }
+        guard let contra else { throw syntax.fail("A disposal needs a contra account.", at: node) }
+        guard let result else { throw syntax.fail("A disposal needs a result account.", at: node) }
+        return AssetDisposalProfile(date: date, entry: entry, account: account, contra: contra, result: result)
     }
 
     private func acquisition(_ node: Node, in syntax: ECSyntax) throws -> AssetAcquisitionProfile {

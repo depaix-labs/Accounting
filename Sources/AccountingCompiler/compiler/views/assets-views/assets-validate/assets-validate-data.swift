@@ -54,6 +54,8 @@ public struct AssetValidationRow: Sendable {
     public let matchedLedgerAmount: Decimal
     public let ledgerMatches: [AssetAcquisitionLedgerMatch]
 
+    public let disposal: AssetDisposalValidation?
+
     public let issues: [AssetAcquisitionValidationIssue]
 
     public init(
@@ -67,6 +69,7 @@ public struct AssetValidationRow: Sendable {
         acquisitionCost: Decimal?,
         matchedLedgerAmount: Decimal,
         ledgerMatches: [AssetAcquisitionLedgerMatch],
+        disposal: AssetDisposalValidation?,
         issues: [AssetAcquisitionValidationIssue]
     ) {
         self.entityKey = entityKey
@@ -79,6 +82,7 @@ public struct AssetValidationRow: Sendable {
         self.acquisitionCost = acquisitionCost
         self.matchedLedgerAmount = matchedLedgerAmount
         self.ledgerMatches = ledgerMatches
+        self.disposal = disposal
         self.issues = issues
     }
 

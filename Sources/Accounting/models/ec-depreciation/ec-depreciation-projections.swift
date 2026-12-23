@@ -17,7 +17,8 @@ public struct DepreciationSlice: Codable, Sendable {
 }
 
 public extension DepreciationConfig {
-    /// The depreciation per whole month (or quarter) from the first full month through `endDate`.
+    /// The depreciation per whole month (or quarter) from the first full month through `endDate`,
+    /// or through the last full month before the disposal.
     func project(
         through endDate: Date,
         granularity: DepreciationGranularity = .monthly,
@@ -27,10 +28,14 @@ public extension DepreciationConfig {
             return []
         }
 
-        let hardStop = depExclusiveHorizonEnd(
+        let horizon = depExclusiveHorizonEnd(
             for: endDate,
             calendar: calendar
         )
+        let disposal = disposed.map {
+            depMonthStart(for: $0, calendar: calendar)
+        }
+        let hardStop = min(horizon, disposal ?? horizon)
 
         let monthlySlices = depBuildStraightLineMonthlySlices(
             start: depFirstFullMonth(from: start, calendar: calendar),
@@ -49,8 +54,20 @@ public extension DepreciationConfig {
         case .quarterly:
             return depAggregateMonthlySlicesIntoQuarterly(
                 monthlySlices,
-                hardStop: hardStop
+                hardStop: hardStop,
+                closed: disposal.map { $0 <= horizon } ?? false
             )
+        }
+    }
+
+    /// Everything that was written off when the asset was disposed of; nil when it wasn't.
+    func accumulatedAtDisposal(
+        calendar: Calendar
+    ) -> Decimal? {
+        disposed.map {
+            project(through: $0, calendar: calendar).reduce(0) {
+                $0 + $1.depreciation
+            }
         }
     }
 }
@@ -170,9 +187,10 @@ private func depBuildStraightLineMonthlySlices(
 
 private func depAggregateMonthlySlicesIntoQuarterly(
     _ monthlySlices: [DepreciationSlice],
-    hardStop: Date
+    hardStop: Date,
+    closed: Bool
 ) -> [DepreciationSlice] {
-    guard monthlySlices.count >= 3 else {
+    guard closed || monthlySlices.count >= 3 else {
         return []
     }
 
@@ -207,6 +225,23 @@ private func depAggregateMonthlySlicesIntoQuarterly(
         )
 
         index += 3
+    }
+
+    // After a disposal no month follows that would complete the last quarter.
+    if closed, index < monthlySlices.count {
+        let rest = monthlySlices[index...]
+
+        out.append(
+            .init(
+                periodStart: rest[index].periodStart,
+                periodEnd: rest[rest.endIndex - 1].periodEnd,
+                depreciation: Money.round(
+                    rest.reduce(Decimal.zero) { $0 + $1.depreciation }
+                ),
+                nbvOpening: rest[index].nbvOpening,
+                nbvClosing: rest[rest.endIndex - 1].nbvClosing
+            )
+        )
     }
 
     return out
