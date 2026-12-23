@@ -1,4 +1,5 @@
 import enum Grammar.Grammar
+import GrammarPrimitives
 
 /// The `.ec` language as a `Grammar.Language`, read by `GrammarParser`. Meaning is given by the
 /// readers in this folder: the grammar only says what can be written where.
@@ -34,9 +35,9 @@ public enum ECGrammar {
     )
     /// Everything a number could be; the readers decide whether it is one (`1.2.3` isn't).
     static let number = Grammar.Terminal("number", .regex("[0-9][0-9.]*(,[0-9][0-9.]*)*"), role: "number")
-    static let quoted = Grammar.Terminal("quoted", .regex(#""([^"\\]|\\.)*""#), role: "string")
-    static let identifier = Grammar.Terminal("identifier", .regex("[\\p{L}_][\\p{L}\\p{N}_/-]*"))
-    static let lineComment = Grammar.Terminal("line_comment", .regex("//[^\\r\\n]*"), role: "comment")
+    static let quoted = Grammar.Terminal.quoted
+    static let identifier = Grammar.Terminal.identifier(allowing: "/-")
+    static let lineComment = Grammar.Terminal.lineComment()
 
     /// In the order the lexer tries them.
     static let terminals = [freeText, date, number, quoted, identifier, lineComment]

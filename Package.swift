@@ -93,6 +93,7 @@ let package = Package(
             name: "AccountingParsers",
             dependencies: [
                 .product(name: "Grammar", package: "Grammar"),
+                .product(name: "GrammarPrimitives", package: "Grammar"),
                 .product(name: "GrammarParsing", package: "Parsing"),
                 .product(name: "Lexing", package: "Lexing"),
                 .product(name: "Errors", package: "Errors"),

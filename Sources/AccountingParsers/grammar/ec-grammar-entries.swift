@@ -1,4 +1,5 @@
 import enum Grammar.Grammar
+import GrammarPrimitives
 
 extension ECGrammar {
     /// `entries/**.ec`: a list of `entry { … }`.
@@ -114,8 +115,8 @@ extension ECGrammar {
 
         static let inventory = Block("inventory") {
             inventoryChange
-            Group { "mutation"; "="; identifier.field("mutation") }
-            Group { "count"; "="; number.field("count") }
+            Grammar.assignment("mutation", identifier.field("mutation"))
+            Grammar.assignment("count", number.field("count"))
         }
 
         static let posting = Rule("posting") {
@@ -127,7 +128,7 @@ extension ECGrammar {
                         "="
                         Either { Grammar.parentheses { Shared.entityRef }; Shared.entityRef }
                     }
-                    Group { "account"; "="; Shared.accountRef }
+                    Grammar.assignment("account", Shared.accountRef)
                     amount
                     inventory
                 }.many()
@@ -145,7 +146,7 @@ extension ECGrammar {
         }
 
         static let vat = Block("vat") {
-            Group { "kind"; "="; Either { identifier; quoted }.field("kind") }
+            Grammar.assignment("kind", Either { identifier; quoted }.field("kind"))
             vatPeriod
         }
 
@@ -171,7 +172,7 @@ extension ECGrammar {
         }
 
         static let select = Block("select") {
-            Group { "group"; "="; Either { identifier; quoted; number }.field("group") }
+            Grammar.assignment("group", Either { identifier; quoted; number }.field("group"))
         }
     }
 }
