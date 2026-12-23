@@ -10,9 +10,6 @@ enum ChangesCommand: BoundArgumentCommand {
         @Group("project")
         var project: ProjectOptions
 
-        @Flag("open", help: "Only discrepancies that nothing resolves yet.")
-        var open: Bool
-
         @Opt("entry", help: "Only changes about this entry.")
         var entry: Int?
 
@@ -32,8 +29,7 @@ enum ChangesCommand: BoundArgumentCommand {
         )
 
         let changes = context.result.changes.filter { change in
-            (!options.open || change.isOpen)
-                && (options.entry.map(change.entries.contains) ?? true)
+            options.entry.map(change.entries.contains) ?? true
         }
 
         print(

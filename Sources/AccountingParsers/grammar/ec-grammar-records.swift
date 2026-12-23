@@ -19,23 +19,59 @@ extension ECGrammar {
                 Grammar.assignment("kind", identifier.field("kind"))
                 freeText
                 references
-                entityReferences
+                resolves
+                Records.entityReferences
             }
         }
 
         static let references = Rule("references") {
-            Either { "entries"; "transactions"; "follows"; "resolves" }.field("name")
-            list(number.field("id"))
+            Either { "entries"; "transactions"; "follows" }.field("name")
+            Records.list("ref", number.field("id"))
         }
 
+        static let resolves = Rule("resolves") {
+            "resolves"
+            Records.list("issue", number.field("id"))
+        }
+    }
+
+    /// `issues/**.ec`: a list of `issue { … }`.
+    public static func issues() throws -> Grammar.Language {
+        try language("ec_issues", Issues.file)
+    }
+
+    enum Issues {
+        static let file = Rule("source_file") { issue.many() }
+
+        static let issue = Block("issue") { item }
+
+        static let item = Rule("issue_item") {
+            Either {
+                Grammar.assignment("id", number.field("id"))
+                Grammar.assignment("date", Shared.dateValue)
+                Grammar.assignment("kind", identifier.field("kind"))
+                freeText
+                references
+                Records.entityReferences
+            }
+        }
+
+        static let references = Rule("references") {
+            Either { "entries"; "transactions"; "changes" }.field("name")
+            Records.list("ref", number.field("id"))
+        }
+    }
+
+    /// What changes and issues share.
+    enum Records {
         static let entityReferences = Rule("entity_references") {
             "entities"
-            list(Shared.entityRef)
+            list("ref", Shared.entityRef)
         }
 
         /// `{ ref 1, 2 ref 3 }`
-        static func list(_ target: some Grammar.Composable) -> Grammar.Fragment {
-            Grammar.braces { Group { "ref"; target.separated(by: ",") }.many() }
+        static func list(_ keyword: String, _ target: some Grammar.Composable) -> Grammar.Fragment {
+            Grammar.braces { Group { keyword; target.separated(by: ",") }.many() }
         }
     }
 

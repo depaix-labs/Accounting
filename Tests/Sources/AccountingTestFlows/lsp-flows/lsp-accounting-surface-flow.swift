@@ -22,6 +22,7 @@ extension AccountingTestFlowsSuite {
                     (.transactions, "transactions"),
                     (.documents, "documents"),
                     (.changes, "changes"),
+                    (.issues, "issues"),
                     (.fallback, "fallback"),
                 ]
 

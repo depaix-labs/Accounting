@@ -6,8 +6,6 @@ public enum ChangeKind: String, Codable, Sendable, CaseIterable {
     case decision
     /// The books were changed.
     case correction
-    /// Two sources disagree. It is open until another change resolves it.
-    case discrepancy
 }
 
 /// A `change` in `changes/`, as written: why something in the books is the way it is.
@@ -21,7 +19,7 @@ public struct Change: Sendable, Codable {
     public let entities: [EntityRef]
     /// The decisions this is based on.
     public let follows: [Int]
-    /// The discrepancies this puts an end to.
+    /// The issues this puts an end to.
     public let resolves: [Int]
     public let location: Position?
 
@@ -61,11 +59,5 @@ public struct LinkedChange: Sendable {
     public let entities: [EntityKey]
     public let follows: [Int]
     public let resolves: [Int]
-    /// The changes that resolve this one. Only a discrepancy has them.
-    public let resolvedBy: [Int]
     public let location: Position?
-
-    public var isOpen: Bool {
-        kind == .discrepancy && resolvedBy.isEmpty
-    }
 }

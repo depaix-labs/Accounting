@@ -71,6 +71,10 @@ func inferFlavor(
         return .changes
     }
 
+    if path.contains("/issues/") {
+        return .issues
+    }
+
     if path.contains("/entries/") {
         return .entries
     }

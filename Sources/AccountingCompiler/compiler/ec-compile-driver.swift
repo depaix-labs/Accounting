@@ -43,6 +43,8 @@ public struct EntryCompileDriver {
         public let linked: [LinkedEntry]
         /// Empty when the setting leaves out linking.
         public let changes: [LinkedChange]
+        /// Empty when the setting leaves out linking.
+        public let issues: [LinkedIssue]
         public let profitSplit: ProfitSplitRule
         /// From the checks in the settings; an error is thrown instead.
         public let warnings: [CompileWarning]
@@ -54,6 +56,7 @@ public struct EntryCompileDriver {
             entries: [Entry],
             linked: [LinkedEntry],
             changes: [LinkedChange] = [],
+            issues: [LinkedIssue] = [],
             profitSplit: ProfitSplitRule = .by_date,
             warnings: [CompileWarning] = []
         ) {
@@ -63,6 +66,7 @@ public struct EntryCompileDriver {
             self.entries = entries
             self.linked = linked
             self.changes = changes
+            self.issues = issues
             self.profitSplit = profitSplit
             self.warnings = warnings
         }
@@ -87,6 +91,7 @@ public struct EntryCompileDriver {
         var entries: [Entry]                = []
         var linked: [LinkedEntry]         = []
         var changes: [LinkedChange]         = []
+        var issues: [LinkedIssue]           = []
 
         if setting.entities {
             vprint(verbose, "▶ Entities …")
@@ -149,13 +154,16 @@ public struct EntryCompileDriver {
             )
             vprint(verbose, "  ✓ \(linked.count) linked entries")
 
-            changes = try ChangeLinker(
+            (changes, issues) = try RecordLinker(
                 entities: entities,
                 transactions: transactions,
                 entries: entries
             )
-            .link(ChangesLoader.load(from: project, timeZone: defaultTZ))
-            vprint(verbose, "  ✓ \(changes.count) changes")
+            .link(
+                changes: ChangesLoader.load(from: project, timeZone: defaultTZ),
+                issues: IssuesLoader.load(from: project, timeZone: defaultTZ)
+            )
+            vprint(verbose, "  ✓ \(changes.count) changes, \(issues.count) issues")
         }
 
         return .init(
@@ -165,6 +173,7 @@ public struct EntryCompileDriver {
             entries: entries,
             linked: linked,
             changes: changes,
+            issues: issues,
             profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date,
             warnings: try checks(linked, settings: settings)
         )
@@ -192,6 +201,7 @@ extension EntryCompileDriver {
         var entries: [Entry]                = []
         var linked: [LinkedEntry]         = []
         var changes: [LinkedChange]         = []
+        var issues: [LinkedIssue]           = []
 
         if setting.entities {
             vprint(verbose, "▶ Entities …")
@@ -255,13 +265,16 @@ extension EntryCompileDriver {
             )
             vprint(verbose, "  ✓ \(linked.count) linked entries")
 
-            changes = try ChangeLinker(
+            (changes, issues) = try RecordLinker(
                 entities: entities,
                 transactions: transactions,
                 entries: entries
             )
-            .link(ChangesLoader.load(from: project, timeZone: defaultTZ))
-            vprint(verbose, "  ✓ \(changes.count) changes")
+            .link(
+                changes: ChangesLoader.load(from: project, timeZone: defaultTZ),
+                issues: IssuesLoader.load(from: project, timeZone: defaultTZ)
+            )
+            vprint(verbose, "  ✓ \(changes.count) changes, \(issues.count) issues")
         }
 
         return .init(
@@ -271,6 +284,7 @@ extension EntryCompileDriver {
             entries: entries,
             linked: linked,
             changes: changes,
+            issues: issues,
             profitSplit: settings.statementData?.equity?.profitSplit ?? .by_date,
             warnings: try checks(linked, settings: settings)
         )

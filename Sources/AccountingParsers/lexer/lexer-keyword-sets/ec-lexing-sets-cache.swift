@@ -6,6 +6,7 @@ public enum EntryCompilerLexingSetsCache {
     public static let transactions = aggregateLexingSets(flavor: .transactions)
     public static let documents    = aggregateLexingSets(flavor: .documents)
     public static let changes      = aggregateLexingSets(flavor: .changes)
+    public static let issues       = aggregateLexingSets(flavor: .issues)
     public static let string       = aggregateLexingSets(flavor: .string)
     public static let fallback     = aggregateLexingSets(flavor: .fallback)
 
@@ -18,6 +19,7 @@ public enum EntryCompilerLexingSetsCache {
         case .transactions: return Self.transactions
         case .documents:    return Self.documents
         case .changes:      return Self.changes
+        case .issues:       return Self.issues
         case .string:       return Self.string
         case .fallback:     return Self.fallback
         }
