@@ -10,7 +10,7 @@ extension AccountingTestFlowsSuite {
     static var v2BooksFlow: TestFlow {
         TestFlow("accounting-v2-books", tags: ["accounting", "v2"]) {
             Step("v2 gives the same balance sheet and income statement as ec, period by period") {
-                let fixtures = try ["accounting-example", "equity-rollforward", "equity-reallocation", "opening-balances"]
+                let fixtures = try ["accounting-example", "equity-rollforward", "equity-reallocation", "opening-balances", "printing-plus"]
                     .map { try TemporaryProject(fixture: $0) }
                 defer { fixtures.forEach { $0.remove() } }
                 var roots = fixtures.map(\.root)
@@ -42,7 +42,7 @@ extension AccountingTestFlowsSuite {
     static var v2EquityFlow: TestFlow {
         TestFlow("accounting-v2-equity", tags: ["accounting", "v2", "equity"]) {
             Step("v2 gives the same equity per owner as ec, period by period") {
-                let fixtures = try ["equity-rollforward", "equity-reallocation", "opening-balances"]
+                let fixtures = try ["equity-rollforward", "equity-reallocation", "opening-balances", "printing-plus"]
                     .map { try TemporaryProject(fixture: $0) }
                 defer { fixtures.forEach { $0.remove() } }
                 var roots = fixtures.map(\.root)

@@ -20,7 +20,7 @@ private enum DepreciationProjectionFixture {
     static func slices(
         cost: Money,
         years: Decimal,
-        residual: Percentage = .zero,
+        residual: DepreciationResidual = .percentage(.zero),
         start: Date,
         through: Date,
         granularity: DepreciationGranularity = .monthly
@@ -30,7 +30,7 @@ private enum DepreciationProjectionFixture {
                 cost: cost.value,
                 start: start,
                 life: UsefulLife(years),
-                residual: .percentage(residual),
+                residual: residual,
                 account: AccountKey("WAfsAmvBei"),
                 contra: AccountKey("BMvaBeiCaeAfs")
             )
@@ -89,7 +89,7 @@ extension AccountingTestFlowsSuite {
             Step("depreciation stops at the residual value") {
                 typealias F = DepreciationProjectionFixture
 
-                let slices = try F.slices(cost: 1000, years: 3, residual: Percentage(20), start: F.day(2024, 1, 1), through: F.day(2030, 12, 31))
+                let slices = try F.slices(cost: 1000, years: 3, residual: .percentage(Percentage(20)), start: F.day(2024, 1, 1), through: F.day(2030, 12, 31))
 
                 try Expect.equal(slices.count, 36, "residual.month-count")
                 try Expect.equal(slices.reduce(0) { $0 + $1.depreciation }, 800, "residual.total")
@@ -100,6 +100,37 @@ extension AccountingTestFlowsSuite {
                     },
                     "residual.months-connect"
                 )
+            }
+
+            // belastingdienst.nl, "Hoe berekent u het bedrag van de afschrijving?" (read 2026-12-23):
+            // 30.000 over 10 years with a residual value of 5.000.
+            Step("the Belastingdienst example gives its published amounts") {
+                typealias F = DepreciationProjectionFixture
+
+                func slices(
+                    from start: Date,
+                    through: Date
+                ) throws -> [DepreciationSlice] {
+                    try F.slices(cost: 30000, years: 10, residual: .amount(5000), start: start, through: through)
+                }
+
+                func total(
+                    _ slices: [DepreciationSlice]
+                ) -> Decimal {
+                    slices.reduce(0) { $0 + $1.depreciation }
+                }
+
+                let january = F.day(2025, 1, 1)
+                try Expect.equal(total(try slices(from: january, through: F.day(2025, 12, 31))), 2500, "published.full-year")
+                try Expect.equal(
+                    total(try slices(from: F.day(2025, 10, 1), through: F.day(2025, 12, 31))),
+                    625,
+                    "published.first-year-from-1-october"
+                )
+
+                // The book values its two sale examples start from; the sale result itself isn't calculated by ec.
+                try Expect.equal(try slices(from: january, through: F.day(2032, 12, 31)).last?.nbvClosing, 10000, "published.book-value-after-8-years")
+                try Expect.equal(try slices(from: january, through: F.day(2036, 12, 31)).last?.nbvClosing, 5000, "published.book-value-after-12-years")
             }
 
             Step("quarters add up to their months") {

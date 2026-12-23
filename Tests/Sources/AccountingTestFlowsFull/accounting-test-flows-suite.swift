@@ -9,6 +9,7 @@ enum AccountingTestFlowsSuite: TestFlowRegistry {
         v2EquityFlow,
         equityRollforwardFlow,
         openingBalancesFlow,
+        printingPlusFlow,
         directAssemblerNetIncomeFlow,
         exampleDepreciationWriterFlow,
         exampleVATIntegrationFlow,
