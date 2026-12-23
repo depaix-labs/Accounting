@@ -325,6 +325,38 @@ public enum ECGrammar {
         )
     }
 
+    /// `changes/**.ec`: a list of `change { … }`.
+    public static func changes() throws -> Grammar.Language {
+        func references(_ item: E) -> E {
+            seq(l("{"), many(seq(l("ref"), item, many(seq(l(","), item)))), l("}"))
+        }
+
+        return try Grammar.Language(
+            name: "ec_changes",
+            start: "source_file",
+            productions: [
+                .init(name: "source_file", expression: many(p("change"))),
+                .init(name: "change", expression: block("change", p("change_item"))),
+                .init(name: "change_item", expression: any(
+                    seq(l("id"), l("="), .field("id", t("number"))),
+                    seq(l("date"), l("="), p("date_value")),
+                    seq(l("kind"), l("="), .field("kind", t("identifier"))),
+                    t("free_text"),
+                    p("references"),
+                    p("entity_references")
+                )),
+                .init(name: "references", expression: seq(
+                    .field("name", any(l("entries"), l("transactions"), l("follows"), l("resolves"))),
+                    references(.field("id", t("number")))
+                )),
+                .init(name: "entity_references", expression: seq(l("entities"), references(p("entity_ref")))),
+            ] + shared,
+            terminals: terminals,
+            extras: extras,
+            word: "identifier"
+        )
+    }
+
     /// `transactions/**.ec`: a list of `transaction { … }`.
     public static func transactions() throws -> Grammar.Language {
         try Grammar.Language(

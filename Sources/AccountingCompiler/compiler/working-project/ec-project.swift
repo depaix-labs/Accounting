@@ -29,6 +29,7 @@ extension EntryCompilerProject {
         case config
         case transactions
         case documents
+        case changes
         case all
 
         public var folders: [PathTreeDirectoryAddress] {
@@ -37,12 +38,14 @@ extension EntryCompilerProject {
             case .config: [ProjectLayout.config]
             case .transactions: [ProjectLayout.transactions]
             case .documents: [ProjectLayout.documents]
+            case .changes: [ProjectLayout.changes]
             case .all:
                 [
                     ProjectLayout.entries,
                     ProjectLayout.config,
                     ProjectLayout.transactions,
                     ProjectLayout.documents,
+                    ProjectLayout.changes,
                 ]
             }
         }

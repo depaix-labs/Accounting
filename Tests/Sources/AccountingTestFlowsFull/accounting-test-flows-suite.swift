@@ -16,6 +16,7 @@ enum AccountingTestFlowsSuite: TestFlowRegistry {
         exampleDepreciationIntegrationFlow,
         exampleAssetLifecycleFlow,
         exampleAssetDisposalFlow,
+        changesFlow,
         nativeResolvedOutputIntegrationFlow,
     ]
 }

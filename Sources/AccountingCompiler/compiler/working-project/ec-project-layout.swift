@@ -8,6 +8,7 @@ import Path
 ///     config/     settings.ec, entities/, resources/<chart>/v<major>_<minor>.json
 ///     entries/    <year>/<quarter>/<month>/*.ec
 ///     transactions/, documents/
+///     changes/    decisions, corrections and discrepancies
 ///     statements/ rendered reports
 ///     archive/    trash/<year>/<quarter>/<month>/
 public enum ProjectLayout {
@@ -19,6 +20,7 @@ public enum ProjectLayout {
     public static let entries: PathTreeDirectoryAddress = "entries"
     public static let transactions: PathTreeDirectoryAddress = "transactions"
     public static let documents: PathTreeDirectoryAddress = "documents"
+    public static let changes: PathTreeDirectoryAddress = "changes"
     public static let statements: PathTreeDirectoryAddress = "statements"
 
     /// The chart of accounts: `config/resources/rgs/v3_8.json`.

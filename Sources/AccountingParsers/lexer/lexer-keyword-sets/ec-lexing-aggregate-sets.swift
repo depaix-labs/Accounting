@@ -128,6 +128,17 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "add", "rm", "remove",
     ]
 
+    let change: Set<String> = [
+        "change",
+        "kind",
+        "entries",
+        "transactions",
+        "entities",
+        "follows",
+        "resolves",
+        "ref",
+    ]
+
     let settings: Set<String> = [
         "settings",
         "entry",
@@ -201,6 +212,10 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         let keywords = union(global, shared, date)
         let idents: Set<String> = baseIdents
         return .init(keywords: keywords, idents: idents)
+
+    case .changes:
+        let keywords = union(global, date, change)
+        return .init(keywords: keywords, idents: baseIdents)
 
     case .string:
         return .init(keywords: stringBlocks, idents: [])

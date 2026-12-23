@@ -7,6 +7,7 @@ public enum EntryCompilerLexingFlavor: Sendable {
     case entries
     case transactions
     case documents
+    case changes
 
     case string
     case fallback

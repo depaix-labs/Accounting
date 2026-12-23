@@ -20,6 +20,7 @@ enum EntryCompilerCLICommand: ArgumentCommand {
         SourceCommand.self,
         MetaCommand.self,
         CostCommand.self,
+        ChangesCommand.self,
     ]
 
     static func main() async {
