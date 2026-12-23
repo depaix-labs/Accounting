@@ -220,6 +220,30 @@ extension AccountingTestFlowsSuite {
                     )
                 }
             }
+
+            Step("punctuation a file kind doesn't use is still named in the error") {
+                let zone = TimeZone(identifier: "Europe/Amsterdam")!
+                let reads: [(name: String, found: String, read: () throws -> Void)] = [
+                    ("transactions", "(", {
+                        _ = try ECTransactionsReader(timeZone: zone).read("transaction { counterparty { name = (alfa) } }")
+                    }),
+                    ("settings", ",", {
+                        _ = try ECSettingsReader().read("settings { checks { warnings_as_errors = true, } }")
+                    }),
+                ]
+                for (name, found, read) in reads {
+                    do {
+                        try read()
+                        try Expect.true(false, "\(name).must-throw")
+                    } catch let error as ParserError {
+                        let message = error.errorPresentation.message
+                        try Expect.true(
+                            message.hasPrefix("Expected ") && message.hasSuffix(", but found '\(found)'."),
+                            "\(name).message: \(message)"
+                        )
+                    }
+                }
+            }
         }
     }
 }

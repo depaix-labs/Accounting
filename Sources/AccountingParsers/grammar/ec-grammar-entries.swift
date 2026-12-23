@@ -4,13 +4,7 @@ import GrammarPrimitives
 extension ECGrammar {
     /// `entries/**.ec`: a list of `entry { … }`.
     public static func entries() throws -> Grammar.Language {
-        try Grammar.Language(
-            name: "ec_entries",
-            start: Entries.file,
-            terminals: terminals,
-            extras: extras,
-            word: identifier
-        )
+        try language("ec_entries", Entries.file)
     }
 
     enum Entries {

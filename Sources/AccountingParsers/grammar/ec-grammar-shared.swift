@@ -8,11 +8,6 @@ extension ECGrammar {
 
     /// References, dates and the other pieces several files share.
     enum Shared {
-        static let rules: [any Grammar.Definition] = [
-            path, segment, wordRun, alias, entityRef, placeholder, accountRef, dateValue, aliasRun,
-            words, dateBlock, datePart, metadata, metaToken, metaBlock,
-        ]
-
         /// `objects.usable.vehicle#honda_crv`, `vehicle(honda_crv)`, `15_pro_max#rev2`
         static let path = Rule("path") {
             segment
