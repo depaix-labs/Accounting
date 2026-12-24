@@ -23,7 +23,8 @@ public enum IssueCheckPrinter {
                 case .calculation: "calculation"
                 case .stated(let source, _): source
                 }
-                lines.append("    \(result.check.figure.rawValue) \(result.check.period): \(amount(result.figure)), \(other): \(amount(result.other))")
+                let owner = result.check.owner.map { " of \($0.identifier(displaying: .fullchain))" } ?? ""
+                lines.append("    \(result.check.figure.rawValue)\(owner) \(result.check.period): \(amount(result.figure)), \(other): \(amount(result.other))")
                 lines.append("        difference \(amount(result.difference)), written \(amount(result.check.difference)): \(result.state.rawValue)")
             }
             if check.canBeResolved {
@@ -70,6 +71,36 @@ public enum FiguresPrinter {
                 lines.append(line)
             } catch FigureError.noKIA(let year) {
                 lines.append(name + "- (no KIA table for \(year))")
+            }
+        }
+        return lines.joined(separator: "\n")
+    }
+
+    /// The figures that are divided over the owners, with the part of each owner who has any.
+    public static func renderText(
+        _ figures: inout Figures,
+        in period: FigurePeriod,
+        owners: [EntityKey]
+    ) throws -> String {
+        let width = Figure.allCases.map(\.rawValue.count).max() ?? 0
+        var lines = ["\(period)"]
+
+        for figure in Figure.allCases where figure.hasOwners && figure.periods.contains(period.kind) {
+            do {
+                lines.append(
+                    figure.rawValue.padding(toLength: width + 2, withPad: " ", startingAt: 0)
+                        + IssueCheckPrinter.amount(try figures.value(figure, in: period))
+                )
+                for owner in owners {
+                    let amount = try figures.value(figure, of: owner, in: period)
+                    guard amount != 0 || owners.count == 1 else { continue }
+                    lines.append(
+                        "  \(owner.identifier(displaying: .fullchain))  "
+                            + IssueCheckPrinter.amount(amount)
+                    )
+                }
+            } catch let error as FigureError {
+                lines.append("  - \(error.errorPresentation.message)")
             }
         }
         return lines.joined(separator: "\n")

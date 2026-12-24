@@ -150,6 +150,7 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "ref",
         "check",
         "figure",
+        "owner",
         "period",
         "quarter",
         "against",

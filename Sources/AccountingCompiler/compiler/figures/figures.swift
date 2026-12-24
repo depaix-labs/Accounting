@@ -7,6 +7,11 @@ public enum FigureError: SemanticError, ErrorNamespaced, Equatable, Sendable {
     case notCalculated(Figure)
     case unclassified([String])
     case noKIA(year: Int)
+    case noOwners(Figure)
+    /// The owner's share is itself divided over others.
+    case divided(String)
+    /// The owners together don't make the figure of the business.
+    case unassigned(Figure, FigurePeriod, Decimal)
 
     public static let errorNamespace = "accounting.figures"
 
@@ -16,6 +21,9 @@ public enum FigureError: SemanticError, ErrorNamespaced, Equatable, Sendable {
         case .notCalculated: "not_calculated"
         case .unclassified: "unclassified"
         case .noKIA: "no_kia"
+        case .noOwners: "no_owners"
+        case .divided: "divided"
+        case .unassigned: "unassigned"
         }
     }
 
@@ -32,6 +40,15 @@ public enum FigureError: SemanticError, ErrorNamespaced, Equatable, Sendable {
             )
         case .noKIA(let year):
             .init(message: "The KIA table of \(year) isn't in ec.")
+        case .noOwners(let figure):
+            .init(message: "\(figure.rawValue) isn't divided over the owners.")
+        case .divided(let owner):
+            .init(message: "The share of \(owner) is divided over other owners; ask for one of them.")
+        case .unassigned(let figure, let period, let amount):
+            .init(
+                message: "\(amount) of \(figure.rawValue) in \(period) belongs to no owner, so it can't be divided.",
+                recoverySuggestion: "Book it on an owner."
+            )
         }
     }
 }
@@ -47,6 +64,7 @@ public struct Figures {
     private var statements: [FigurePeriod: [IBVOFField: Decimal]] = [:]
     private var fixedAssets: [FigurePeriod: FixedAssets] = [:]
     private var returns: [FigurePeriod: VATFilingReport] = [:]
+    private var equity: [FigurePeriod: [EntityKey: EquityOwnerAmounts]] = [:]
 
     private struct FixedAssets {
         let reconciliation: AssetFilingReconciliationReport
@@ -127,6 +145,105 @@ public struct Figures {
         default: throw FigureError.notCalculated(figure)
         }
         return Money.round(value)
+    }
+
+    // MARK: - Owners
+
+    /// Everyone with a share of their own at the end of the period.
+    public func owners(
+        in period: FigurePeriod
+    ) -> [EntityKey] {
+        source.result.entities.byFull
+            .filter { $0.value.ownership != nil && !isDivided($0.key, in: period) }
+            .map(\.key)
+            .sorted { $0.identifier(displaying: .fullchain) < $1.identifier(displaying: .fullchain) }
+    }
+
+    /// The part of one owner, after what is divided over the owners. Refused when the owners together
+    /// don't make the figure of the business. Compared before rounding: rounded parts can be a cent off.
+    public mutating func value(
+        _ figure: Figure,
+        of owner: EntityKey,
+        in period: FigurePeriod
+    ) throws -> Decimal {
+        guard figure.hasOwners else {
+            throw FigureError.noOwners(figure)
+        }
+        let whole = try value(figure, in: period)
+        guard !isDivided(owner, in: period) else {
+            throw FigureError.divided(owner.identifier(displaying: .fullchain))
+        }
+
+        let known = owners(in: period)
+        let parts = try parts(of: figure, in: period).filter { known.contains($0.key) }
+        let missing = Money.round(whole - parts.values.reduce(0, +))
+        guard missing == 0 else {
+            throw FigureError.unassigned(figure, period, missing)
+        }
+        return Money.round(parts[owner] ?? 0)
+    }
+
+    private func isDivided(
+        _ owner: EntityKey,
+        in period: FigurePeriod
+    ) -> Bool {
+        let end = period.window(in: calendar).to ?? .distantFuture
+        return source.result.entities.byFull[owner]?.ownership?.divisions(on: end).isEmpty == false
+    }
+
+    private mutating func parts(
+        of figure: Figure,
+        in period: FigurePeriod
+    ) throws -> [EntityKey: Decimal] {
+        switch figure {
+        case .netProfit: return try equity(period).mapValues(\.winst)
+        case .privateContributions: return try equity(period).mapValues(\.stort)
+        case .privateWithdrawals: return try equity(period).mapValues(\.onttrek)
+        case .equity: return try equity(period).mapValues(\.end)
+
+        case .kiaInvestments, .kiaDeduction:
+            let kia = try kia(period.year)
+            var parts: [EntityKey: Decimal] = [:]
+            for share in kia.qualifiedAssets.flatMap(\.shares) {
+                guard let owner = share.owner else { continue }
+                parts[try source.result.entities.resolve(owner, at: nil).key, default: 0] += share.amount
+            }
+            guard figure == .kiaDeduction else { return parts }
+            guard kia.qualifyingInvestmentTotal > 0 else { return [:] }
+            return parts.mapValues { $0 * kia.deduction / kia.qualifyingInvestmentTotal }
+
+        default:
+            throw FigureError.noOwners(figure)
+        }
+    }
+
+    /// As `ec equity` follows it: from the first entry, in periods of the same kind.
+    private mutating func equity(
+        _ period: FigurePeriod
+    ) throws -> [EntityKey: EquityOwnerAmounts] {
+        if let known = equity[period] { return known }
+        guard let first = source.result.linked.map(\.date).min() else { return [:] }
+
+        var history: [EquityPeriod] = []
+        for step in period.since(first, calendar: calendar) {
+            guard let end = step.window(in: calendar).to else { continue }
+            history.append(EquityPeriod(label: "\(step)", bundle: try bundle(step), asOf: end))
+        }
+        guard !history.isEmpty else { return [:] }
+
+        let entities = source.result.entities
+        guard let last = try EquityRollforward.global_rollforward(
+            history: history,
+            chart: source.chart,
+            entities: entities,
+            cfg: .init()
+        ).last else { return [:] }
+
+        let nodes = try buildEffectiveEquityAllocation(rows: last, entities: entities, names: [:]).nodes
+        let amounts = Dictionary(uniqueKeysWithValues: nodes.map { ($0.ownerId, $0.primary) })
+        let found = entities.idIndex.compactMapValues { amounts[$0] }
+        equity[period] = found
+        return found
     }
 
     // MARK: - Reports

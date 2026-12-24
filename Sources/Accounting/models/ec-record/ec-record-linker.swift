@@ -12,6 +12,7 @@ public enum RecordError: SemanticError, ErrorNamespaced, Equatable, Sendable {
     case unknown(Record, Int, at: Position?)
     case unknownEntry(Int, at: Position?)
     case notADecision(Int, at: Position?)
+    case notAnOwner(String, at: Position?)
     case refersToLater(Record, Int, at: Position?)
 
     public static let errorNamespace = "accounting.records"
@@ -22,6 +23,7 @@ public enum RecordError: SemanticError, ErrorNamespaced, Equatable, Sendable {
         case .unknown: "unknown"
         case .unknownEntry: "unknown_entry"
         case .notADecision: "not_a_decision"
+        case .notAnOwner: "not_an_owner"
         case .refersToLater: "refers_to_later"
         }
     }
@@ -43,6 +45,9 @@ public enum RecordError: SemanticError, ErrorNamespaced, Equatable, Sendable {
 
         case .notADecision(let id, let location):
             .init(message: "A change follows decisions, and \(id) isn't one.", reason: location.place)
+
+        case .notAnOwner(let name, let location):
+            .init(message: "\(name) has no share in the business.", reason: location.place)
 
         case .refersToLater(let record, let id, let location):
             .init(message: "It refers to the \(record.rawValue) \(id), which is later or the record itself.", reason: location.place)
@@ -173,9 +178,26 @@ public struct RecordLinker: Sendable {
             transactions: try transactions.resolveAll(ids: issue.transactions, at: issue.location),
             entities: try issue.entities.map { try entities.resolve($0, at: issue.location).key },
             changes: issue.changes,
-            checks: issue.checks,
+            checks: try issue.checks.map { try link($0, at: issue.location) },
             resolvedBy: resolvedBy.sorted(),
             location: issue.location
+        )
+    }
+
+    private func link(
+        _ check: FigureCheck,
+        at location: Position?
+    ) throws -> LinkedFigureCheck {
+        let owner = try check.owner.map { try entities.resolve($0, at: location).key }
+        if let owner, entities.byFull[owner]?.ownership == nil {
+            throw RecordError.notAnOwner(owner.identifier(displaying: .fullchain), at: location)
+        }
+        return LinkedFigureCheck(
+            figure: check.figure,
+            owner: owner,
+            period: check.period,
+            against: check.against,
+            difference: check.difference
         )
     }
 

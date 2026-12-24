@@ -13,6 +13,8 @@ extension AccountingTestFlowsSuite {
                 _ fixture: String,
                 issues: String = "",
                 changes: String = "",
+                entries: String = "",
+                assets: String = "",
                 cameraCategory: String? = nil
             ) async throws -> EntryCompileDriver.Result {
                 let project = try TemporaryProject(fixture: fixture)
@@ -28,7 +30,7 @@ extension AccountingTestFlowsSuite {
                         .write(to: file, atomically: true, encoding: .utf8)
                 }
 
-                for (name, source) in [("issues", issues), ("changes", changes)] where !source.isEmpty {
+                for (name, source) in [("issues", issues), ("changes", changes), ("entries/extra", entries), ("config/entities/objects/usable", assets)] where !source.isEmpty {
                     let folder = project.root.appendingPathComponent(name)
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
                     try source.write(to: folder.appendingPathComponent("1.ec"), atomically: true, encoding: .utf8)
@@ -154,6 +156,128 @@ extension AccountingTestFlowsSuite {
                         try Expect.true(false, "calculation.unclassified")
                     } catch FigureError.unclassified(let assets) {
                         try Expect.equal(assets, ["objects.usable.demo_equipment#camera"], "calculation.unclassified")
+                    }
+                },
+
+                // Calculated by hand; the shared part is divided 50/50, see Fixtures/equity-reallocation/README.md.
+                Step("the owners get their part, also when their shares change") {
+                    var figures = try Figures(try await compile("equity-reallocation"), calendar: calendar)
+                    let names = figures.owners(in: FigurePeriod("2025Q1")!).map { $0.alias.string }
+                    try Expect.equal(names, ["alfa", "bravo"], "owners.without-the-shared-part")
+
+                    let expected: [(period: String, profit: Decimal, withdrawals: Decimal, equity: Decimal)] = [
+                        ("2025-01", 500, 0, 500),
+                        ("2025-02", 0, 150, 350),
+                        ("2025-03", 50, 0, 400),
+                        ("2025Q1", 550, 150, 400),
+                        ("2025", 550, 150, 400),
+                    ]
+                    for (written, profit, withdrawals, equity) in expected {
+                        let period = FigurePeriod(written)!
+                        for owner in figures.owners(in: period) {
+                            try Expect.equal(try figures.value(.netProfit, of: owner, in: period), profit, "owners.\(written).profit")
+                            try Expect.equal(try figures.value(.privateWithdrawals, of: owner, in: period), withdrawals, "owners.\(written).withdrawals")
+                            try Expect.equal(try figures.value(.equity, of: owner, in: period), equity, "owners.\(written).equity")
+                        }
+                        try Expect.equal(try figures.value(.netProfit, in: period), profit * 2, "business.\(written).profit")
+                        try Expect.equal(try figures.value(.privateWithdrawals, in: period), withdrawals * 2, "business.\(written).withdrawals")
+                        try Expect.equal(try figures.value(.equity, in: period), equity * 2, "business.\(written).equity")
+                    }
+
+                    let before = FigurePeriod("2024")!
+                    for owner in figures.owners(in: before) {
+                        try Expect.equal(try figures.value(.equity, of: owner, in: before), 0, "owners.before-the-first-entry")
+                    }
+                },
+
+                Step("every kind of withdrawal counts, and one without an owner is refused") {
+                    @Sendable func withdrawal(_ entity: String, _ account: String) -> String {
+                        """
+                        entry {
+                            id = 4
+                            date = 2025-03-20
+                            sort regular
+                            for (\(entity)) in (\(account)) { debit = 40.00 }
+                            for (audit_bank) in (BLimBanRba) { credit = 40.00 }
+                        }
+                        """
+                    }
+                    let march = FigurePeriod("2025-03")!
+
+                    // Private use of a business asset, not a withdrawal of money.
+                    var use = try Figures(try await compile("equity-reallocation", entries: withdrawal("owner.alfa", "BEivKapProPmv")), calendar: calendar)
+                    try Expect.equal(try use.value(.privateWithdrawals, in: march), 40, "use.business")
+                    let parts = try use.owners(in: march).map { try use.value(.privateWithdrawals, of: $0, in: march) }
+                    try Expect.equal(parts, [40, 0], "use.owners")
+
+                    var stray = try Figures(try await compile("equity-reallocation", entries: withdrawal("audit_bank", "BEivKapProPok")), calendar: calendar)
+                    let alfa = stray.owners(in: march)[0]
+                    do {
+                        _ = try stray.value(.privateWithdrawals, of: alfa, in: march)
+                        try Expect.true(false, "stray.must-throw")
+                    } catch FigureError.unassigned(_, _, let amount) {
+                        try Expect.equal(amount, 40, "stray.amount")
+                    }
+                },
+
+                // 28% of 4,000 is 1,120, over the owners as they paid: 25% and 75%.
+                Step("the KIA is divided by who invested") {
+                    let camera = """
+                    entity {
+                        use alias kia_equipment
+                        unit camera {
+                            details { Synthetic camera; not a real asset. }
+                            profile {
+                                acquisition {
+                                    date { year = 2025 month = 2 day = 1 }
+                                    entry = 1
+                                    account = BMvaBeiVvpIna
+                                    valuation { acquisition_cost { direct = 4000.00 indirect = 0.00 } }
+                                }
+                                commission_date { year = 2025 month = 2 day = 1 }
+                            }
+                            kia { shares { percentage { owner.alfa = 25.00 owner.bravo = 75.00 } } }
+                        }
+                    }
+                    """
+                    var figures = try Figures(try await compile("equity-reallocation", assets: camera), calendar: calendar)
+                    let year = FigurePeriod("2025")!
+                    let owners = figures.owners(in: year)
+                    try Expect.equal(try figures.value(.kiaDeduction, in: year), 1120, "kia.business")
+                    try Expect.equal(try owners.map { try figures.value(.kiaInvestments, of: $0, in: year) }, [1000, 3000], "kia.investments")
+                    try Expect.equal(try owners.map { try figures.value(.kiaDeduction, of: $0, in: year) }, [280, 840], "kia.deduction")
+                },
+
+                Step("a check can be about one owner") {
+                    func check(_ owner: String, _ figure: String = "net_profit") -> String {
+                        issue("figure = \(figure) owner = \(owner) period { year = 2025 quarter = 1 } against { source = \"return\" amount = 500 } difference = 50")
+                    }
+                    let result = try await compile("equity-reallocation", issues: check("owner.alfa"))
+                    let checked = try IssueChecker.run(result, calendar: calendar)
+                    try Expect.equal(checked[0].results[0].figure, 550, "owner-check.figure")
+                    try Expect.equal(checked[0].results[0].state, .unchanged, "owner-check.state")
+                    try Expect.contains(IssueCheckPrinter.renderText(checked), "alfa 2025Q1: 550.00, return: 500.00", "owner-check.print")
+
+                    let shared = try await compile("equity-reallocation", issues: check("owner.shared"))
+                    do {
+                        _ = try IssueChecker.run(shared, calendar: calendar)
+                        try Expect.true(false, "owner-check.shared")
+                    } catch {
+                        try Expect.contains("\(error) \(error.localizedDescription)", "divided over other owners", "owner-check.shared")
+                    }
+
+                    for (source, message) in [
+                        (check("owner.nobody"), "nobody"),
+                        (check("audit_bank"), "has no share in the business"),
+                        (check("owner.alfa", "net_turnover"), "isn't divided over the owners"),
+                    ] {
+                        do {
+                            _ = try await compile("equity-reallocation", issues: source)
+                        } catch {
+                            try Expect.contains("\(error) \(error.localizedDescription)", message, "owner-check.\(message)")
+                            continue
+                        }
+                        try Expect.true(false, "owner-check.\(message)")
                     }
                 },
 

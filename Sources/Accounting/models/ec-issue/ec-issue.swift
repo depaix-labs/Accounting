@@ -61,7 +61,7 @@ public struct LinkedIssue: Sendable {
     public let entities: [EntityKey]
     public let changes: [Int]
     /// Only a discrepancy has them.
-    public let checks: [FigureCheck]
+    public let checks: [LinkedFigureCheck]
     /// The changes that resolve it. There is no written state.
     public let resolvedBy: [Int]
     public let location: Position?

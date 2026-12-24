@@ -53,6 +53,14 @@ public enum Figure: String, Codable, Sendable, CaseIterable {
         default: false
         }
     }
+
+    /// Whether a report divides it over the owners.
+    public var hasOwners: Bool {
+        switch self {
+        case .netProfit, .privateContributions, .privateWithdrawals, .equity, .kiaInvestments, .kiaDeduction: true
+        default: false
+        }
+    }
 }
 
 /// `2023`, `2025Q3` or `2023-06`.
@@ -113,6 +121,48 @@ public struct FigurePeriod: Hashable, Codable, Sendable, CustomStringConvertible
         }
     }
 
+    /// The period of this kind that `date` is in.
+    public init(
+        _ kind: Kind,
+        containing date: Date,
+        calendar: Calendar
+    ) {
+        let month = calendar.component(.month, from: date)
+        self.kind = kind
+        self.year = calendar.component(.year, from: date)
+        self.number = switch kind {
+        case .year: 1
+        case .quarter: (month + 2) / 3
+        case .month: month
+        }
+    }
+
+    /// Every period of this kind from the one `date` is in through this one; none when it is later.
+    public func since(
+        _ date: Date,
+        calendar: Calendar
+    ) -> [FigurePeriod] {
+        let perYear = switch kind {
+        case .year: 1
+        case .quarter: 4
+        case .month: 12
+        }
+        let first = FigurePeriod(kind, containing: date, calendar: calendar)
+        let start = first.year * perYear + first.number - 1
+        let end = year * perYear + number - 1
+        guard start <= end else { return [] }
+
+        return (start...end).map { index in
+            FigurePeriod(kind: kind, year: index / perYear, number: index % perYear + 1)
+        }
+    }
+
+    private init(kind: Kind, year: Int, number: Int) {
+        self.kind = kind
+        self.year = year
+        self.number = number
+    }
+
     public func window(
         in calendar: Calendar
     ) -> PeriodWindow {
@@ -140,6 +190,8 @@ public struct FigureCheck: Codable, Sendable {
     }
 
     public let figure: Figure
+    /// Nil for the whole business.
+    public let owner: EntityRef?
     public let period: FigurePeriod
     public let against: Against
     /// The figure minus what it is compared with, when it was written down.
@@ -147,13 +199,24 @@ public struct FigureCheck: Codable, Sendable {
 
     public init(
         figure: Figure,
+        owner: EntityRef? = nil,
         period: FigurePeriod,
         against: Against,
         difference: Decimal
     ) {
         self.figure = figure
+        self.owner = owner
         self.period = period
         self.against = against
         self.difference = difference
     }
+}
+
+/// A check of which the owner exists and is one.
+public struct LinkedFigureCheck: Sendable {
+    public let figure: Figure
+    public let owner: EntityKey?
+    public let period: FigurePeriod
+    public let against: FigureCheck.Against
+    public let difference: Decimal
 }

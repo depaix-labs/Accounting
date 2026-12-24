@@ -59,6 +59,11 @@ public struct ECIssuesReader: Sendable {
             throw syntax.fail("There is no figure '\(name.text ?? "")'; `ec figures` lists them.", at: name)
         }
 
+        let owners = node.all("entity_ref")
+        guard owners.isEmpty || figure.hasOwners else {
+            throw syntax.fail("\(figure.rawValue) isn't divided over the owners.", at: owners[0])
+        }
+
         let block = try one(node.child("check_period"), "a period")
         var parts: [String: Int] = [:]
         for (unit, value) in block.settings {
@@ -83,7 +88,7 @@ public struct ECIssuesReader: Sendable {
             throw syntax.fail("A difference of 0 isn't a discrepancy.", at: written)
         }
 
-        return FigureCheck(figure: figure, period: period, against: against, difference: difference)
+        return FigureCheck(figure: figure, owner: try owners.first.map { try ECValues.entity($0, in: syntax) }, period: period, against: against, difference: difference)
     }
 
     private func against(

@@ -156,30 +156,32 @@ public extension RGSAssembler {
             )
         }
 
+        // The whole groups: private use of assets and private costs are withdrawals too.
+        let capital = businessEntity.capitalRoots
         var capitalRows: [IBVOFOverview.Row] = []
 
         if let stortingen = resolver.shownAmount(
-            for: "BEivKapPrsPsk"
+            for: capital.contributionRootCode
         ) {
             capitalRows.append(
                 .init(
                     field: .privateContributions,
                     label: "Privéstortingen",
                     amount: stortingen,
-                    sourceCodes: ["BEivKapPrsPsk"]
+                    sourceCodes: [capital.contributionRootCode]
                 )
             )
         }
 
         if let onttrekkingen = resolver.shownAmount(
-            for: "BEivKapProPok"
+            for: capital.drawingRootCode
         ) {
             capitalRows.append(
                 .init(
                     field: .privateWithdrawals,
                     label: "Privéonttrekkingen",
                     amount: onttrekkingen,
-                    sourceCodes: ["BEivKapProPok"]
+                    sourceCodes: [capital.drawingRootCode]
                 )
             )
         }

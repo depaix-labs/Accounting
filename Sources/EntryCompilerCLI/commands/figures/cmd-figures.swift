@@ -13,6 +13,12 @@ enum FiguresCommand: BoundArgumentCommand {
         @Opt("period", help: "2023, 2025Q3 or 2023-06 (default: this year).")
         var period: String?
 
+        @Flag("by-owner", help: "The part of every owner.")
+        var byOwner: Bool
+
+        @Opt("owner", help: "The part of one owner, such as owner.name.")
+        var owner: String?
+
         @Flag("trace")
         var trace: Bool
 
@@ -34,6 +40,21 @@ enum FiguresCommand: BoundArgumentCommand {
         }
 
         var figures = try Figures(context.result, calendar: context.calendar)
-        print(try FiguresPrinter.renderText(&figures, in: period))
+        guard options.byOwner || options.owner != nil else {
+            print(try FiguresPrinter.renderText(&figures, in: period))
+            return
+        }
+
+        let all = figures.owners(in: period)
+        let owners = all.filter { owner in
+            guard let wanted = options.owner else { return true }
+            let name = owner.identifier(displaying: .fullchain)
+            return name == wanted || name.hasSuffix(".\(wanted)")
+        }
+        guard !owners.isEmpty else {
+            let names = all.map { $0.identifier(displaying: .fullchain) }.joined(separator: ", ")
+            throw EntryCompilerCLIError.validation("No owner '\(options.owner ?? "")' in \(period); there is \(names).")
+        }
+        print(try FiguresPrinter.renderText(&figures, in: period, owners: owners))
     }
 }

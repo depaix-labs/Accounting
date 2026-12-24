@@ -12,7 +12,7 @@ public struct FigureCheckResult: Sendable {
         case gone
     }
 
-    public let check: FigureCheck
+    public let check: LinkedFigureCheck
     public let figure: Decimal
     public let other: Decimal
 
@@ -71,9 +71,14 @@ public enum IssueChecker {
                         case .calculation: try figures?.calculation(of: check.figure, in: check.period)
                         case .stated(_, let amount): amount
                         }
+                        let figure = if let owner = check.owner {
+                            try figures?.value(check.figure, of: owner, in: check.period)
+                        } else {
+                            try figures?.value(check.figure, in: check.period)
+                        }
                         return FigureCheckResult(
                             check: check,
-                            figure: try figures?.value(check.figure, in: check.period) ?? 0,
+                            figure: figure ?? 0,
                             other: other ?? 0
                         )
                     }
