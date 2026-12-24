@@ -53,8 +53,47 @@ extension ECGrammar {
                 freeText
                 references
                 Records.entityReferences
+                check
             }
         }
+
+        /// `check { figure = … period { year = 2025 quarter = 3 } against = calculation difference = -7.15 }`
+        static let check = Block("check") {
+            Grammar.assignment("figure", identifier.field("figure"))
+            checkPeriod
+            against
+            Group { "difference"; "="; signedAmount }
+        }
+
+        static let checkPeriod = Block("check_period", keyword: "period") { periodPart }
+
+        static let periodPart = Rule("period_part") {
+            Either { "year"; "quarter"; "month" }.field("unit")
+            "="
+            number.field("value")
+        }
+
+        static let against = Rule("against") {
+            "against"
+            Either {
+                Group { "="; identifier.field("calculation") }
+                Grammar.braces { stated.many() }
+            }
+        }
+
+        static let stated = Rule("stated") {
+            Either {
+                Grammar.assignment("source", quoted.field("source"))
+                Group { "amount"; "="; signedAmount }
+            }
+        }
+
+        static let signedAmount = Rule("signed_amount") {
+            Group { minus }.optional()
+            number.field("amount")
+        }
+
+        static let minus = Rule("minus") { "-" }
 
         static let references = Rule("references") {
             Either { "entries"; "transactions"; "changes" }.field("name")

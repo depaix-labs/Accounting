@@ -148,6 +148,15 @@ public func aggregateLexingSets(flavor: EntryCompilerLexingFlavor) -> EntryCompi
         "entities",
         "changes",
         "ref",
+        "check",
+        "figure",
+        "period",
+        "quarter",
+        "against",
+        "calculation",
+        "source",
+        "amount",
+        "difference",
     ]
 
     let settings: Set<String> = [

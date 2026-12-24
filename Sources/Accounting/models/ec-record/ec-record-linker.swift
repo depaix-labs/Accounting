@@ -173,6 +173,7 @@ public struct RecordLinker: Sendable {
             transactions: try transactions.resolveAll(ids: issue.transactions, at: issue.location),
             entities: try issue.entities.map { try entities.resolve($0, at: issue.location).key },
             changes: issue.changes,
+            checks: issue.checks,
             resolvedBy: resolvedBy.sorted(),
             location: issue.location
         )

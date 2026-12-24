@@ -22,6 +22,7 @@ enum EntryCompilerCLICommand: ArgumentCommand {
         CostCommand.self,
         ChangesCommand.self,
         IssuesCommand.self,
+        FiguresCommand.self,
     ]
 
     static func main() async {

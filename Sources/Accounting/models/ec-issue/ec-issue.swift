@@ -21,6 +21,8 @@ public struct Issue: Sendable, Codable {
     public let entities: [EntityRef]
     /// The changes it is about, not the ones that resolve it.
     public let changes: [Int]
+    /// Only a discrepancy has them.
+    public let checks: [FigureCheck]
     public let location: Position?
 
     public init(
@@ -32,6 +34,7 @@ public struct Issue: Sendable, Codable {
         transactions: [Int] = [],
         entities: [EntityRef] = [],
         changes: [Int] = [],
+        checks: [FigureCheck] = [],
         location: Position? = nil
     ) {
         self.id = id
@@ -42,6 +45,7 @@ public struct Issue: Sendable, Codable {
         self.transactions = transactions
         self.entities = entities
         self.changes = changes
+        self.checks = checks
         self.location = location
     }
 }
@@ -56,6 +60,8 @@ public struct LinkedIssue: Sendable {
     public let transactions: [TransactionKey]
     public let entities: [EntityKey]
     public let changes: [Int]
+    /// Only a discrepancy has them.
+    public let checks: [FigureCheck]
     /// The changes that resolve it. There is no written state.
     public let resolvedBy: [Int]
     public let location: Position?
