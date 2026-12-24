@@ -10,17 +10,19 @@ extension ECGrammar {
     enum Entities {
         static let file = Rule("source_file") { entity.many() }
 
-        static let entity = Block("entity") { item }
-
-        static let item = Rule("entity_item") {
-            Either {
-                useAlias; type; domain; content
-                ownership; rollforward
-                "collapses"
-                freeText
-                Shared.metadata
-                depreciation; variant; unit
-            }
+        static let entity = Block("entity") {
+            useAlias.once("alias: use alias <class[.family].alias>")
+            type.atMostOnce("type")
+            domain.atMostOnce("domain")
+            content
+            ownership.atMostOnce("ownership block")
+            rollforward.atMostOnce("rollforward block")
+            "collapses"
+            freeText
+            Shared.metadata
+            depreciation.atMostOnce("depreciation block")
+            variant
+            unit
         }
 
         static let useAlias = Rule("use_alias") {
@@ -49,8 +51,8 @@ extension ECGrammar {
         // MARK: Ownership
 
         static let ownership = Block("ownership") {
-            ownershipDate
-            ownershipShare
+            ownershipDate.once("effective_date")
+            ownershipShare.once("percentage")
         }
 
         static let ownershipDate = Rule("ownership_date") {
@@ -67,10 +69,10 @@ extension ECGrammar {
         static let rollforward = Block("rollforward") { change }
 
         static let change = Block("change") {
-            ownershipDate
-            ownershipShare
-            freeText
-            divide
+            ownershipDate.once("effective_date")
+            ownershipShare.once("percentage")
+            freeText.atMostOnce("details")
+            divide.atMostOnce("divide block")
         }
 
         static let divide = Block("divide") { division }
@@ -98,11 +100,11 @@ extension ECGrammar {
         // MARK: Depreciation
 
         static let depreciation = Block("depreciation") {
-            Grammar.assignment("method", identifier.field("method"))
-            Grammar.assignment(Either { "useful_life_years"; "useful_life" }, number.field("life"))
-            residual
-            Grammar.assignment("account", Shared.accountRef.field("account"))
-            Grammar.assignment(Either { "contra"; "contra_account" }, Shared.accountRef.field("contra"))
+            Grammar.assignment("method", identifier.field("method")).once()
+            Grammar.assignment(Either { "useful_life_years"; "useful_life" }, number.field("life")).once("useful_life")
+            residual.atMostOnce("residual value")
+            Grammar.assignment("account", Shared.accountRef.field("account")).once()
+            Grammar.assignment(Either { "contra"; "contra_account" }, Shared.accountRef.field("contra")).once("contra account")
             Grammar.literal("rollforward").field("rollforward")
         }
 
@@ -126,29 +128,33 @@ extension ECGrammar {
 
         static let aliasUse = Group { "use"; "alias"; Shared.aliasRun }
         static let owner = Group { "of"; Shared.aliasRun.field("owner") }
+        static let metadata = Shared.metadata.atMostOnce("metadata block")
 
         static let variant = Block("variant") {
-            aliasUse; Shared.metadata; freeText; subvariant
+            aliasUse; metadata; freeText; subvariant
         } header: {
             Shared.aliasRun.optional()
         }
 
         static let subvariant = Block("subvariant") {
-            aliasUse; Shared.metadata; freeText; trait
+            aliasUse; metadata; freeText; trait
         } header: {
             Shared.aliasRun.optional()
         }
 
         static let trait = Block("trait") {
-            aliasUse; Shared.metadata; freeText
+            aliasUse; metadata; freeText
         } header: {
             Shared.aliasRun.optional()
         }
 
         static let unit = Block("unit") {
-            aliasUse; owner
-            freeText; Shared.metadata
-            profile; depreciation; kia
+            aliasUse
+            owner.atMostOnce()
+            freeText; metadata
+            profile.atMostOnce("profile block")
+            depreciation.atMostOnce("depreciation block")
+            kia.atMostOnce("kia block")
         } header: {
             owner.optional()
             Shared.aliasRun.optional()
@@ -156,18 +162,20 @@ extension ECGrammar {
 
         static let profile = Block("profile") {
             Group { "acquisition"; acquisition }
-            Group { "disposal"; disposal }
-            Group { Either { "acquisition_date"; "commission_date" }.field("date"); Shared.dateBlock }
-            Group { "valuation"; valuation }
+            Group { "disposal"; disposal }.atMostOnce()
+            for name in ["acquisition_date", "commission_date"] {
+                Group { Grammar.literal(name).field(name); Shared.dateBlock }.atMostOnce()
+            }
+            Group { "valuation"; valuation }.atMostOnce()
         }
 
         static let acquisition = Rule("acquisition") {
             Grammar.braces {
                 Either {
-                    Group { Either { "date"; "effective_date"; "acquisition_date" }; Shared.dateBlock }
-                    Grammar.assignment("entry", number.field("entry"))
-                    Grammar.assignment("account", Shared.accountRef)
-                    Group { "valuation"; valuation }
+                    Group { Either { "date"; "effective_date"; "acquisition_date" }; Shared.dateBlock }.atMostOnce("date")
+                    setting("entry", to: number)
+                    Grammar.assignment("account", Shared.accountRef).atMostOnce("account")
+                    Group { "valuation"; valuation }.atMostOnce()
                 }.many()
             }
         }
@@ -175,28 +183,28 @@ extension ECGrammar {
         static let disposal = Rule("disposal") {
             Grammar.braces {
                 Either {
-                    Group { "date"; Shared.dateBlock }
-                    Grammar.assignment("entry", number.field("entry"))
-                    Grammar.assignment("account", Shared.accountRef.field("account"))
-                    Grammar.assignment("contra", Shared.accountRef.field("contra"))
-                    Grammar.assignment("result", Shared.accountRef.field("result"))
+                    Group { "date"; Shared.dateBlock }.once("date")
+                    Grammar.assignment("entry", number.field("entry")).once("entry that books it")
+                    Grammar.assignment("account", Shared.accountRef.field("account")).once()
+                    Grammar.assignment("contra", Shared.accountRef.field("contra")).once("contra account")
+                    Grammar.assignment("result", Shared.accountRef.field("result")).once("result account")
                 }.many()
             }
         }
 
         static let valuation = Rule("valuation") {
-            Grammar.braces { Group { "acquisition_cost"; cost }.many() }
+            Grammar.braces { Group { "acquisition_cost"; cost }.once("acquisition_cost").many() }
         }
 
         static let cost = Rule("cost") {
             Grammar.braces {
-                Grammar.assignment(Either { "direct"; "indirect" }.field("part"), number.field("value")).many()
+                Either { required("direct", to: number); setting("indirect", to: number) }.many()
             }
         }
 
         static let kia = Block("kia") {
-            Group { "shares"; shares }
-            Group { "excluded"; Shared.words.field("excluded") }
+            Group { "shares"; shares }.atMostOnce("shares block")
+            Group { "excluded"; Shared.words.field("excluded") }.atMostOnce("excluded block")
         }
 
         static let shares = Rule("shares") {

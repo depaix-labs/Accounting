@@ -47,7 +47,7 @@ public struct ECEntitiesReader: Sendable {
         var ownershipPlace: Node?
         var collapses = false
 
-        for item in node.all("entity_item").compactMap(\.children.first) {
+        for item in node.children.dropFirst(2).dropLast() {
             switch item.name {
             case "use_alias":
                 let segments = ECValues.segments(item.child("path")!)
@@ -84,20 +84,21 @@ public struct ECEntitiesReader: Sendable {
                 }
 
             case "ownership":
-                guard ownershipStart == nil else { throw syntax.fail("An entity has one ownership block.", at: item) }
                 ownershipPlace = item
                 ownershipStart = try ownershipState(item, details: nil, in: syntax)
 
             case "rollforward":
-                guard ownershipChanges == nil else { throw syntax.fail("An entity has one rollforward block.", at: item) }
                 ownershipPlace = item
                 ownershipChanges = try item.all("change").map { try change($0, in: syntax) }
 
             case "free_text":
                 let (keyword, text) = ECValues.freeText(item)
                 switch keyword {
-                case "display": displayName = text
+                case "display":
+                    guard displayName == nil else { throw syntax.fail("An entity has one display block.", at: item) }
+                    displayName = text
                 case "details":
+                    guard details == nil else { throw syntax.fail("An entity has one details block.", at: item) }
                     details = text
                     metadata["details"] = text
                 default:
@@ -237,10 +238,9 @@ public struct ECEntitiesReader: Sendable {
             }
         }
 
-        guard method else { throw syntax.fail("A depreciation block needs a method.", at: node) }
-        guard let life else { throw syntax.fail("A depreciation block needs a useful_life.", at: node) }
-        guard let account else { throw syntax.fail("A depreciation block needs an account.", at: node) }
-        guard let contra else { throw syntax.fail("A depreciation block needs a contra account.", at: node) }
+        guard method, let life, let account, let contra else {
+            throw syntax.fail("A depreciation needs a method, a useful_life, an account and a contra account.", at: node)
+        }
         return DepreciationDeclaration(life: life, residual: residual, account: account, contra: contra)
     }
 
@@ -297,8 +297,12 @@ public struct ECEntitiesReader: Sendable {
             case "free_text":
                 let (keyword, text) = ECValues.freeText(part)
                 switch keyword {
-                case "display": display = text
-                case "details": details = text
+                case "display":
+                    guard display == nil else { throw syntax.fail("A \(node.name) has one display block.", at: part) }
+                    display = text
+                case "details":
+                    guard details == nil else { throw syntax.fail("A \(node.name) has one details block.", at: part) }
+                    details = text
                 default: throw syntax.fail("Expected use alias, metadata or details, but found '\(keyword)'.", at: part)
                 }
             case "subvariant", "trait":
@@ -358,8 +362,12 @@ public struct ECEntitiesReader: Sendable {
             case "free_text":
                 let (keyword, text) = ECValues.freeText(part)
                 switch keyword {
-                case "display": display = text
-                case "details": details = text
+                case "display":
+                    guard display == nil else { throw syntax.fail("A unit has one display block.", at: part) }
+                    display = text
+                case "details":
+                    guard details == nil else { throw syntax.fail("A unit has one details block.", at: part) }
+                    details = text
                 default: throw syntax.fail("Expected use alias, of, metadata, profile, details or depreciation, but found '\(keyword)'.", at: part)
                 }
             case "metadata":
@@ -422,7 +430,6 @@ public struct ECEntitiesReader: Sendable {
                     acquisition = parsed
                 }
             case "disposal":
-                guard disposal == nil else { throw syntax.fail("An asset has one disposal.", at: part) }
                 disposal = try self.disposal(part, in: syntax)
             case "date_block":
                 let date = try ECValues.date(Node(name: "date_value", children: [part], range: part.range), timeZone: timeZone, in: syntax)
@@ -471,11 +478,9 @@ public struct ECEntitiesReader: Sendable {
             }
         }
 
-        guard let date else { throw syntax.fail("A disposal needs a date.", at: node) }
-        guard let entry else { throw syntax.fail("A disposal needs the entry that books it.", at: node) }
-        guard let account else { throw syntax.fail("A disposal needs an account.", at: node) }
-        guard let contra else { throw syntax.fail("A disposal needs a contra account.", at: node) }
-        guard let result else { throw syntax.fail("A disposal needs a result account.", at: node) }
+        guard let date, let entry, let account, let contra, let result else {
+            throw syntax.fail("A disposal needs a date, an entry, an account, a contra account and a result account.", at: node)
+        }
         return AssetDisposalProfile(date: date, entry: entry, account: account, contra: contra, result: result)
     }
 
@@ -504,8 +509,8 @@ public struct ECEntitiesReader: Sendable {
         }
         var direct: Money?
         var indirect: Money = .zero
-        for (part, value) in zip(cost.fields("part"), cost.fields("value")) {
-            if part.text == "direct" { direct = try ECValues.money(value, in: syntax) } else { indirect = try ECValues.money(value, in: syntax) }
+        for (part, value) in cost.settings {
+            if part == "direct" { direct = try ECValues.money(value, in: syntax) } else { indirect = try ECValues.money(value, in: syntax) }
         }
         guard let direct else { throw syntax.fail("Expected direct.", at: cost) }
         return AssetAcquisitionCost(direct: direct, indirect: indirect)

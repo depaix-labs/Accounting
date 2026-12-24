@@ -11,10 +11,11 @@ extension ECGrammar {
     }
 
     enum Settings {
-        static let file = Block("source_file", keyword: "settings") { item }
-
-        static let item = Rule("settings_item") {
-            Either { entry; aggregation; statementData; checks }
+        static let file = Block("source_file", keyword: "settings") {
+            entry.once("entry block")
+            aggregation.once("aggregation block")
+            statementData.atMostOnce("statement_data block")
+            checks.atMostOnce("checks block")
         }
 
         static let checks = Block("checks") {
@@ -22,31 +23,31 @@ extension ECGrammar {
         }
 
         static let entry = Block("entry_settings", keyword: "entry") {
-            Grammar.assignment("default_timezone", identifier.field("timezone"))
+            Grammar.assignment("default_timezone", identifier.field("timezone")).once("default_timezone")
         }
 
         static let aggregation = Block("aggregation") {
-            Grammar.assignment("include_previous_periods", configured.field("previous"))
-            chart
+            Grammar.assignment("include_previous_periods", configured.field("previous")).once("include_previous_periods")
+            chart.once("chart block")
         }
 
         static let chart = Block("chart") {
-            Group { "find"; identifier.field("find") }
-            version
+            Group { "find"; identifier.field("find") }.once()
+            version.once()
         }
 
-        static let version = Block("version") { setting("major", "minor", to: configured) }
+        static let version = Block("version") { required("major", "minor", to: configured) }
 
         // MARK: Statements
 
         static let statementData = Block("statement_data") {
-            company
-            equity
+            company.atMostOnce("company block")
+            equity.atMostOnce("equity block")
         }
 
         static let company = Block("company") {
             setting("name", "legal_form", "kvk", "rsin", "btw", "contact", to: configured)
-            address
+            address.atMostOnce("address block")
         }
 
         static let address = Block("address") {
@@ -59,12 +60,12 @@ extension ECGrammar {
         }
 
         static let view = Block("view") {
-            Group { "use"; "alias"; Either { identifier; number }.field("alias") }
+            Group { "use"; "alias"; Either { identifier; number }.field("alias") }.once()
             section
         }
 
         static let section = Block("section") {
-            Grammar.literal("standard").field("standard")
+            Grammar.literal("standard").field("standard").atMostOnce("standard marker")
             row
         }
 
@@ -113,13 +114,13 @@ extension ECGrammar {
         static let file = Rule("source_file") { account.many() }
 
         static let account = Block("account") {
-            Group { "use"; "code"; number.field("code") }
-            freeText
-            Grammar.assignment("label", quoted.field("label"))
-            Grammar.assignment("direction", identifier.field("direction"))
-            Grammar.assignment("level", number.field("level"))
-            identifiers
-            applicability
+            Group { "use"; "code"; number.field("code") }.once()
+            freeText.atMostOnce("label")
+            setting("label", to: quoted)
+            setting("direction", to: identifier)
+            setting("level", to: number)
+            identifiers.atMostOnce("identifiers block")
+            applicability.atMostOnce("applicability block")
         }
 
         static let identifiers = Block("identifiers") { setting("rgs", "omslag", to: configured) }

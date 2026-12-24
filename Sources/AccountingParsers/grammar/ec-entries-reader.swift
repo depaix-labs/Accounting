@@ -28,7 +28,8 @@ public struct ECEntriesReader: Sendable {
     }
 
     private func entry(_ node: Node, in syntax: ECSyntax) throws -> Entry {
-        let items = node.all("entry_item").compactMap(\.children.first)
+        // Its members, between `entry {` and `}`. The grammar has counted them.
+        let items = node.children.dropFirst(2).dropLast()
         let location = items.first.map(syntax.position) ?? syntax.position(node.children.last!)
         var id: Int?
         var date: DateSpecification?
@@ -44,14 +45,9 @@ public struct ECEntriesReader: Sendable {
         var select: EntrySelect?
         var zone = timeZone
 
-        func once<T>(_ value: T?, _ what: String, _ item: Node) throws {
-            if value != nil { throw syntax.fail("An entry has one \(what).", at: item) }
-        }
-
         for item in items {
             switch item.name {
             case "id_field":
-                try once(id, "id", item)
                 id = try ECValues.integer(item.field("value")!, in: syntax)
 
             case "timezone_field":
@@ -63,15 +59,12 @@ public struct ECEntriesReader: Sendable {
                 timezone = parsed.identifier
 
             case "date_field":
-                try once(date, "date", item)
                 date = try ECValues.dateSpecification(item, timeZone: zone, in: syntax)
 
             case "history":
-                try once(history, "history", item)
                 history = try self.history(item, timeZone: zone, in: syntax)
 
             case "sort_field":
-                try once(sort, "sort", item)
                 let raw = item.field("value")?.text ?? ""
                 guard let parsed = try? EntrySort.parse(from: raw) else {
                     throw syntax.fail("Expected regular|adjusting, but found '\(raw)'.", at: item)
@@ -109,13 +102,12 @@ public struct ECEntriesReader: Sendable {
                 }
 
             case "posting":
-                lines.append(try posting(item, in: syntax))
+                lines += try posting(item, in: syntax)
 
             case "transactions":
                 references += try item.fields("id").map { try ECValues.integer($0, in: syntax) }
 
             case "vat":
-                try once(vat, "vat block", item)
                 vat = try self.vat(item, in: syntax)
 
             case "metadata":
@@ -144,8 +136,8 @@ public struct ECEntriesReader: Sendable {
             }
         }
 
-        guard let date else {
-            throw ParserError.invalid("An entry needs a date.", at: location)
+        guard let id, let date else {
+            throw ParserError.invalid("An entry needs an id and a date.", at: location)
         }
         guard !lines.isEmpty || details != nil || mistake != nil else {
             throw ParserError.invalid("An entry needs a line, or details that say why there is none.", at: location)
@@ -181,15 +173,12 @@ public struct ECEntriesReader: Sendable {
         let accountRefs = try accounts.all("account_ref").map {
             try ECValues.account($0, inParentheses: inParentheses, in: syntax)
         }
-        var direction: Direction?
-        var amount: Money?
         var adjustment: InventoryAdjustment?
 
         for item in body.children where item.isProduction {
             switch item.name {
             case "amount":
-                guard direction == nil else { throw syntax.fail("A line has only one of debit/credit.", at: item) }
-                (direction, amount) = try self.amount(item, in: syntax)
+                continue
             case "inventory_change":
                 guard adjustment == nil else { throw syntax.fail("A line has one inventory adjustment.", at: item) }
                 adjustment = try change(item, in: syntax)
@@ -199,15 +188,37 @@ public struct ECEntriesReader: Sendable {
             }
         }
 
-        guard let direction, let amount else {
-            throw syntax.fail("A line needs an amount: debit = … or credit = ….", at: body)
-        }
-
+        let amounts = try self.amounts(body, at: location, in: syntax)
         return entityRefs.flatMap { entity in
-            accountRefs.map { account in
-                Line(entity: entity, account: account, direction: direction, amount: amount,
-                     adjustment: adjustment, location: location)
+            accountRefs.flatMap { account in
+                Self.lines(amounts, on: entity, in: account, adjustment: adjustment)
             }
+        }
+    }
+
+    private typealias Amount = (direction: Direction, amount: Money, location: Position)
+
+    /// One line per amount, so that nothing is netted: the reports add them up. What is in stock
+    /// changes once, with the first.
+    private static func lines(
+        _ amounts: [Amount],
+        on entity: EntityRef,
+        in account: AccountRef,
+        adjustment: InventoryAdjustment?
+    ) -> [Line] {
+        amounts.enumerated().map { index, amount in
+            Line(entity: entity, account: account, direction: amount.direction, amount: amount.amount,
+                 adjustment: index == 0 ? adjustment : nil, location: amount.location)
+        }
+    }
+
+    /// The amounts of a block in the order written. A single one is at `location`, the place of the
+    /// whole line; of several, each is at its own.
+    private func amounts(_ block: Node, at location: Position, in syntax: ECSyntax) throws -> [Amount] {
+        let written = block.all("amount")
+        return try written.map { node in
+            let (direction, amount) = try self.amount(node, in: syntax)
+            return (direction, amount, written.count == 1 ? location : syntax.position(node))
         }
     }
 
@@ -256,27 +267,27 @@ public struct ECEntriesReader: Sendable {
         return InventoryAdjustment(mutation: net >= 0 ? .addition : .reduction, count: abs(net))
     }
 
-    private func posting(_ node: Node, in syntax: ECSyntax) throws -> Line {
+    private func posting(_ node: Node, in syntax: ECSyntax) throws -> [Line] {
         var entity: EntityRef?
         var account: AccountRef?
-        var direction: Direction?
-        var amount: Money?
         var adjustment: InventoryAdjustment?
 
         for part in node.children where part.isProduction {
             switch part.name {
             case "entity_ref": entity = try ECValues.entity(part, in: syntax)
             case "account_ref": account = try ECValues.account(part, inParentheses: false, in: syntax)
-            case "amount": (direction, amount) = try self.amount(part, in: syntax)
+            case "amount": continue
             default: adjustment = try inventory(part, in: syntax)
             }
         }
 
-        guard let entity, let account, let direction, let amount else {
-            throw syntax.fail("A posting needs an entity, an account and an amount.", at: node)
+        guard let entity, let account else {
+            throw syntax.fail("A posting needs an entity and an account.", at: node)
         }
-        return Line(entity: entity, account: account, direction: direction, amount: amount,
-                    adjustment: adjustment, location: syntax.position(node))
+        return Self.lines(
+            try amounts(node, at: syntax.position(node), in: syntax),
+            on: entity, in: account, adjustment: adjustment
+        )
     }
 
     private func history(_ node: Node, timeZone: TimeZone, in syntax: ECSyntax) throws -> EntryHistory {
@@ -289,10 +300,8 @@ public struct ECEntriesReader: Sendable {
             var details: String?
             for part in event.children where part.name == "date_field" || part.name == "free_text" {
                 if part.name == "date_field" {
-                    guard date == nil else { throw syntax.fail("A history event has one date.", at: part) }
                     date = try ECValues.dateSpecification(part, timeZone: timeZone, in: syntax)
                 } else {
-                    guard details == nil else { throw syntax.fail("A history event has one details block.", at: part) }
                     details = ECValues.freeText(part).text
                 }
             }
@@ -307,7 +316,6 @@ public struct ECEntriesReader: Sendable {
 
         for part in node.children {
             if part.field == "kind" {
-                guard kind == nil else { throw syntax.fail("A vat block has one kind.", at: part) }
                 let raw = (part.name == "quoted" ? ECValues.unquoted(part.text ?? "") : part.text ?? "")
                     .trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                 guard let parsed = ["settlement": VATKind.settlement, "filing": .filing, "correction": .correction][raw] else {
@@ -315,10 +323,9 @@ public struct ECEntriesReader: Sendable {
                 }
                 kind = parsed
             } else if part.name == "vat_period" {
-                guard period == nil else { throw syntax.fail("A vat block has one period.", at: part) }
                 var year: Int?
                 var quarter: VATQuarter?
-                for (unit, value) in zip(part.fields("unit"), part.fields("value")) {
+                for (unit, value) in part.settings {
                     let number: Int
                     if value.name == "number" {
                         number = try ECValues.integer(value, in: syntax)
@@ -329,11 +336,9 @@ public struct ECEntriesReader: Sendable {
                         }
                         number = parsed
                     }
-                    if unit.text == "year" {
-                        guard year == nil else { throw syntax.fail("A period has one year.", at: unit) }
+                    if unit == "year" {
                         year = number
                     } else {
-                        guard quarter == nil else { throw syntax.fail("A period has one quarter.", at: unit) }
                         guard let parsed = [1: VATQuarter.q1, 2: .q2, 3: .q3, 4: .q4][number] else {
                             throw syntax.fail("Expected 1|2|3|4.", at: value)
                         }
@@ -360,9 +365,9 @@ public struct ECEntriesReader: Sendable {
                 guard keyword == "details" else { throw syntax.fail("Expected details|resolvable|}.", at: part) }
                 details = text
             } else if part.name == "resolvable" {
-                for (side, value) in zip(part.fields("side"), part.fields("value")) {
+                for (side, value) in part.settings {
                     let amount = try ECValues.decimal(value, in: syntax)
-                    if side.text == "payable" { payable = amount } else { receivable = amount }
+                    if side == "payable" { payable = amount } else { receivable = amount }
                 }
             }
         }

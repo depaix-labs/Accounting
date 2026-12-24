@@ -57,10 +57,10 @@ public struct ECAccountsReader: Sendable {
             case "level":
                 level = try ECValues.integer(part, in: syntax)
             case "identifiers":
-                let fields = Dictionary(zip(part.fields("key").map { $0.text ?? "" }, part.fields("value").map(text)), uniquingKeysWith: { $1 })
+                let fields = Dictionary(part.settings.map { ($0.key, text($0.value)) }, uniquingKeysWith: { $1 })
                 identifiers = RGSIdentifiers(rgs: fields["rgs"] ?? "", omslag: fields["omslag"])
             case "applicability":
-                let fields = Dictionary(zip(part.fields("key").map { $0.text ?? "" }, part.fields("value").map(text)), uniquingKeysWith: { $1 })
+                let fields = Dictionary(part.settings.map { ($0.key, text($0.value)) }, uniquingKeysWith: { $1 })
                 applicability = Applicability(
                     zzp: fields["zzp"] ?? "", ez: fields["ez"] ?? "", bv: fields["bv"] ?? "",
                     svc: fields["svc"] ?? "", branche: fields["branche"] ?? ""

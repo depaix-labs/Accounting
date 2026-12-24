@@ -10,17 +10,18 @@ extension ECGrammar {
     enum Entries {
         static let file = Rule("source_file") { entry.many() }
 
-        static let entry = Block("entry") { item }
-
-        static let item = Rule("entry_item") {
-            Either {
-                id; timezone; dateField; history; sort
-                freeText
-                forLine; inLine; posting; transactions
-                vat
-                Shared.metadata
-                mistake; select
-            }
+        static let entry = Block("entry") {
+            id.once("id")
+            timezone.atMostOnce("timezone")
+            dateField.once("date")
+            history.atMostOnce()
+            sort.atMostOnce("sort")
+            freeText.atMostOnce("details")
+            forLine; inLine; posting; transactions
+            vat.atMostOnce("vat block")
+            Shared.metadata
+            mistake.atMostOnce()
+            select.atMostOnce("select block")
         }
 
         static let id = Rule("id_field") {
@@ -52,7 +53,9 @@ extension ECGrammar {
 
         static let historyEvent = Rule("history_event") {
             Either { "recorded"; "corrected"; "adjusted" }.field("kind")
-            Grammar.braces { Either { dateField; freeText }.many() }
+            Grammar.braces {
+                Either { dateField.once("date"); freeText.atMostOnce("details") }.many()
+            }
         }
 
         // MARK: Lines
@@ -91,9 +94,12 @@ extension ECGrammar {
             }
         }
 
+        /// Every amount is a line of its own: `{ debit = 10.00 debit = 2.50 credit = 1.00 }`.
         static let lineBody = Rule("line_body") {
-            Grammar.braces { Either { amount; inventoryChange; inventory }.many() }
+            Grammar.braces { Either { amounts; inventoryChange; inventory }.many() }
         }
+
+        static let amounts = amount.atLeastOnce("amount: debit = … or credit = …")
 
         static let amount = Rule("amount") {
             Either { "debit"; "credit"; "dr"; "cr" }.field("direction")
@@ -121,10 +127,10 @@ extension ECGrammar {
                         "entity"
                         "="
                         Either { Grammar.parentheses { Shared.entityRef }; Shared.entityRef }
-                    }
-                    Grammar.assignment("account", Shared.accountRef)
-                    amount
-                    inventory
+                    }.once("entity")
+                    Grammar.assignment("account", Shared.accountRef).once("account")
+                    amounts
+                    inventory.atMostOnce("inventory adjustment")
                 }.many()
             }
         }
@@ -140,29 +146,21 @@ extension ECGrammar {
         }
 
         static let vat = Block("vat") {
-            Grammar.assignment("kind", Either { identifier; quoted }.field("kind"))
-            vatPeriod
+            Grammar.assignment("kind", Either { identifier; quoted }.field("kind")).atMostOnce()
+            vatPeriod.once("period")
         }
 
         static let vatPeriod = Block("vat_period", keyword: "period") {
-            Group {
-                Either { "year"; "quarter" }.field("unit")
-                "="
-                Either { number; identifier; quoted }.field("value")
-            }
+            required("year", "quarter", to: Either { number; identifier; quoted })
         }
 
         static let mistake = Block("mistake") {
-            freeText
-            resolvable
+            freeText.atMostOnce("details")
+            resolvable.atMostOnce("resolvable block")
         }
 
         static let resolvable = Block("resolvable") {
-            Group {
-                Either { "payable"; "receivable" }.field("side")
-                "="
-                number.field("value")
-            }
+            setting("payable", "receivable", to: number)
         }
 
         static let select = Block("select") {

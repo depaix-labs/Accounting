@@ -35,7 +35,7 @@ public struct ECDocumentsReader: Sendable {
     }
 
     private func pairs(_ node: Node) -> [(String, Node)] {
-        zip(node.fields("key").map { $0.text ?? "" }, node.fields("value")).map { ($0, $1) }
+        node.settings.map { ($0.key, $0.value) }
     }
 
     private func bool(_ node: Node, in syntax: ECSyntax) throws -> Bool {
@@ -55,8 +55,9 @@ public struct ECDocumentsReader: Sendable {
         var blocks: [ECDocumentBlock] = []
         var assets: ECDocumentAssets?
 
-        for item in node.all("document_item") {
-            if let key = item.field("key")?.text, let value = item.field("value") {
+        for block in node.children {
+            if let key = block.field {
+                let value = block
                 if key == "date" {
                     let written = scalar(value)
                     let parts = written.split(separator: "-").map { Int($0) }
@@ -72,12 +73,9 @@ public struct ECDocumentsReader: Sendable {
                 }
                 continue
             }
-            if let list = item.field("list")?.text {
-                lists[list] = item.fields("item").map(scalar)
-                continue
-            }
-            guard let block = item.children.first else { continue }
             switch block.name {
+            case "periods", "footer_lines", "administrator_lines":
+                lists[block.name] = block.fields("item").map(scalar)
             case "assets":
                 let fields = Dictionary(pairs(block).map { ($0.0, scalar($0.1)) }, uniquingKeysWith: { $1 })
                 assets = ECDocumentAssets(signatureImagePath: fields["signature_image_path"] ?? fields["signature_symbol"])
@@ -106,7 +104,7 @@ public struct ECDocumentsReader: Sendable {
             case "attachments":
                 let fields = pairs(block)
                 var groups = block.all("group").map { group in
-                    ECDocumentAttachmentGroup(items: group.fields("value").map(scalar))
+                    ECDocumentAttachmentGroup(items: group.fields("item").map(scalar))
                 }
                 let loose = fields.filter { $0.0 == "item" }.map { scalar($0.1) }
                 if !loose.isEmpty { groups.insert(ECDocumentAttachmentGroup(items: loose), at: 0) }

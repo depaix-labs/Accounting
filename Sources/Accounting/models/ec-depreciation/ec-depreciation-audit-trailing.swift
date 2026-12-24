@@ -194,8 +194,13 @@ public extension Array where Element == LinkedEntry {
 
             let origin = depreciationOrigin(for: e)
 
-            for l in e.lines where l.entity == entity && l.account == account {
-                let amt = l.amount.value.magnitude
+            // An entry counts for what it books in total: debit 10 and credit 2 is 8.
+            let lines = e.lines.filter { $0.entity == entity && $0.account == account }
+
+            if !lines.isEmpty {
+                let amt = lines.reduce(Decimal.zero) {
+                    $0 + ($1.direction == .debit ? $1.amount.value : -$1.amount.value)
+                }.magnitude
 
                 actual += amt
 

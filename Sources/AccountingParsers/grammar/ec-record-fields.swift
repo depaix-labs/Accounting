@@ -3,7 +3,7 @@ import Foundation
 import GrammarParsing
 import Position
 
-/// The fields a `change` and an `issue` share, each checked to be there once.
+/// The fields a `change` and an `issue` share. The grammar has checked that each is there once.
 struct ECRecordFields<Kind: RawRepresentable & CaseIterable> where Kind.RawValue == String {
     typealias Node = GrammarParser.Node
 
@@ -18,7 +18,7 @@ struct ECRecordFields<Kind: RawRepresentable & CaseIterable> where Kind.RawValue
         references[name] ?? []
     }
 
-    /// - Parameter name: `change` or `issue`, as in the grammar.
+    /// - Parameter name: `change` or `issue`, for the errors.
     init(
         _ node: Node,
         name: String,
@@ -33,41 +33,40 @@ struct ECRecordFields<Kind: RawRepresentable & CaseIterable> where Kind.RawValue
         var references: [String: [Int]] = [:]
         var entities: [EntityRef] = []
 
-        for item in node.all("\(name)_item") {
-            if let value = item.field("id") {
-                guard id == nil else { throw syntax.fail("\(record) has one id.", at: item) }
-                id = try ECValues.integer(value, in: syntax)
-            } else if let value = item.child("date_value") {
-                guard date == nil else { throw syntax.fail("\(record) has one date.", at: item) }
-                date = try ECValues.date(value, timeZone: timeZone, in: syntax)
-            } else if let value = item.field("kind") {
-                guard kind == nil else { throw syntax.fail("\(record) has one kind.", at: item) }
-                guard let parsed = Kind(rawValue: value.text ?? "") else {
+        for item in node.children {
+            switch item.field ?? item.name {
+            case "id":
+                id = try ECValues.integer(item, in: syntax)
+            case "date_value":
+                date = try ECValues.date(item, timeZone: timeZone, in: syntax)
+            case "kind":
+                guard let parsed = Kind(rawValue: item.text ?? "") else {
                     throw syntax.fail(
-                        "Expected \(Kind.allCases.map(\.rawValue).joined(separator: ", ")), but found '\(value.text ?? "")'.",
-                        at: value
+                        "Expected \(Kind.allCases.map(\.rawValue).joined(separator: ", ")), but found '\(item.text ?? "")'.",
+                        at: item
                     )
                 }
                 kind = parsed
-            } else if let value = item.child("free_text") {
-                let (keyword, text) = ECValues.freeText(value)
+            case "free_text":
+                let (keyword, text) = ECValues.freeText(item)
                 guard keyword == "details" else {
-                    throw syntax.fail("Expected details, but found '\(keyword)'.", at: value)
+                    throw syntax.fail("Expected details, but found '\(keyword)'.", at: item)
                 }
-                guard details == nil else { throw syntax.fail("\(record) has one details block.", at: value) }
                 details = text
-            } else if let block = item.child("references"), let list = block.field("name")?.text {
-                references[list, default: []] += try block.fields("id").map { try ECValues.integer($0, in: syntax) }
-            } else if let block = item.child("resolves") {
-                references["resolves", default: []] += try block.fields("id").map { try ECValues.integer($0, in: syntax) }
-            } else if let block = item.child("entity_references") {
-                entities += try block.all("entity_ref").map { try ECValues.entity($0, in: syntax) }
+            case "references":
+                references[item.field("name")?.text ?? "", default: []] += try item.fields("id").map { try ECValues.integer($0, in: syntax) }
+            case "resolves":
+                references["resolves", default: []] += try item.fields("id").map { try ECValues.integer($0, in: syntax) }
+            case "entity_references":
+                entities += try item.all("entity_ref").map { try ECValues.entity($0, in: syntax) }
+            default:
+                continue
             }
         }
 
-        guard let id else { throw syntax.fail("\(record) needs an id.", at: node) }
-        guard let date else { throw syntax.fail("\(record) needs a date.", at: node) }
-        guard let kind else { throw syntax.fail("\(record) needs a kind.", at: node) }
+        guard let id, let date, let kind else {
+            throw syntax.fail("\(record) needs an id, a date and a kind.", at: node)
+        }
         guard let details, !details.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             throw syntax.fail("\(record) needs details that say why.", at: node)
         }

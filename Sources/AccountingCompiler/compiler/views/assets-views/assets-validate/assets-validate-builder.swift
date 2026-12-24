@@ -93,9 +93,10 @@ extension AssetViews {
                     account: acquisitionAccount
                 )
 
+                // Net, so that a discount credited in the same entry comes off.
                 let matchedAmount = matches.reduce(Decimal.zero) { partial, match in
-                    partial + match.amount.magnitude
-                }
+                    partial + (match.direction == .debit ? match.amount : -match.amount)
+                }.magnitude
 
                 if let acquisitionEntry, matches.isEmpty {
                     issues.append(

@@ -221,6 +221,80 @@ extension AccountingTestFlowsSuite {
                 }
             }
 
+            Step("every amount in a block is a line of its own") {
+                func lines(_ body: String) throws -> [Line] {
+                    try ECModelFixtures.parseEntries("entry {\n id = 1\n date = 2025-02-01\n \(body)\n}\n").first?.lines ?? []
+                }
+                func written(_ lines: [Line]) -> [String] {
+                    lines.map { "\($0.direction == .debit ? "debit" : "credit") \($0.amount.value)" }
+                }
+
+                let several = try lines("for (audit_bank) in (BLimBanRba) { debit = 10.00 credit = 1.00 debit = 2.50 add = 3 }")
+                try Expect.equal(written(several), ["debit 10", "credit 1", "debit 2.5"], "amounts.order")
+                try Expect.equal(Set(several).count, 3, "amounts.own-place")
+                try Expect.equal(several.map { $0.adjustment?.count ?? 0 }, [3, 0, 0], "amounts.stock-once")
+
+                let same = try lines("for (audit_bank) in (BLimBanRba) { debit = 5.00 debit = 5.00 }")
+                try Expect.equal(Set(same).count, 2, "amounts.equal-ones-stay-apart")
+
+                let every = try lines("for (alfa, beta) in (BLimBanRba) { debit = 1.00 debit = 2.00 }")
+                try Expect.equal(
+                    every.map { "\($0.entity.alias.string) \($0.amount.value)" },
+                    ["alfa 1", "alfa 2", "beta 1", "beta 2"],
+                    "amounts.per-entity"
+                )
+                try Expect.equal(
+                    written(try lines("in (BLimBanRba) for (alfa) { credit = 1.00 credit = 2.00 }")),
+                    ["credit 1", "credit 2"],
+                    "amounts.in-line"
+                )
+                try Expect.equal(
+                    written(try lines("posting { entity = alfa account = BLimBanRba debit = 10.00 credit = 99.00 }")),
+                    ["debit 10", "credit 99"],
+                    "amounts.posting"
+                )
+            }
+
+            Step("a field that is there twice, or not at all, is refused by name") {
+                let zone = TimeZone(identifier: "Europe/Amsterdam")!
+                let line = "for (alfa) in (BLimBanRba) { debit = 1.00 }"
+                func entry(_ body: String) -> () throws -> Void {
+                    { _ = try ECModelFixtures.parseEntries("entry { \(body) }") }
+                }
+                func transaction(_ body: String) -> () throws -> Void {
+                    { _ = try ECTransactionsReader(timeZone: zone).read("transaction { date = 2025-02-01 source = bank \(body) }") }
+                }
+                func entity(_ rest: String) -> () throws -> Void {
+                    { _ = try StrictInput.entities(StrictInput.owner(rest: rest)) }
+                }
+                let amount = "amount { currency = EUR gross = 1.00 }"
+
+                for (message, read) in [
+                    ("An entry needs an id.", entry("date = 2025-02-01 \(line)")),
+                    ("An entry needs a date.", entry("id = 1 \(line)")),
+                    ("An entry has one id.", entry("id = 1 id = 2 date = 2025-02-01 \(line)")),
+                    ("An entry has one details block.", entry("id = 1 date = 2025-02-01 \(line) details { a } details { b }")),
+                    ("An entry has one mistake.", entry("id = 1 date = 2025-02-01 \(line) mistake { details { a } } mistake { details { b } }")),
+                    ("A line needs an amount: debit = … or credit = ….", entry("id = 1 date = 2025-02-01 for (alfa) in (BLimBanRba) { }")),
+                    ("A posting has one account.", entry("id = 1 date = 2025-02-01 posting { entity = alfa account = BLimBanRba account = WOmzNodOdh debit = 1.00 }")),
+                    ("A vat block needs a period.", entry("id = 1 date = 2025-02-01 \(line) vat { kind = filing }")),
+                    ("A period has one year.", entry("id = 1 date = 2025-02-01 \(line) vat { period { year = 2025 year = 2026 quarter = 1 } }")),
+                    ("A transaction has one id.", transaction("id = 1 id = 2 \(amount)")),
+                    ("A transaction has one amount block.", transaction("id = 1 \(amount) \(amount)")),
+                    ("An amount has one gross.", transaction("id = 1 amount { currency = EUR gross = 1.00 gross = 2.00 }")),
+                    ("An entity has one ownership block.", entity("ownership { date = 2025-01-01 percentage = 1 }")),
+                    ("An entity has one display block.", entity("display { Again }")),
+                    ("A change needs a percentage.", entity("rollforward { change { date = 2025-03-01 } }")),
+                ] as [(String, () throws -> Void)] {
+                    do {
+                        try read()
+                        try Expect.true(false, "accepted: \(message)")
+                    } catch let error as ParserError {
+                        try Expect.equal(error.errorPresentation.message, message, message)
+                    }
+                }
+            }
+
             Step("punctuation a file kind doesn't use is still named in the error") {
                 let zone = TimeZone(identifier: "Europe/Amsterdam")!
                 let reads: [(name: String, found: String, read: () throws -> Void)] = [

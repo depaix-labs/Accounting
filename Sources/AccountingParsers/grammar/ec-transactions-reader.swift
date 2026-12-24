@@ -41,57 +41,53 @@ public struct ECTransactionsReader: Sendable {
             value.name == "quoted" ? ECValues.unquoted(value.text ?? "") : value.text ?? ""
         }
 
-        for item in node.all("transaction_item") {
-            guard let first = item.children.first else { continue }
-            if let value = item.field("id") {
-                id = try ECValues.integer(value, in: syntax)
-            } else if let value = item.field("source") {
-                let raw = text(value)
+        for item in node.children {
+            switch item.field ?? item.name {
+            case "id":
+                id = try ECValues.integer(item, in: syntax)
+            case "source":
+                let raw = text(item)
                 guard let parsed = (try? TransactionSource.parse(from: raw)) ?? (try? TransactionSource.parse(from: raw.lowercased())) else {
-                    throw syntax.fail("Expected \(TransactionSource.allCases.map(\.rawValue).joined(separator: "|")), but found '\(raw)'.", at: value)
+                    throw syntax.fail("Expected \(TransactionSource.allCases.map(\.rawValue).joined(separator: "|")), but found '\(raw)'.", at: item)
                 }
                 source = parsed
-            } else if let value = item.field("status") {
-                guard let parsed = try? TransactionStatus.parse(from: text(value)) else {
-                    throw syntax.fail("Expected pending|cleared|reconciled|voided, but found '\(text(value))'.", at: value)
+            case "status":
+                guard let parsed = try? TransactionStatus.parse(from: text(item)) else {
+                    throw syntax.fail("Expected pending|cleared|reconciled|voided, but found '\(text(item))'.", at: item)
                 }
                 status = parsed
-            } else {
-                switch first.name {
-                case "date_field":
-                    date = try ECValues.dateSpecification(first, timeZone: timeZone, in: syntax)
-                case "identifiers":
-                    identifiers = TransactionIdentifiers()
-                    for (key, value) in zip(first.fields("key"), first.fields("value")) {
-                        let number = try integer(value, in: syntax)
-                        if key.text == "platform_account_id" {
-                            identifiers.platformAccountID = number
-                        } else {
-                            identifiers.platformTransactionID = number
-                        }
+            case "date_field":
+                date = try ECValues.dateSpecification(item, timeZone: timeZone, in: syntax)
+            case "identifiers":
+                identifiers = TransactionIdentifiers()
+                for (key, value) in item.settings {
+                    let number = try integer(value, in: syntax)
+                    if key == "platform_account_id" {
+                        identifiers.platformAccountID = number
+                    } else {
+                        identifiers.platformTransactionID = number
                     }
-                case "amount":
-                    amount = try self.amount(first, in: syntax)
-                case "free_text":
-                    let (keyword, body) = ECValues.freeText(first)
-                    guard keyword == "details" else {
-                        throw syntax.fail("Expected id/date/source/identifiers/amount/details/counterparty/metadata/status, but found '\(keyword)'.", at: first)
-                    }
-                    details = body
-                case "counterparty":
-                    counterparty = try self.counterparty(first, in: syntax)
-                case "metadata":
-                    metadata = try ECMetadata.read(first, in: syntax)
-                default:
-                    continue
                 }
+            case "amount":
+                amount = try self.amount(item, in: syntax)
+            case "free_text":
+                let (keyword, body) = ECValues.freeText(item)
+                guard keyword == "details" else {
+                    throw syntax.fail("Expected id/date/source/identifiers/amount/details/counterparty/metadata/status, but found '\(keyword)'.", at: item)
+                }
+                details = body
+            case "counterparty":
+                counterparty = try self.counterparty(item, in: syntax)
+            case "metadata":
+                metadata = try ECMetadata.read(item, in: syntax)
+            default:
+                continue
             }
         }
 
-        guard let id else { throw syntax.fail("A transaction needs an id.", at: node) }
-        guard let date else { throw syntax.fail("A transaction needs a date.", at: node) }
-        guard let source else { throw syntax.fail("A transaction needs a source.", at: node) }
-        guard let amount else { throw syntax.fail("A transaction needs an amount { … }.", at: node) }
+        guard let id, let date, let source, let amount else {
+            throw syntax.fail("A transaction needs an id, a date, a source and an amount { … }.", at: node)
+        }
 
         return Transaction(
             id: id,
@@ -122,8 +118,8 @@ public struct ECTransactionsReader: Sendable {
         var fee: Money?
         var net: Money?
 
-        for (key, value) in zip(node.fields("key"), node.fields("value")) {
-            switch key.text {
+        for (key, value) in node.settings {
+            switch key {
             case "currency":
                 guard value.name != "number" else { throw syntax.fail("Expected a currency such as EUR.", at: value) }
                 currency = value.name == "quoted" ? ECValues.unquoted(value.text ?? "") : value.text

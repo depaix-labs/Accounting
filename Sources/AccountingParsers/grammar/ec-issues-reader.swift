@@ -27,7 +27,7 @@ public struct ECIssuesReader: Sendable {
 
     private func issue(_ node: Node, in syntax: ECSyntax) throws -> Issue {
         let fields = try ECRecordFields<IssueKind>(node, name: "issue", timeZone: timeZone, in: syntax)
-        let checks = try node.all("issue_item").compactMap { $0.child("check") }.map { block in
+        let checks = try node.all("check").map { block in
             guard fields.kind == .discrepancy else {
                 throw syntax.fail("Only a discrepancy has a check.", at: block)
             }
@@ -49,24 +49,20 @@ public struct ECIssuesReader: Sendable {
     }
 
     private func check(_ node: Node, in syntax: ECSyntax) throws -> FigureCheck {
-        func one(_ nodes: [Node], _ name: String) throws -> Node {
-            guard let first = nodes.first else { throw syntax.fail("A check needs \(name).", at: node) }
-            guard nodes.count == 1 else { throw syntax.fail("A check has \(name) once.", at: nodes[1]) }
-            return first
+        func one(_ member: Node?, _ name: String) throws -> Node {
+            guard let member else { throw syntax.fail("A check needs \(name).", at: node) }
+            return member
         }
 
-        let name = try one(node.fields("figure"), "a figure")
+        let name = try one(node.field("figure"), "a figure")
         guard let figure = Figure(rawValue: name.text ?? "") else {
             throw syntax.fail("There is no figure '\(name.text ?? "")'; `ec figures` lists them.", at: name)
         }
 
-        let block = try one(node.all("check_period"), "a period")
+        let block = try one(node.child("check_period"), "a period")
         var parts: [String: Int] = [:]
-        for part in block.all("period_part") {
-            guard let unit = part.field("unit")?.text, let value = part.field("value") else { continue }
-            guard parts.updateValue(try ECValues.integer(value, in: syntax), forKey: unit) == nil else {
-                throw syntax.fail("A period has one \(unit).", at: part)
-            }
+        for (unit, value) in block.settings {
+            parts[unit] = try ECValues.integer(value, in: syntax)
         }
         guard let year = parts["year"] else { throw syntax.fail("A period needs a year.", at: block) }
         guard let period = FigurePeriod(year: year, quarter: parts["quarter"], month: parts["month"]) else {
@@ -79,9 +75,9 @@ public struct ECIssuesReader: Sendable {
             )
         }
 
-        let against = try self.against(try one(node.all("against"), "against"), figure: figure, in: syntax)
+        let against = try self.against(try one(node.child("against"), "against"), figure: figure, in: syntax)
 
-        let written = try one(node.all("signed_amount"), "a difference")
+        let written = try one(node.child("signed_amount"), "a difference")
         let difference = try signed(written, in: syntax)
         guard difference != 0 else {
             throw syntax.fail("A difference of 0 isn't a discrepancy.", at: written)

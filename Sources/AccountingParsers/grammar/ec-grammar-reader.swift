@@ -56,7 +56,7 @@ struct ECSyntax {
             "terminal 'free_text'": "details { … }",
         ]
         let message = message == "Unexpected trailing grammar tokens" ? "Expected the end of the file" : message
-        guard message.hasPrefix("Expected ") else { return message + "." }
+        guard message.hasPrefix("Expected ") else { return Self.counted(message) ?? message + "." }
         var said: [String] = []
         for part in message.dropFirst("Expected ".count).components(separatedBy: " or ") {
             let word = names[part] ?? (part.hasPrefix("literal ") ? String(part.dropFirst("literal ".count)) : part)
@@ -69,6 +69,29 @@ struct ECSyntax {
             text += found.isEmpty ? ", but the file ends" : ", but found '\(found.prefix(40))'"
         }
         return text + "."
+    }
+
+    /// "Second date in entry" and "entry needs date" as sentences: "An entry has one date.", "An entry needs a date."
+    private static func counted(_ message: String) -> String? {
+        let blocks = ["line_body": "line", "check_period": "period", "vat_period": "period", "vat": "vat block", "cost": "cost"]
+        func block(_ name: Substring) -> String {
+            withArticle(blocks[String(name)] ?? name.replacingOccurrences(of: "_", with: " "))
+        }
+        func capitalized(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+        if let match = message.wholeMatch(of: /Second (.+) in (\w+)/) {
+            return capitalized("\(block(match.2)) has one \(match.1 == "details" ? "details block" : String(match.1)).")
+        }
+        if let match = message.wholeMatch(of: /(\w+) needs (.+)/) {
+            let member = String(match.2)
+            return capitalized("\(block(match.1)) needs \(member == "details" ? "details that say why" : withArticle(member)).")
+        }
+        return nil
+    }
+
+    private static func withArticle(_ noun: String) -> String {
+        let vowel = noun.first.map { "aeiou".contains($0) } ?? false
+        return (vowel && !noun.hasPrefix("use") ? "an " : "a ") + noun
     }
 
     /// Line and column (in characters, from 1) of a byte offset.
@@ -108,6 +131,11 @@ extension GrammarParser.Node {
 
     func fields(_ name: String) -> [Self] {
         children.filter { $0.field == name }
+    }
+
+    /// The `key = value` members, as `setting` and `required` write them: the field is the key.
+    var settings: [(key: String, value: Self)] {
+        children.compactMap { child in child.field.map { ($0, child) } }
     }
 
     /// The text of a terminal; for a production, its words joined as the old parser joined them.

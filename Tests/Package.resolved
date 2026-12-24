@@ -106,7 +106,7 @@
       "location" : "https://github.com/swift-langs/Grammar.git",
       "state" : {
         "branch" : "master",
-        "revision" : "fc0c62a296143306bce564e7d32307b8eddaf26b"
+        "revision" : "7803858ae01e81e009da73b7aee577899c0d7bcc"
       }
     },
     {
@@ -205,7 +205,7 @@
       "location" : "https://github.com/swift-langs/Parsing.git",
       "state" : {
         "branch" : "master",
-        "revision" : "be5e3bf64ab1625a002c1ccfa55cec0ff2fc1480"
+        "revision" : "f6266db3e37d9796c584351557a9263f22eb5359"
       }
     },
     {

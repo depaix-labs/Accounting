@@ -56,9 +56,14 @@ public enum ECGrammar {
         try Grammar.Language(name: name, start: file, terminals: terminals, extras: extras, word: identifier)
     }
 
-    /// `key = value` for any of these keys, in the fields `key` and `value`.
-    static func setting(_ keys: String..., to value: some Grammar.Composable) -> Grammar.Group {
-        Grammar.assignment(Either { for key in keys { key } }.field("key"), value.field("value"))
+    /// `key = value` for any of these keys, each at most once. The value is in the field `key`.
+    static func setting(_ keys: String..., to value: some Grammar.Composable) -> Either {
+        Either { for key in keys { Grammar.assignment(key, value.field(key)).atMostOnce() } }
+    }
+
+    /// `key = value` for each of these keys, exactly once.
+    static func required(_ keys: String..., to value: some Grammar.Composable) -> Either {
+        Either { for key in keys { Grammar.assignment(key, value.field(key)).once() } }
     }
 
     /// Only the words of `.ec`, for an editor: any order, also half written. Documents have no

@@ -23,7 +23,7 @@ public struct ECSettingsReader: Sendable {
         var statementData: StatementDataSettings?
         var checks = CheckSettings()
 
-        for item in root.all("settings_item").compactMap(\.children.first) {
+        for item in root.children where item.isProduction {
             switch item.name {
             case "entry_settings":
                 let name = item.field("timezone")?.text ?? ""
@@ -34,8 +34,8 @@ public struct ECSettingsReader: Sendable {
             case "aggregation":
                 aggregation = try self.aggregation(item, in: syntax)
             case "checks":
-                for (key, value) in zip(item.fields("key"), item.fields("value")) {
-                    if key.text == "zero_amounts" {
+                for (key, value) in item.settings {
+                    if key == "zero_amounts" {
                         guard let level = CheckSettings.Level(rawValue: text(value)) else {
                             throw syntax.fail("Expected allow, warning or error, but found '\(text(value))'.", at: value)
                         }
@@ -92,8 +92,8 @@ public struct ECSettingsReader: Sendable {
                 var major: Int?
                 var minor: Int?
                 for versionNode in part.all("version") {
-                    for (key, value) in zip(versionNode.fields("key"), versionNode.fields("value")) {
-                        if key.text == "major" { major = try integer(value, in: syntax) } else { minor = try integer(value, in: syntax) }
+                    for (key, value) in versionNode.settings {
+                        if key == "major" { major = try integer(value, in: syntax) } else { minor = try integer(value, in: syntax) }
                     }
                     guard let major, let minor else { throw syntax.fail("Expected version { major minor }.", at: versionNode) }
                     version = ChartVersion(major: major, minor: minor)
@@ -127,8 +127,8 @@ public struct ECSettingsReader: Sendable {
 
     private func company(_ node: Node) -> StatementCompanySettings {
         var company = StatementCompanySettings()
-        for (key, value) in zip(node.fields("key"), node.fields("value")) {
-            switch key.text {
+        for (key, value) in node.settings {
+            switch key {
             case "name": company.name = optional(value)
             case "legal_form": company.legalForm = optional(value)
             case "kvk": company.kvk = optional(value)
@@ -139,8 +139,8 @@ public struct ECSettingsReader: Sendable {
         }
         if let node = node.child("address") {
             var address = StatementCompanyAddressSettings()
-            for (key, value) in zip(node.fields("key"), node.fields("value")) {
-                switch key.text {
+            for (key, value) in node.settings {
+                switch key {
                 case "street": address.street = optional(value)
                 case "number": address.number = optional(value)
                 case "area_code": address.areaCode = optional(value)
@@ -157,8 +157,8 @@ public struct ECSettingsReader: Sendable {
         var split: ProfitSplitRule?
         var views: [StatementEquityViewSettings] = []
 
-        for (key, value) in zip(node.fields("key"), node.fields("value")) {
-            if key.text == "preset" {
+        for (key, value) in node.settings {
+            if key == "preset" {
                 preset = value.name == "number" ? ECValues.printed(text(value)) : text(value)
             } else {
                 guard let rule = ProfitSplitRule(rawValue: text(value)) else {
@@ -183,9 +183,6 @@ public struct ECSettingsReader: Sendable {
     private func section(_ node: Node, in syntax: ECSyntax) throws -> StatementEquitySectionSettings {
         let standard = node.fields("standard")
         let rows = node.all("row")
-        guard standard.count <= 1 else {
-            throw syntax.fail("Only one standard marker per section.", at: standard[1])
-        }
         guard standard.isEmpty || rows.isEmpty else {
             throw syntax.fail("A section { standard } has no rows.", at: node)
         }
