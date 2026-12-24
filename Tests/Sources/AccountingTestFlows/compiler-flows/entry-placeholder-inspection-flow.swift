@@ -20,7 +20,7 @@ extension AccountingTestFlowsSuite {
                     date = 2026-04-12
                     for placeholder(service) in (WOmzNodOdh) { credit = 10.00 }
                 }
-                entry { id = 46 date = 2026-04-13 details { Fixture } }
+                entry { id = 46; date = 2026-04-13; details { Fixture } }
                 """.write(
                     to: entriesURL.appendingPathComponent("main.ec"),
                     atomically: true, encoding: .utf8

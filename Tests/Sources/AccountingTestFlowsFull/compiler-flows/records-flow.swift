@@ -149,7 +149,7 @@ extension AccountingTestFlowsSuite {
                     try await refuses(issues: issue.replacingOccurrences(of: "kind = discrepancy", with: "kind = decision"), message: "Expected discrepancy, question, missing,")
                     try await refuses(issues: issue.replacingOccurrences(of: "details { The ledger misses April. }", with: "details { }"), message: "An issue needs details")
                     try await refuses(changes: decision.replacingOccurrences(of: "kind = decision", with: "kind = decision effect { }"), message: "effect")
-                    try await refuses(issues: issue.replacingOccurrences(of: "kind = discrepancy", with: "kind = discrepancy status = open"), message: "status")
+                    try await refuses(issues: issue.replacingOccurrences(of: "kind = discrepancy", with: "kind = discrepancy; status = open"), message: "status")
                 },
             ]
         }

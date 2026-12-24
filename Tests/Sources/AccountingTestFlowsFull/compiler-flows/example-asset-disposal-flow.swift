@@ -185,7 +185,7 @@ extension AccountingTestFlowsSuite {
 
                     // Written before the sale was known: January to September as well.
                     let kept = try String(contentsOf: project.root.appendingPathComponent(machines), encoding: .utf8)
-                    try change(project, machines, "year = 2026 month = 1 day = 20", "year = 2026 month = 10 day = 1")
+                    try change(project, machines, "year = 2026; month = 1; day = 20", "year = 2026; month = 10; day = 1")
                     _ = try await write(project)
                     try kept.write(to: project.root.appendingPathComponent(machines), atomically: true, encoding: .utf8)
 

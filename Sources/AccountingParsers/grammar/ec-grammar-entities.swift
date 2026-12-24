@@ -10,7 +10,7 @@ extension ECGrammar {
     enum Entities {
         static let file = Rule("source_file") { entity.many() }
 
-        static let entity = Block("entity") {
+        static let entity = block("entity") {
             useAlias.once("alias: use alias <class[.family].alias>")
             type.atMostOnce("type")
             domain.atMostOnce("domain")
@@ -41,16 +41,13 @@ extension ECGrammar {
             identifier.field("value")
         }
 
-        static let content = Block("content") {
-            Group {
-                Grammar.assignment(Shared.path, number.field("value"))
-                Grammar.literal(",").optional()
-            }
+        static let content = Block("content", order: .statements(separators: [";", ","])) {
+            Grammar.assignment(Shared.path, number.field("value"))
         }
 
         // MARK: Ownership
 
-        static let ownership = Block("ownership") {
+        static let ownership = block("ownership") {
             ownershipDate.once("effective_date")
             ownershipShare.once("percentage")
         }
@@ -66,16 +63,16 @@ extension ECGrammar {
             number.field("value")
         }
 
-        static let rollforward = Block("rollforward") { change }
+        static let rollforward = block("rollforward") { change }
 
-        static let change = Block("change") {
+        static let change = block("change") {
             ownershipDate.once("effective_date")
             ownershipShare.once("percentage")
             freeText.atMostOnce("details")
             divide.atMostOnce("divide block")
         }
 
-        static let divide = Block("divide") { division }
+        static let divide = block("divide") { division }
 
         static let division = Rule("division") {
             Either {
@@ -99,7 +96,7 @@ extension ECGrammar {
 
         // MARK: Depreciation
 
-        static let depreciation = Block("depreciation") {
+        static let depreciation = block("depreciation") {
             Grammar.assignment("method", identifier.field("method")).once()
             Grammar.assignment(Either { "useful_life_years"; "useful_life" }, number.field("life")).once("useful_life")
             residual.atMostOnce("residual value")
@@ -119,7 +116,7 @@ extension ECGrammar {
                     Grammar.assignment(
                         Either { "percent"; "percentage"; "amount"; "value" }.field("unit"),
                         number.field("value")
-                    ).many()
+                    ).statements()
                 }
             }
         }
@@ -130,25 +127,25 @@ extension ECGrammar {
         static let owner = Group { "of"; Shared.aliasRun.field("owner") }
         static let metadata = Shared.metadata.atMostOnce("metadata block")
 
-        static let variant = Block("variant") {
+        static let variant = block("variant") {
             aliasUse; metadata; freeText; subvariant
         } header: {
             Shared.aliasRun.optional()
         }
 
-        static let subvariant = Block("subvariant") {
+        static let subvariant = block("subvariant") {
             aliasUse; metadata; freeText; trait
         } header: {
             Shared.aliasRun.optional()
         }
 
-        static let trait = Block("trait") {
+        static let trait = block("trait") {
             aliasUse; metadata; freeText
         } header: {
             Shared.aliasRun.optional()
         }
 
-        static let unit = Block("unit") {
+        static let unit = block("unit") {
             aliasUse
             owner.atMostOnce()
             freeText; metadata
@@ -160,7 +157,7 @@ extension ECGrammar {
             Shared.aliasRun.optional()
         }
 
-        static let profile = Block("profile") {
+        static let profile = block("profile") {
             Group { "acquisition"; acquisition }
             Group { "disposal"; disposal }.atMostOnce()
             for name in ["acquisition_date", "commission_date"] {
@@ -176,7 +173,7 @@ extension ECGrammar {
                     setting("entry", to: number)
                     Grammar.assignment("account", Shared.accountRef).atMostOnce("account")
                     Group { "valuation"; valuation }.atMostOnce()
-                }.many()
+                }.statements()
             }
         }
 
@@ -188,32 +185,32 @@ extension ECGrammar {
                     Grammar.assignment("account", Shared.accountRef.field("account")).once()
                     Grammar.assignment("contra", Shared.accountRef.field("contra")).once("contra account")
                     Grammar.assignment("result", Shared.accountRef.field("result")).once("result account")
-                }.many()
+                }.statements()
             }
         }
 
         static let valuation = Rule("valuation") {
-            Grammar.braces { Group { "acquisition_cost"; cost }.once("acquisition_cost").many() }
+            Grammar.braces { Group { "acquisition_cost"; cost }.once("acquisition_cost").statements() }
         }
 
         static let cost = Rule("cost") {
             Grammar.braces {
-                Either { required("direct", to: number); setting("indirect", to: number) }.many()
+                Either { required("direct", to: number); setting("indirect", to: number) }.statements()
             }
         }
 
-        static let kia = Block("kia") {
+        static let kia = block("kia") {
             Group { "shares"; shares }.atMostOnce("shares block")
             Group { "excluded"; Shared.words.field("excluded") }.atMostOnce("excluded block")
         }
 
         static let shares = Rule("shares") {
-            Grammar.braces { shareKind.many() }
+            Grammar.braces { shareKind.statements() }
         }
 
         static let shareKind = Rule("share_kind") {
             Either { "percentage"; "amount" }.field("kind")
-            Grammar.braces { Grammar.assignment(Shared.entityRef, number.field("value")).many() }
+            Grammar.braces { Grammar.assignment(Shared.entityRef, number.field("value")).statements() }
         }
     }
 }

@@ -173,27 +173,27 @@ extension AccountingTestFlowsSuite {
             }
 
             Step("a declaration that can't be right is refused with the reason") {
-                let ownership = "ownership { effective_date = 2025-01-01 percentage = 50 }\n"
+                let ownership = "ownership { effective_date = 2025-01-01; percentage = 50 }\n"
 
                 try Expect.equal(Values.refusal(ownership), nil, "refusal.valid")
                 try Expect.equal(
-                    Values.refusal("ownership { effective_date = 2025-01-01 percentage = 101 }"),
+                    Values.refusal("ownership { effective_date = 2025-01-01; percentage = 101 }"),
                     "101 isn't a percentage from 0 to 100.",
                     "refusal.percentage"
                 )
                 try Expect.equal(
-                    Values.refusal(ownership + "rollforward { change { effective_date = 2024-01-01 percentage = 60 } }"),
+                    Values.refusal(ownership + "rollforward { change { effective_date = 2024-01-01; percentage = 60 } }"),
                     "The ownership change on 2024-01-01 isn't after the start on 2025-01-01.",
                     "refusal.change-before-start"
                 )
                 try Expect.equal(
-                    Values.refusal("rollforward { change { effective_date = 2024-01-01 percentage = 60 } }"),
+                    Values.refusal("rollforward { change { effective_date = 2024-01-01; percentage = 60 } }"),
                     "There is no ownership block to start from.",
                     "refusal.no-start"
                 )
                 try Expect.true(Values.refusal(ownership + ownership) != nil, "refusal.two-blocks")
                 try Expect.equal(
-                    Values.refusal("unit { use alias one display { One } kia { shares { percentage { alfa = 60 beta = 30 } } } }"),
+                    Values.refusal("unit { use alias one; display { One }; kia { shares { percentage { alfa = 60; beta = 30 } } } }"),
                     "The KIA shares add up to 90%, not 100%.",
                     "refusal.kia"
                 )
@@ -227,9 +227,9 @@ extension AccountingTestFlowsSuite {
                         direction = debit
                         level = 4
                         identifiers { rgs = BLimBanRba }
-                        applicability { zzp = yes ez = 1 }
+                        applicability { zzp = yes; ez = 1 }
                     }
-                    account { use code 80 label = "Turnover" direction = cr }
+                    account { use code 80; label = "Turnover"; direction = cr }
                     """)
                 try Expect.equal(accounts.map(\.code), ["10201", "80"], "accounts.codes")
                 try Expect.equal(accounts.map(\.label), [" Bank, main account ", "Turnover"], "accounts.labels")

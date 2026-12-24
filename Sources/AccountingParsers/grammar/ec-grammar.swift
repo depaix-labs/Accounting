@@ -56,6 +56,16 @@ public enum ECGrammar {
         try Grammar.Language(name: name, start: file, terminals: terminals, extras: extras, word: identifier)
     }
 
+    /// `keyword { … }` with a newline or `;` between its members, as everywhere in `.ec`.
+    static func block(
+        _ name: String,
+        keyword: String? = nil,
+        @Grammar.Builder _ members: @escaping @Sendable () -> [Grammar.Fragment],
+        @Grammar.Builder header: @escaping @Sendable () -> [Grammar.Fragment] = { [] }
+    ) -> Block {
+        Block(name, keyword: keyword, order: .statements(), members, header: header)
+    }
+
     /// `key = value` for any of these keys, each at most once. The value is in the field `key`.
     static func setting(_ keys: String..., to value: some Grammar.Composable) -> Either {
         Either { for key in keys { Grammar.assignment(key, value.field(key)).atMostOnce() } }
@@ -73,7 +83,7 @@ public enum ECGrammar {
             Either {
                 if withFreeText { freeText }
                 date; number; quoted; identifier
-                "{"; "}"; "("; ")"; "->"; "."; "="; ","; "#"
+                "{"; "}"; "("; ")"; "->"; "."; "="; ","; ";"; "#"
             }.many()
         }
         return try language(

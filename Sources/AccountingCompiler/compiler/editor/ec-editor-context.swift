@@ -89,6 +89,7 @@ func ecPreviousSignificantIndex(
              .lBrace,
              .rBrace,
              .comma,
+             .semicolon,
              .dot,
              .equals,
              .arrow,

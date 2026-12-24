@@ -156,6 +156,7 @@ public enum ECTokenizer {
                     case ".": emit(.dot, scalars)
                     case "=": emit(.equals, scalars)
                     case ",": emit(.comma, scalars)
+                    case ";": emit(.semicolon, scalars)
                     case "#": emit(.hash, scalars)
                     default: diagnose(.invalidCharacter, "invalid character '\(text)'", scalars, text)
                     }

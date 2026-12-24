@@ -22,10 +22,10 @@ extension AccountingTestFlowsSuite {
 
                             profile {
                                 acquisition {
-                                    date { year = 2024 month = 5 day = 14 }
-                                    valuation { acquisition_cost { direct = 3000.00 indirect = 0.00 } }
+                                    date { year = 2024; month = 5; day = 14 }
+                                    valuation { acquisition_cost { direct = 3000.00; indirect = 0.00 } }
                                 }
-                                commission_date { year = 2024 month = 5 day = 14 }
+                                commission_date { year = 2024; month = 5; day = 14 }
                             }
 
                             \(kia)

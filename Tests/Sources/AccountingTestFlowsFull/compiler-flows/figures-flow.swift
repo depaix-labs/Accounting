@@ -26,7 +26,7 @@ extension AccountingTestFlowsSuite {
                     let details = "details { Synthetic camera fixture; not a real asset. }"
                     try Expect.contains(source, details, "camera.details")
                     try source
-                        .replacingOccurrences(of: details, with: "\(details) metadata { asset_category = \(cameraCategory) }")
+                        .replacingOccurrences(of: details, with: "\(details); metadata { asset_category = \(cameraCategory) }")
                         .write(to: file, atomically: true, encoding: .utf8)
                 }
 
@@ -42,7 +42,7 @@ extension AccountingTestFlowsSuite {
                 _ check: String,
                 kind: String = "discrepancy"
             ) -> String {
-                "issue { id = 1 date = 2026-01-01 kind = \(kind) details { They differ. } check { \(check) } }"
+                "issue { id = 1; date = 2026-01-01; kind = \(kind); details { They differ. }; check { \(check) } }"
             }
 
             /// The published net income is 4,665.
@@ -50,13 +50,13 @@ extension AccountingTestFlowsSuite {
                 stated: String,
                 difference: String
             ) -> String {
-                issue("figure = net_profit period { year = 2019 month = 1 } against { source = \"a return\" amount = \(stated) } difference = \(difference)")
+                issue("figure = net_profit; period { year = 2019; month = 1 }; against { source = \"a return\"; amount = \(stated) }; difference = \(difference)")
             }
 
             @Sendable func change(
                 _ kind: String
             ) -> String {
-                "change { id = 1 date = 2026-01-02 kind = \(kind) details { Done. } resolves { issue 1 } }"
+                "change { id = 1; date = 2026-01-02; kind = \(kind); details { Done. }; resolves { issue 1 } }"
             }
 
             @Sendable func refuses(
@@ -134,7 +134,7 @@ extension AccountingTestFlowsSuite {
                     // Bought for 3,500 and written off by 75, without an asset in the configuration.
                     let result = try await compile(
                         "printing-plus",
-                        issues: issue("figure = fixed_asset_book_value period { year = 2019 } against = calculation difference = 3425")
+                        issues: issue("figure = fixed_asset_book_value; period { year = 2019 }; against = calculation; difference = 3425")
                     )
                     let check = try IssueChecker.run(result, calendar: calendar)[0]
                     try Expect.equal(check.results[0].other, 0, "calculation.none")
@@ -229,14 +229,14 @@ extension AccountingTestFlowsSuite {
                             details { Synthetic camera; not a real asset. }
                             profile {
                                 acquisition {
-                                    date { year = 2025 month = 2 day = 1 }
+                                    date { year = 2025; month = 2; day = 1 }
                                     entry = 1
                                     account = BMvaBeiVvpIna
-                                    valuation { acquisition_cost { direct = 4000.00 indirect = 0.00 } }
+                                    valuation { acquisition_cost { direct = 4000.00; indirect = 0.00 } }
                                 }
-                                commission_date { year = 2025 month = 2 day = 1 }
+                                commission_date { year = 2025; month = 2; day = 1 }
                             }
-                            kia { shares { percentage { owner.alfa = 25.00 owner.bravo = 75.00 } } }
+                            kia { shares { percentage { owner.alfa = 25.00; owner.bravo = 75.00 } } }
                         }
                     }
                     """
@@ -250,7 +250,7 @@ extension AccountingTestFlowsSuite {
 
                 Step("a check can be about one owner") {
                     func check(_ owner: String, _ figure: String = "net_profit") -> String {
-                        issue("figure = \(figure) owner = \(owner) period { year = 2025 quarter = 1 } against { source = \"return\" amount = 500 } difference = 50")
+                        issue("figure = \(figure); owner = \(owner); period { year = 2025; quarter = 1 }; against { source = \"return\"; amount = 500 }; difference = 50")
                     }
                     let result = try await compile("equity-reallocation", issues: check("owner.alfa"))
                     let checked = try IssueChecker.run(result, calendar: calendar)
@@ -282,16 +282,16 @@ extension AccountingTestFlowsSuite {
                 },
 
                 Step("a check that can't be calculated is refused") {
-                    let rest = "against { source = \"x\" amount = 1 } difference = 1"
-                    try await refuses(issue("figure = profit period { year = 2019 } \(rest)"), message: "no figure 'profit'")
-                    try await refuses(issue("figure = vat_due period { year = 2019 } \(rest)"), message: "vat_due exists per quarter")
-                    try await refuses(issue("figure = net_profit period { year = 2019 quarter = 5 } \(rest)"), message: "from 1 to 4")
-                    try await refuses(issue("figure = net_profit period { month = 1 } \(rest)"), message: "needs a year")
-                    try await refuses(issue("figure = net_profit period { year = 2019 } against = calculation difference = 1"), message: "no calculation of its own")
-                    try await refuses(issue("figure = net_profit period { year = 2019 } against { amount = 1 } difference = 1"), message: "one source and one amount")
-                    try await refuses(issue("figure = net_profit period { year = 2019 } against { source = \"x\" amount = 1 }"), message: "needs a difference")
-                    try await refuses(issue("figure = net_profit period { year = 2019 } against { source = \"x\" amount = 1 } difference = 0"), message: "isn't a discrepancy")
-                    try await refuses(issue("figure = net_profit period { year = 2019 } \(rest)", kind: "question"), message: "Only a discrepancy")
+                    let rest = "against { source = \"x\"; amount = 1 }; difference = 1"
+                    try await refuses(issue("figure = profit; period { year = 2019 }; \(rest)"), message: "no figure 'profit'")
+                    try await refuses(issue("figure = vat_due; period { year = 2019 }; \(rest)"), message: "vat_due exists per quarter")
+                    try await refuses(issue("figure = net_profit; period { year = 2019; quarter = 5 }; \(rest)"), message: "from 1 to 4")
+                    try await refuses(issue("figure = net_profit; period { month = 1 }; \(rest)"), message: "needs a year")
+                    try await refuses(issue("figure = net_profit; period { year = 2019 }; against = calculation; difference = 1"), message: "no calculation of its own")
+                    try await refuses(issue("figure = net_profit; period { year = 2019 }; against { amount = 1 }; difference = 1"), message: "one source and one amount")
+                    try await refuses(issue("figure = net_profit; period { year = 2019 }; against { source = \"x\"; amount = 1 }"), message: "needs a difference")
+                    try await refuses(issue("figure = net_profit; period { year = 2019 }; against { source = \"x\"; amount = 1 }; difference = 0"), message: "isn't a discrepancy")
+                    try await refuses(issue("figure = net_profit; period { year = 2019 }; \(rest)", kind: "question"), message: "Only a discrepancy")
                 },
             ]
         }

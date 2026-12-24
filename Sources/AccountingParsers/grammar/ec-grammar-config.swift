@@ -11,60 +11,60 @@ extension ECGrammar {
     }
 
     enum Settings {
-        static let file = Block("source_file", keyword: "settings") {
+        static let file = block("source_file", keyword: "settings") {
             entry.once("entry block")
             aggregation.once("aggregation block")
             statementData.atMostOnce("statement_data block")
             checks.atMostOnce("checks block")
         }
 
-        static let checks = Block("checks") {
+        static let checks = block("checks") {
             setting("zero_amounts", "warnings_as_errors", to: configured)
         }
 
-        static let entry = Block("entry_settings", keyword: "entry") {
+        static let entry = block("entry_settings", keyword: "entry") {
             Grammar.assignment("default_timezone", identifier.field("timezone")).once("default_timezone")
         }
 
-        static let aggregation = Block("aggregation") {
+        static let aggregation = block("aggregation") {
             Grammar.assignment("include_previous_periods", configured.field("previous")).once("include_previous_periods")
             chart.once("chart block")
         }
 
-        static let chart = Block("chart") {
+        static let chart = block("chart") {
             Group { "find"; identifier.field("find") }.once()
             version.once()
         }
 
-        static let version = Block("version") { required("major", "minor", to: configured) }
+        static let version = block("version") { required("major", "minor", to: configured) }
 
         // MARK: Statements
 
-        static let statementData = Block("statement_data") {
+        static let statementData = block("statement_data") {
             company.atMostOnce("company block")
             equity.atMostOnce("equity block")
         }
 
-        static let company = Block("company") {
+        static let company = block("company") {
             setting("name", "legal_form", "kvk", "rsin", "btw", "contact", to: configured)
             address.atMostOnce("address block")
         }
 
-        static let address = Block("address") {
+        static let address = block("address") {
             setting("street", "number", "area_code", "city", to: configured)
         }
 
-        static let equity = Block("equity") {
+        static let equity = block("equity") {
             setting("preset", "profit_split", to: Either { identifier; number })
             view
         }
 
-        static let view = Block("view") {
+        static let view = block("view") {
             Group { "use"; "alias"; Either { identifier; number }.field("alias") }.once()
             section
         }
 
-        static let section = Block("section") {
+        static let section = block("section") {
             Grammar.literal("standard").field("standard").atMostOnce("standard marker")
             row
         }
@@ -80,14 +80,14 @@ extension ECGrammar {
                 }
                 Group {
                     Grammar.literal("subtotal").field("kind")
-                    Grammar.braces { Either { rowOption; member }.many() }
+                    Grammar.braces { Either { rowOption; member }.statements() }
                 }
                 Shared.entityRef
             }
         }
 
         static let rowOptions = Rule("row_options") {
-            Grammar.braces { rowOption.many() }
+            Grammar.braces { rowOption.statements() }
         }
 
         static let rowOption = Rule("row_option") {
@@ -113,7 +113,7 @@ extension ECGrammar {
     enum Accounts {
         static let file = Rule("source_file") { account.many() }
 
-        static let account = Block("account") {
+        static let account = block("account") {
             Group { "use"; "code"; number.field("code") }.once()
             freeText.atMostOnce("label")
             setting("label", to: quoted)
@@ -123,9 +123,9 @@ extension ECGrammar {
             applicability.atMostOnce("applicability block")
         }
 
-        static let identifiers = Block("identifiers") { setting("rgs", "omslag", to: configured) }
+        static let identifiers = block("identifiers") { setting("rgs", "omslag", to: configured) }
 
-        static let applicability = Block("applicability") {
+        static let applicability = block("applicability") {
             setting("zzp", "ez", "bv", "svc", "branche", to: configured)
         }
     }

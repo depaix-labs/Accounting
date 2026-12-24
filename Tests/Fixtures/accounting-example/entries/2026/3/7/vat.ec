@@ -5,7 +5,7 @@ entry {
     sort regular
     for (audit_bank) in (BLimBanRba) { debit = 21.00 }
     for (audit_revenue) in (BSchBepBtwOla) { credit = 21.00 }
-    vat { kind = correction period { year = 2026 quarter = 2 } }
+    vat { kind = correction; period { year = 2026; quarter = 2 } }
     transactions { ref 7903 }
 }
 entry {

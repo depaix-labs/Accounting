@@ -5,12 +5,12 @@ entity {
         details { Synthetic camera fixture; not a real asset. }
         profile {
             acquisition {
-                date { year = 2026 month = 4 day = 1 }
+                date { year = 2026; month = 4; day = 1 }
                 entry = 9950
                 account = BMvaMeiAkpIna
-                valuation { acquisition_cost { direct = 1200.00 indirect = 0.00 } }
+                valuation { acquisition_cost { direct = 1200.00; indirect = 0.00 } }
             }
-            commission_date { year = 2026 month = 4 day = 1 }
+            commission_date { year = 2026; month = 4; day = 1 }
         }
         depreciation {
             method = sl

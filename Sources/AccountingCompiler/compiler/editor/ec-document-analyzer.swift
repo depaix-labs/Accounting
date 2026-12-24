@@ -221,6 +221,9 @@ private extension ECDocumentAnalyzer {
         case .comma:
             return .init(kind: .punctuation, text: ",", span: span)
 
+        case .semicolon:
+            return .init(kind: .punctuation, text: ";", span: span)
+
         case .hash:
             return .init(kind: .punctuation, text: "#", span: span)
 

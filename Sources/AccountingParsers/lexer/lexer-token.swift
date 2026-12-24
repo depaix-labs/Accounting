@@ -21,6 +21,7 @@ public enum EntryCompilerToken: Equatable, Sendable {
     case dot                      // .
     case equals                   // =
     case comma                  // , (separations in transactions { ref 1, 2, 3 } block)
+    case semicolon                // ; (between statements on one line)
     case hash                   // # for entity variants and subvariants
     // case quote                   // "
 

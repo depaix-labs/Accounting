@@ -7,14 +7,14 @@ entity {
         metadata { asset_category = other_tangible_fixed_assets }
         profile {
             acquisition {
-                date { year = 2018 month = 1 day = 1 }
+                date { year = 2018; month = 1; day = 1 }
                 entry = 9970
                 account = BMvaBeiVvpIna
-                valuation { acquisition_cost { direct = 30000.00 indirect = 0.00 } }
+                valuation { acquisition_cost { direct = 30000.00; indirect = 0.00 } }
             }
-            commission_date { year = 2018 month = 1 day = 1 }
+            commission_date { year = 2018; month = 1; day = 1 }
             disposal {
-                date { year = 2026 month = 1 day = 20 }
+                date { year = 2026; month = 1; day = 20 }
                 entry = 9980
                 account = BMvaBeiVvpDes
                 contra = BMvaBeiCaeDca
@@ -35,14 +35,14 @@ entity {
         metadata { asset_category = other_tangible_fixed_assets }
         profile {
             acquisition {
-                date { year = 2018 month = 1 day = 1 }
+                date { year = 2018; month = 1; day = 1 }
                 entry = 9971
                 account = BMvaBeiVvpIna
-                valuation { acquisition_cost { direct = 30000.00 indirect = 0.00 } }
+                valuation { acquisition_cost { direct = 30000.00; indirect = 0.00 } }
             }
-            commission_date { year = 2018 month = 1 day = 1 }
+            commission_date { year = 2018; month = 1; day = 1 }
             disposal {
-                date { year = 2026 month = 1 day = 20 }
+                date { year = 2026; month = 1; day = 20 }
                 entry = 9981
                 account = BMvaBeiVvpDes
                 contra = BMvaBeiCaeDca
@@ -63,14 +63,14 @@ entity {
         metadata { asset_category = other_tangible_fixed_assets }
         profile {
             acquisition {
-                date { year = 2014 month = 1 day = 1 }
+                date { year = 2014; month = 1; day = 1 }
                 entry = 9972
                 account = BMvaBeiVvpIna
-                valuation { acquisition_cost { direct = 30000.00 indirect = 0.00 } }
+                valuation { acquisition_cost { direct = 30000.00; indirect = 0.00 } }
             }
-            commission_date { year = 2014 month = 1 day = 1 }
+            commission_date { year = 2014; month = 1; day = 1 }
             disposal {
-                date { year = 2026 month = 1 day = 20 }
+                date { year = 2026; month = 1; day = 20 }
                 entry = 9982
                 account = BMvaBeiVvpDes
                 contra = BMvaBeiCaeDca
@@ -91,14 +91,14 @@ entity {
         metadata { asset_category = other_tangible_fixed_assets }
         profile {
             acquisition {
-                date { year = 2014 month = 1 day = 1 }
+                date { year = 2014; month = 1; day = 1 }
                 entry = 9973
                 account = BMvaBeiVvpIna
-                valuation { acquisition_cost { direct = 30000.00 indirect = 0.00 } }
+                valuation { acquisition_cost { direct = 30000.00; indirect = 0.00 } }
             }
-            commission_date { year = 2014 month = 1 day = 1 }
+            commission_date { year = 2014; month = 1; day = 1 }
             disposal {
-                date { year = 2026 month = 1 day = 20 }
+                date { year = 2026; month = 1; day = 20 }
                 entry = 9983
                 account = BMvaBeiVvpDes
                 contra = BMvaBeiCaeDca

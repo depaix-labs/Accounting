@@ -86,6 +86,9 @@ struct ECSyntax {
             let member = String(match.2)
             return capitalized("\(block(match.1)) needs \(member == "details" ? "details that say why" : withArticle(member)).")
         }
+        if let match = message.wholeMatch(of: /Missing (newline.+) before '(.+)'/) {
+            return "Put a \(match.1) before '\(match.2)'."
+        }
         return nil
     }
 
@@ -105,6 +108,12 @@ struct ECSyntax {
         let start = lineStarts[low]
         let column = String(decoding: utf8[start..<min(offset, utf8.count)], as: UTF8.self).unicodeScalars.count + 1
         return Position(uncheckedFile: filePath, line: low + 1, column: column)
+    }
+
+    /// Whether a newline stands between two nodes.
+    func hasNewline(from first: Node, to second: Node) -> Bool {
+        let (end, start) = (first.range.upperBound.offset, second.range.lowerBound.offset)
+        return end < start && utf8[end..<start].contains(UInt8(ascii: "\n"))
     }
 
     func position(_ node: Node) -> Position {
@@ -231,7 +240,7 @@ enum ECValues {
         $0.locale = Locale(identifier: "en_US_POSIX")
     }
 
-    /// `2025-01-20`, `20-01-2025` or `{ year = 2025 month = january day = 20 }`, in `timeZone`.
+    /// `2025-01-20`, `20-01-2025` or `{ year = 2025; month = january; day = 20 }`, in `timeZone`.
     static func date(
         _ node: GrammarParser.Node,
         timeZone: TimeZone,

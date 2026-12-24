@@ -120,8 +120,8 @@ extension AccountingTestFlowsSuite {
                     let asset = "config/entities/objects/usable/equipment.ec"
                     try text(project, asset)
                         .replacingOccurrences(
-                            of: "commission_date { year = 2026 month = 4 day = 1 }",
-                            with: "commission_date { year = 2026 month = 7 day = 1 }"
+                            of: "commission_date { year = 2026; month = 4; day = 1 }",
+                            with: "commission_date { year = 2026; month = 7; day = 1 }"
                         )
                         .write(to: project.root.appendingPathComponent(asset), atomically: true, encoding: .utf8)
 

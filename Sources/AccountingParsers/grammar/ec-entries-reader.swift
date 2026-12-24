@@ -378,7 +378,8 @@ public struct ECEntriesReader: Sendable {
 }
 
 /// `metadata { key = value … }`, split into pairs the way the old parser did: an unquoted value runs
-/// up to a comma, the end, or the next `key =`; its words are joined with spaces.
+/// up to a comma, `;`, the end, or the next `key =`; its words are joined with spaces. Between two
+/// pairs stands one of those marks or a newline.
 enum ECMetadata {
     typealias Node = GrammarParser.Node
 
@@ -388,6 +389,7 @@ enum ECMetadata {
         var index = 0
 
         func isWord(_ token: Node) -> Bool { token.name == "identifier" && token.field == nil }
+        func isSeparator(_ token: Node) -> Bool { token.text == "," || token.text == ";" }
         func isKeyStart(_ at: Int) -> Bool {
             at + 1 < tokens.count && isWord(tokens[at]) && tokens[at + 1].text == "="
         }
@@ -410,7 +412,7 @@ enum ECMetadata {
 
         while index < tokens.count {
             let token = tokens[index]
-            if token.text == "=" || token.text == "," {
+            if token.text == "=" || isSeparator(token) {
                 index += 1
                 continue
             }
@@ -418,6 +420,9 @@ enum ECMetadata {
                 throw syntax.fail("Expected a key, but found '\(token.word)'.", at: token)
             }
             let key = token.text ?? ""
+            if index > 0, !isSeparator(tokens[index - 1]), !syntax.hasNewline(from: tokens[index - 1], to: token) {
+                throw syntax.fail("Put a newline, ';' or ',' before '\(key)'.", at: token)
+            }
             index += 1
             guard index < tokens.count, tokens[index].text == "=" else {
                 throw syntax.fail("Expected '=' after \(key).", at: token)
@@ -436,7 +441,7 @@ enum ECMetadata {
                 }
                 index += 1
             } else {
-                while index < tokens.count, tokens[index].text != ",", !isKeyStart(index),
+                while index < tokens.count, !isSeparator(tokens[index]), !isKeyStart(index),
                       append(tokens[index], to: &value) {
                     index += 1
                 }

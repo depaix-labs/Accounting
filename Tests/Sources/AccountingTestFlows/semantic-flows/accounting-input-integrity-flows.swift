@@ -38,7 +38,7 @@ extension AccountingTestFlowsSuite {
             }
             Step("entry dates are mandatory and never taken from the system clock") {
                 try Expect.throwsError("entry without date must fail") {
-                    _ = try IntegrityText.read("entry { id = 1 details { Fixture } }")
+                    _ = try IntegrityText.read("entry { id = 1; details { Fixture } }")
                 }
                 try Expect.equal(try IntegrityText.entries().count, 1, "dated entry parses")
                 try Expect.throwsError("duplicate entry dates must fail") {
@@ -53,11 +53,11 @@ extension AccountingTestFlowsSuite {
             }
             Step("date blocks reject calendar normalization") {
                 try Expect.throwsError("February 31 rejected") {
-                    _ = try IntegrityText.read("entry { id = 1 date = { year = 2025 month = 2 day = 31 } details { x } }")
+                    _ = try IntegrityText.read("entry { id = 1; date = { year = 2025; month = 2; day = 31 }; details { x } }")
                 }
-                _ = try IntegrityText.read("entry { id = 1 date = { year = 2024 month = 2 day = 29 } details { x } }")
+                _ = try IntegrityText.read("entry { id = 1; date = { year = 2024; month = 2; day = 29 }; details { x } }")
                 try Expect.throwsError("impossible date literal rejected") {
-                    _ = try IntegrityText.read("entry { id = 1 date = 2025-02-31 details { x } }")
+                    _ = try IntegrityText.read("entry { id = 1; date = 2025-02-31; details { x } }")
                 }
             }
             Step("shared date finalization retains both literal orders and year boundaries") {
@@ -72,15 +72,15 @@ extension AccountingTestFlowsSuite {
             }
             Step("shared date reader maintains block and literal forms") {
                 try Expect.equal(
-                    try IntegrityText.date("{ year = 2024 month = 2 day = 29 }"),
+                    try IntegrityText.date("{ year = 2024; month = 2; day = 29 }"),
                     try IntegrityText.date("2024-02-29"),
                     "shared date reader"
                 )
                 try Expect.throwsError("incomplete date block") {
-                    _ = try IntegrityText.date("{ year = 2024 month = 2 }")
+                    _ = try IntegrityText.date("{ year = 2024; month = 2 }")
                 }
                 try Expect.equal(
-                    try IntegrityText.date("{ year = 2024 month = february day = 29 }"),
+                    try IntegrityText.date("{ year = 2024; month = february; day = 29 }"),
                     try IntegrityText.date("2024-02-29"),
                     "month names are English, whatever the machine's language"
                 )
@@ -104,7 +104,7 @@ extension AccountingTestFlowsSuite {
         // Write in reverse lexical order; the loader must not depend on creation order.
         for (name, id) in [("z.ec", 92), ("a.ec", 91)] {
             let url = directory.appendingPathComponent(name)
-            try "entry { id = \(id) date = 2024-02-29 details { Fixture } }".write(
+            try "entry { id = \(id); date = 2024-02-29; details { Fixture } }".write(
                 to: url, atomically: true, encoding: .utf8
             )
         }
@@ -237,7 +237,7 @@ private enum IntegrityText {
     }
 
     static func date(_ written: String) throws -> Date {
-        guard case .absolute(let date) = try read("entry { id = 1 date = \(written) details { x } }").first?.date else {
+        guard case .absolute(let date) = try read("entry { id = 1; date = \(written); details { x } }").first?.date else {
             throw ParserError.invalid("no date", at: Position(uncheckedFile: nil, line: 1, column: 1))
         }
         return date

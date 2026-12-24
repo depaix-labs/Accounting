@@ -10,7 +10,7 @@ extension ECGrammar {
     enum Changes {
         static let file = Rule("source_file") { change.many() }
 
-        static let change = Block("change") {
+        static let change = block("change") {
             Records.shared
             references
             resolves
@@ -36,15 +36,15 @@ extension ECGrammar {
     enum Issues {
         static let file = Rule("source_file") { issue.many() }
 
-        static let issue = Block("issue") {
+        static let issue = block("issue") {
             Records.shared
             references
             Records.entityReferences
             check
         }
 
-        /// `check { figure = … period { year = 2025 quarter = 3 } against = calculation difference = -7.15 }`
-        static let check = Block("check") {
+        /// `check { figure = …; period { year = 2025; quarter = 3 }; against = calculation; difference = -7.15 }`
+        static let check = block("check") {
             Grammar.assignment("figure", identifier.field("figure")).once()
             Grammar.assignment("owner", Shared.entityRef).atMostOnce("owner")
             checkPeriod.once("period")
@@ -52,7 +52,7 @@ extension ECGrammar {
             Group { "difference"; "="; signedAmount }.once("difference")
         }
 
-        static let checkPeriod = Block("check_period", keyword: "period") {
+        static let checkPeriod = block("check_period", keyword: "period") {
             required("year", to: number)
             setting("quarter", "month", to: number)
         }
@@ -61,7 +61,7 @@ extension ECGrammar {
             "against"
             Either {
                 Group { "="; identifier.field("calculation") }
-                Grammar.braces { stated.many() }
+                Grammar.braces { stated.statements() }
             }
         }
 
@@ -99,9 +99,9 @@ extension ECGrammar {
             list("ref", Shared.entityRef)
         }
 
-        /// `{ ref 1, 2 ref 3 }`
+        /// `{ ref 1, 2; ref 3 }`
         static func list(_ keyword: String, _ target: some Grammar.Composable) -> Grammar.Fragment {
-            Grammar.braces { Group { keyword; target.separated(by: ",") }.many() }
+            Grammar.braces { Group { keyword; target.separated(by: ",") }.statements() }
         }
     }
 
@@ -116,7 +116,7 @@ extension ECGrammar {
         static let word = Either { identifier; quoted }
         static let value = Either { number; identifier; quoted }
 
-        static let transaction = Block("transaction") {
+        static let transaction = block("transaction") {
             Grammar.assignment("id", number.field("id")).once()
             Entries.dateField.once("date")
             Grammar.assignment("source", word.field("source")).once()
@@ -128,11 +128,11 @@ extension ECGrammar {
             Shared.metadata.atMostOnce("metadata block")
         }
 
-        static let identifiers = Block("identifiers") {
+        static let identifiers = block("identifiers") {
             setting("platform_account_id", "platform_transaction_id", to: value)
         }
 
-        static let amount = Block("amount") {
+        static let amount = block("amount") {
             required("currency", "gross", to: value)
             setting("fee", "net", to: value)
         }
@@ -151,7 +151,7 @@ extension ECGrammar {
 
         static let value = Either { quoted; ECGrammar.date; number; identifier }
 
-        static let document = Block("document") {
+        static let document = block("document") {
             required("id", "kind", to: value)
             setting(
                 "title", "subtitle", "recipient", "subject_prefix",
@@ -168,27 +168,27 @@ extension ECGrammar {
         /// `paragraph = …`, as often as there are paragraphs.
         static func repeated(_ key: String) -> Group { Grammar.assignment(key, value.field(key)) }
 
-        static let assets = Block("assets") {
+        static let assets = block("assets") {
             setting("signature_image_path", "signature_symbol", "logo_symbol", to: value)
         }
-        static let metaRow = Block("meta_row") { required("label", "value", to: value) }
-        static let section = Block("section") {
+        static let metaRow = block("meta_row") { required("label", "value", to: value) }
+        static let section = block("section") {
             setting("header", "template", to: value)
             repeated("paragraph")
         }
-        static let discrepancy = Block("discrepancy") {
+        static let discrepancy = block("discrepancy") {
             required("heading", to: value)
             setting("label", to: value)
             repeated("paragraph")
         }
-        static let signature = Block("signature") { setting("include_image", "include_date", to: value) }
+        static let signature = block("signature") { setting("include_image", "include_date", to: value) }
 
-        static let attachments = Block("attachments") {
+        static let attachments = block("attachments") {
             setting("title", to: value)
             repeated("item")
             group
         }
 
-        static let group = Block("group") { repeated("item") }
+        static let group = block("group") { repeated("item") }
     }
 }

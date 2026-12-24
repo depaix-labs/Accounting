@@ -72,7 +72,7 @@ extension ECGrammar {
         }
 
         static let dateBlock = Rule("date_block") {
-            Grammar.braces { datePart.many() }
+            Grammar.braces { datePart.statements() }
         }
 
         static let datePart = Rule("date_part") {
@@ -81,11 +81,11 @@ extension ECGrammar {
             Either { number; identifier }.field("value")
         }
 
-        /// Split into `key = value` pairs by the reader, the way the old parser did.
+        /// Split into `key = value` pairs by the reader, which also wants a newline, `;` or `,` between them.
         static let metadata = Block("metadata") { metaToken }
 
         static let metaToken: Rule = .init("meta_token") {
-            Either { freeText; quoted; date; number; identifier; "."; "#"; "="; ","; metaBlock }
+            Either { freeText; quoted; date; number; identifier; "."; "#"; "="; ","; ";"; metaBlock }
         }
 
         static let metaBlock: Rule = .init("meta_block") {

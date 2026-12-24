@@ -132,7 +132,7 @@ extension AccountingTestFlowsSuite {
 
                 for (name, source) in [
                     ("misspelled-block", StrictInput.owner("entty")),
-                    ("impossible-date", StrictInput.owner(date: "{ year = 2025 month = 2 day = 30 }")),
+                    ("impossible-date", StrictInput.owner(date: "{ year = 2025; month = 2; day = 30 }")),
                     ("change-without-percentage", StrictInput.owner(rest: "rollforward { change { effective_date = 2025-03-01 } }")),
                 ] {
                     try Expect.true(
@@ -171,7 +171,7 @@ extension AccountingTestFlowsSuite {
                     _ text: String
                 ) throws -> Decimal? {
                     let entities = try StrictInput.entities(
-                        StrictInput.asset("method = straight_line \(text)")
+                        StrictInput.asset("method = straight_line; \(text)")
                     )
                     let declared = entities.lazy.compactMap { $0.depreciation?.residual }.first
 
@@ -190,14 +190,14 @@ extension AccountingTestFlowsSuite {
                 try Expect.true(
                     ECModelFixtures.didThrow {
                         _ = try StrictInput.entities(
-                            StrictInput.asset("method = straight_line rollforward { capex { amount = 100 } }")
+                            StrictInput.asset("method = straight_line; rollforward { capex { amount = 100 } }")
                         )
                     },
                     "rollforward.not-calculated"
                 )
                 try Expect.true(
                     ECModelFixtures.didThrow {
-                        _ = try StrictInput.entities(StrictInput.asset("method = straight_line useful_life = 0"))
+                        _ = try StrictInput.entities(StrictInput.asset("method = straight_line; useful_life = 0"))
                     },
                     "life.zero"
                 )
@@ -229,27 +229,27 @@ extension AccountingTestFlowsSuite {
                     lines.map { "\($0.direction == .debit ? "debit" : "credit") \($0.amount.value)" }
                 }
 
-                let several = try lines("for (audit_bank) in (BLimBanRba) { debit = 10.00 credit = 1.00 debit = 2.50 add = 3 }")
+                let several = try lines("for (audit_bank) in (BLimBanRba) { debit = 10.00; credit = 1.00; debit = 2.50; add = 3 }")
                 try Expect.equal(written(several), ["debit 10", "credit 1", "debit 2.5"], "amounts.order")
                 try Expect.equal(Set(several).count, 3, "amounts.own-place")
                 try Expect.equal(several.map { $0.adjustment?.count ?? 0 }, [3, 0, 0], "amounts.stock-once")
 
-                let same = try lines("for (audit_bank) in (BLimBanRba) { debit = 5.00 debit = 5.00 }")
+                let same = try lines("for (audit_bank) in (BLimBanRba) { debit = 5.00; debit = 5.00 }")
                 try Expect.equal(Set(same).count, 2, "amounts.equal-ones-stay-apart")
 
-                let every = try lines("for (alfa, beta) in (BLimBanRba) { debit = 1.00 debit = 2.00 }")
+                let every = try lines("for (alfa, beta) in (BLimBanRba) { debit = 1.00; debit = 2.00 }")
                 try Expect.equal(
                     every.map { "\($0.entity.alias.string) \($0.amount.value)" },
                     ["alfa 1", "alfa 2", "beta 1", "beta 2"],
                     "amounts.per-entity"
                 )
                 try Expect.equal(
-                    written(try lines("in (BLimBanRba) for (alfa) { credit = 1.00 credit = 2.00 }")),
+                    written(try lines("in (BLimBanRba) for (alfa) { credit = 1.00; credit = 2.00 }")),
                     ["credit 1", "credit 2"],
                     "amounts.in-line"
                 )
                 try Expect.equal(
-                    written(try lines("posting { entity = alfa account = BLimBanRba debit = 10.00 credit = 99.00 }")),
+                    written(try lines("posting { entity = alfa; account = BLimBanRba; debit = 10.00; credit = 99.00 }")),
                     ["debit 10", "credit 99"],
                     "amounts.posting"
                 )
@@ -262,27 +262,27 @@ extension AccountingTestFlowsSuite {
                     { _ = try ECModelFixtures.parseEntries("entry { \(body) }") }
                 }
                 func transaction(_ body: String) -> () throws -> Void {
-                    { _ = try ECTransactionsReader(timeZone: zone).read("transaction { date = 2025-02-01 source = bank \(body) }") }
+                    { _ = try ECTransactionsReader(timeZone: zone).read("transaction { date = 2025-02-01; source = bank; \(body) }") }
                 }
                 func entity(_ rest: String) -> () throws -> Void {
                     { _ = try StrictInput.entities(StrictInput.owner(rest: rest)) }
                 }
-                let amount = "amount { currency = EUR gross = 1.00 }"
+                let amount = "amount { currency = EUR; gross = 1.00 }"
 
                 for (message, read) in [
-                    ("An entry needs an id.", entry("date = 2025-02-01 \(line)")),
-                    ("An entry needs a date.", entry("id = 1 \(line)")),
-                    ("An entry has one id.", entry("id = 1 id = 2 date = 2025-02-01 \(line)")),
-                    ("An entry has one details block.", entry("id = 1 date = 2025-02-01 \(line) details { a } details { b }")),
-                    ("An entry has one mistake.", entry("id = 1 date = 2025-02-01 \(line) mistake { details { a } } mistake { details { b } }")),
-                    ("A line needs an amount: debit = … or credit = ….", entry("id = 1 date = 2025-02-01 for (alfa) in (BLimBanRba) { }")),
-                    ("A posting has one account.", entry("id = 1 date = 2025-02-01 posting { entity = alfa account = BLimBanRba account = WOmzNodOdh debit = 1.00 }")),
-                    ("A vat block needs a period.", entry("id = 1 date = 2025-02-01 \(line) vat { kind = filing }")),
-                    ("A period has one year.", entry("id = 1 date = 2025-02-01 \(line) vat { period { year = 2025 year = 2026 quarter = 1 } }")),
-                    ("A transaction has one id.", transaction("id = 1 id = 2 \(amount)")),
-                    ("A transaction has one amount block.", transaction("id = 1 \(amount) \(amount)")),
-                    ("An amount has one gross.", transaction("id = 1 amount { currency = EUR gross = 1.00 gross = 2.00 }")),
-                    ("An entity has one ownership block.", entity("ownership { date = 2025-01-01 percentage = 1 }")),
+                    ("An entry needs an id.", entry("date = 2025-02-01; \(line)")),
+                    ("An entry needs a date.", entry("id = 1; \(line)")),
+                    ("An entry has one id.", entry("id = 1; id = 2; date = 2025-02-01; \(line)")),
+                    ("An entry has one details block.", entry("id = 1; date = 2025-02-01; \(line); details { a }; details { b }")),
+                    ("An entry has one mistake.", entry("id = 1; date = 2025-02-01; \(line); mistake { details { a } }; mistake { details { b } }")),
+                    ("A line needs an amount: debit = … or credit = ….", entry("id = 1; date = 2025-02-01; for (alfa) in (BLimBanRba) { }")),
+                    ("A posting has one account.", entry("id = 1; date = 2025-02-01; posting { entity = alfa; account = BLimBanRba; account = WOmzNodOdh; debit = 1.00 }")),
+                    ("A vat block needs a period.", entry("id = 1; date = 2025-02-01; \(line); vat { kind = filing }")),
+                    ("A period has one year.", entry("id = 1; date = 2025-02-01; \(line); vat { period { year = 2025; year = 2026; quarter = 1 } }")),
+                    ("A transaction has one id.", transaction("id = 1; id = 2; \(amount)")),
+                    ("A transaction has one amount block.", transaction("id = 1; \(amount); \(amount)")),
+                    ("An amount has one gross.", transaction("id = 1; amount { currency = EUR; gross = 1.00; gross = 2.00 }")),
+                    ("An entity has one ownership block.", entity("ownership { date = 2025-01-01; percentage = 1 }")),
                     ("An entity has one display block.", entity("display { Again }")),
                     ("A change needs a percentage.", entity("rollforward { change { date = 2025-03-01 } }")),
                 ] as [(String, () throws -> Void)] {
@@ -293,6 +293,51 @@ extension AccountingTestFlowsSuite {
                         try Expect.equal(error.errorPresentation.message, message, message)
                     }
                 }
+            }
+
+            Step("statements in a block stand on their own line or after a semicolon") {
+                func entry(_ body: String) throws -> Entry? {
+                    let entries = try ECModelFixtures.parseEntries("entry {\n id = 1\n date = 2025-02-01\n \(body)\n}\n")
+                    return entries.first
+                }
+                let line = "for (alfa) in (BLimBanRba) { debit = 1.00 }"
+
+                for body in [
+                    "for (alfa) in (BLimBanRba) { debit = 1.00; credit = 2.00; }",
+                    "for (alfa) in (BLimBanRba) {\n debit = 1.00 // first\n credit = 2.00\n}",
+                    "for (alfa)\n in (BLimBanRba)\n { debit =\n 1.00;\n credit = 2.00 }",
+                ] {
+                    let lines = try entry(body)?.lines ?? []
+                    try Expect.equal(lines.count, 2, body)
+                }
+                for body in [
+                    "metadata { a = one two; b = 3 }", "metadata { a = one two, b = 3 }", "metadata { a = one two\n b = 3; }",
+                ] {
+                    let metadata = try entry("\(line)\n \(body)")?.metadata ?? [:]
+                    try Expect.equal(metadata, ["a": "one two", "b": "3"], body)
+                }
+
+                for (message, body) in [
+                    ("Put a newline or ';' before 'credit'.", "for (alfa) in (BLimBanRba) { debit = 1.00 credit = 2.00 }"),
+                    ("Put a newline or ';' before 'details'.", "\(line) details { a }"),
+                    ("Put a newline or ';' before 'quarter'.", "\(line)\n vat { period { year = 2025 quarter = 1 } }"),
+                    ("Put a newline, ';' or ',' before 'b'.", "\(line)\n metadata { a = one b = 3 }"),
+                ] {
+                    do {
+                        _ = try entry(body)
+                        try Expect.true(false, "accepted: \(body)")
+                    } catch let error as ParserError {
+                        try Expect.equal(error.errorPresentation.message, message, body)
+                    }
+                }
+
+                let onOneLine = try StrictInput.entities("entity { use alias people.owners.alfa; display { Alfa }; type person; }")
+                let onLines = try StrictInput.entities("entity {\nuse alias people.owners.alfa\ndisplay { Alfa }\ntype person\n}")
+                try Expect.equal(String(describing: onOneLine), String(describing: onLines), "entity.same-either-way")
+
+                let tokens = ECTokenizer.tokenize("entry { id = 1; sort regular }", flavor: .entries)
+                try Expect.equal(tokens.diagnostics.count, 0, "editor.no-diagnostic")
+                try Expect.true(tokens.tokens.contains(.semicolon), "editor.token")
             }
 
             Step("punctuation a file kind doesn't use is still named in the error") {

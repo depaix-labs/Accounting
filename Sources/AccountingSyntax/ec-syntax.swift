@@ -83,7 +83,7 @@ public enum EntryCompilerSyntax {
         case .number: .number
         case .string: .string
         case .dateLiteral: .date
-        case .lBrace, .rBrace, .lPar, .rPar, .arrow, .dot, .equals, .comma, .hash:
+        case .lBrace, .rBrace, .lPar, .rPar, .arrow, .dot, .equals, .comma, .semicolon, .hash:
             .punctuation
         case .eof: nil
         }
