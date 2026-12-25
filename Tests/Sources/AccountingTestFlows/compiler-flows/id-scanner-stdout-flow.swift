@@ -49,8 +49,8 @@ enum IDScannerStdoutProbe {
 }
 
 extension AccountingTestFlowsSuite {
-    static var idScannerStdoutFlow: TestFlow {
-        TestFlow("accounting-id-scanner-stdout", tags: ["accounting", "id", "stdout"]) {
+    static var idScannerStdoutFlow: Test {
+        Test("accounting-id-scanner-stdout", tags: ["accounting", "id", "stdout"]) {
             Step("ID lookup emits no terminal warnings despite placeholder entities") {
                 let manager = FileManager.default
                 let root = manager.temporaryDirectory.appendingPathComponent(

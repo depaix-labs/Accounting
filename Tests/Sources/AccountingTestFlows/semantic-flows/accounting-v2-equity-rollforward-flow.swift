@@ -84,8 +84,8 @@ private func equityProfit(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2EquityRollforwardFlow: TestFlow {
-        TestFlow("accounting-v2-equity-rollforward", tags: ["accounting", "v2", "equity"]) {
+    static var accountingV2EquityRollforwardFlow: Test {
+        Test("accounting-v2-equity-rollforward", tags: ["accounting", "v2", "equity"]) {
             Step("accepted prior equity and allocated profit conserve owner capital") {
                 let fixture = try V2ClosingFixture()
                 let ledger = try fixture.sampleLedger()

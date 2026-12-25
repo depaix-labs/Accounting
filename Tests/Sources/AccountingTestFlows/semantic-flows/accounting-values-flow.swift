@@ -63,8 +63,8 @@ private enum Values {
 
 extension AccountingTestFlowsSuite {
     /// Values that can only exist when they are right.
-    static var valuesFlow: TestFlow {
-        TestFlow(
+    static var valuesFlow: Test {
+        Test(
             "accounting-values",
             tags: ["accounting", "integrity"]
         ) {

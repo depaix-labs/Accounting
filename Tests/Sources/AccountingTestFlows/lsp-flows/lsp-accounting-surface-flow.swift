@@ -4,8 +4,8 @@ import AccountingParsers
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var lspAccountingSurfaceFlow: TestFlow {
-        TestFlow(
+    static var lspAccountingSurfaceFlow: Test {
+        Test(
             "lsp-accounting-surface",
             tags: [
                 "lsp",

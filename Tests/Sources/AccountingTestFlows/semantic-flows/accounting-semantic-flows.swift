@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var entryResolutionFlow: TestFlow {
-        TestFlow(
+    static var entryResolutionFlow: Test {
+        Test(
             "accounting-entry-resolution",
             tags: [
                 "accounting",
@@ -325,8 +325,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var rgsIndexFlow: TestFlow {
-        TestFlow(
+    static var rgsIndexFlow: Test {
+        Test(
             "accounting-rgs-index",
             tags: [
                 "accounting",
@@ -904,8 +904,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var canonicalRootsFlow: TestFlow {
-        TestFlow(
+    static var canonicalRootsFlow: Test {
+        Test(
             "accounting-canonical-roots",
             tags: [
                 "accounting",
@@ -1062,8 +1062,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var compilerFixtureFlow: TestFlow {
-        TestFlow(
+    static var compilerFixtureFlow: Test {
+        Test(
             "accounting-compiler-fixture",
             tags: [
                 "accounting",

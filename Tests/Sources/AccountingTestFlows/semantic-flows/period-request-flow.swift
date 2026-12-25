@@ -40,8 +40,8 @@ private enum PeriodRequestFixture {
 }
 
 extension AccountingTestFlowsSuite {
-    static var periodRequestFlow: TestFlow {
-        TestFlow(
+    static var periodRequestFlow: Test {
+        Test(
             "accounting-period-request",
             tags: ["accounting", "period", "arguments"]
         ) {

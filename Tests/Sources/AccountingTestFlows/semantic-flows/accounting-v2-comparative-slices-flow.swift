@@ -33,8 +33,8 @@ private func comparativeSelection(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2ComparativeSlicesFlow: TestFlow {
-        TestFlow("accounting-v2-comparative-slices", tags: ["accounting", "v2", "comparison"]) {
+    static var accountingV2ComparativeSlicesFlow: Test {
+        Test("accounting-v2-comparative-slices", tags: ["accounting", "v2", "comparison"]) {
             Step("historical overlap does not double-count previous year") {
                 let fixture = try V2ClosingFixture()
                 let ledger = try fixture.sampleLedger()

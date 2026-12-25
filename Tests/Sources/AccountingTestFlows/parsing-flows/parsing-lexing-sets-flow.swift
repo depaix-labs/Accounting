@@ -3,8 +3,8 @@ import AccountingParsers
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var parsingLexingSetsFlow: TestFlow {
-        TestFlow(
+    static var parsingLexingSetsFlow: Test {
+        Test(
             "parsing-lexing-sets",
             tags: [
                 "parsing",

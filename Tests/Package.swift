@@ -36,7 +36,6 @@ let package = Package(
         .package(url: "https://github.com/swift-lco/Workspace.git", branch: "master"),
         .package(url: "https://github.com/swift-tooling/TestFlows.git", branch: "master"),
         .package(url: "https://github.com/swift-langs/Syntax.git", branch: "master"),
-        .package(url: "https://github.com/swift-tooling/Testing.git", branch: "master"),
         .package(path: ".."),
     ],
     targets: [
@@ -49,7 +48,7 @@ let package = Package(
                 .product(name: "AccountingCompiler", package: "Accounting"),
                 .product(name: "Syntax", package: "Syntax"),
                 .product(name: "SyntaxStyling", package: "Syntax"),
-                .product(name: "Testing", package: "Testing"),
+                .product(name: "TestFlows", package: "TestFlows"),
             ]
         ),
         .executableTarget(

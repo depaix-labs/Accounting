@@ -83,8 +83,8 @@ private struct V2RoutingFixture {
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2RoutingFlow: TestFlow {
-        TestFlow("accounting-v2-routing", tags: ["accounting", "v2", "routing"]) {
+    static var accountingV2RoutingFlow: Test {
+        Test("accounting-v2-routing", tags: ["accounting", "v2", "routing"]) {
             Step("identity carryforward preserves original account attribution") {
                 let fixture = try V2RoutingFixture()
                 let chart = try fixture.chart(behavior: .init(carryforward: .identity))

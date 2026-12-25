@@ -3,8 +3,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var depreciationAuditFlow: TestFlow {
-        TestFlow(
+    static var depreciationAuditFlow: Test {
+        Test(
             "accounting-depreciation-audit",
             tags: ["accounting", "depreciation", "audit"]
         ) {

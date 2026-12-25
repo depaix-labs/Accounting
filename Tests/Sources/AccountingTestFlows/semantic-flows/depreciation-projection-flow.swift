@@ -45,8 +45,8 @@ private enum DepreciationProjectionFixture {
 }
 
 extension AccountingTestFlowsSuite {
-    static var depreciationProjectionFlow: TestFlow {
-        TestFlow(
+    static var depreciationProjectionFlow: Test {
+        Test(
             "accounting-depreciation-projection",
             tags: ["accounting", "depreciation"]
         ) {

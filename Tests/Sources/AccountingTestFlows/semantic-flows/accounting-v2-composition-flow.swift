@@ -4,8 +4,8 @@ import AccountingV2Fixtures
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2CompositionFlow: TestFlow {
-        TestFlow("accounting-v2-composition", tags: ["accounting", "v2", "composition"]) {
+    static var accountingV2CompositionFlow: Test {
+        Test("accounting-v2-composition", tags: ["accounting", "v2", "composition"]) {
             Step("recorded selection excludes unaccepted closing proposals") {
                 let fixture = try V2ClosingFixture()
                 let sale = try fixture.entry(

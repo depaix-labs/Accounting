@@ -3,8 +3,8 @@ import AccountingV2
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2LedgerFlow: TestFlow {
-        TestFlow("accounting-v2-ledger", tags: ["accounting", "v2", "ledger"]) {
+    static var accountingV2LedgerFlow: Test {
+        Test("accounting-v2-ledger", tags: ["accounting", "v2", "ledger"]) {
             Step("posting construction validates source coordinates") {
                 let fixture = try V2JournalFixture()
                 let entry = try fixture.entry()

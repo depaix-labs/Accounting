@@ -11,8 +11,8 @@ private func v2StateProvenance(_ name: String) throws -> Provenance {
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2PositionStateFlow: TestFlow {
-        TestFlow("accounting-v2-position-state", tags: ["accounting", "v2", "state"]) {
+    static var accountingV2PositionStateFlow: Test {
+        Test("accounting-v2-position-state", tags: ["accounting", "v2", "state"]) {
             Step("materializes selected closing without retaining cumulative ledger") {
                 let fixture = try V2ClosingFixture()
                 let sale = try fixture.entry(

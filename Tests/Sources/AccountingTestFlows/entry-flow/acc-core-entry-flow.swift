@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var entryCoreFlow: TestFlow {
-        TestFlow(
+    static var entryCoreFlow: Test {
+        Test(
             "accounting-entry-core",
             tags: [
                 "accounting",

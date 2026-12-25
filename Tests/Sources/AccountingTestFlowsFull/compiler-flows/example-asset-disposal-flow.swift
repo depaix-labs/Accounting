@@ -5,8 +5,8 @@ import TestFlows
 
 extension AccountingTestFlowsSuite {
     /// Expected values are published by the Belastingdienst; see scenarios/asset-sale/README.md.
-    static var exampleAssetDisposalFlow: TestFlow {
-        TestFlow("accounting-example-asset-disposal", tags: ["accounting", "example", "assets", "depreciation", "published"]) {
+    static var exampleAssetDisposalFlow: Test {
+        Test("accounting-example-asset-disposal", tags: ["accounting", "example", "assets", "depreciation", "published"]) {
             let timeZone = TimeZone(identifier: "Europe/Amsterdam")!
             let calendar = periodCalendar(timeZone: timeZone)
             let sales = "entries/2026/1/1/machines.ec"

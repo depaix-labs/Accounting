@@ -3,8 +3,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var entryGrammarFlow: TestFlow {
-        TestFlow(
+    static var entryGrammarFlow: Test {
+        Test(
             "accounting-entry-grammar",
             tags: ["accounting", "parser", "entry"]
         ) {
@@ -73,8 +73,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var vatGrammarFlow: TestFlow {
-        TestFlow(
+    static var vatGrammarFlow: Test {
+        Test(
             "accounting-vat-grammar",
             tags: ["accounting", "parser", "vat"]
         ) {
@@ -177,8 +177,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var entityGrammarFlow: TestFlow {
-        TestFlow(
+    static var entityGrammarFlow: Test {
+        Test(
             "accounting-entity-grammar",
             tags: ["accounting", "parser", "entity"]
         ) {
@@ -295,8 +295,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var transactionGrammarFlow: TestFlow {
-        TestFlow(
+    static var transactionGrammarFlow: Test {
+        Test(
             "accounting-transaction-grammar",
             tags: ["accounting", "parser", "transaction"]
         ) {
@@ -402,8 +402,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var entityStoreResolutionFlow: TestFlow {
-        TestFlow(
+    static var entityStoreResolutionFlow: Test {
+        Test(
             "accounting-entity-store-resolution",
             tags: ["accounting", "entity", "resolution"]
         ) {
@@ -557,8 +557,8 @@ extension AccountingTestFlowsSuite {
         }
     }
 
-    static var transactionStoreInvariantFlow: TestFlow {
-        TestFlow(
+    static var transactionStoreInvariantFlow: Test {
+        Test(
             "accounting-transaction-store-invariants",
             tags: ["accounting", "transaction", "store"]
         ) {

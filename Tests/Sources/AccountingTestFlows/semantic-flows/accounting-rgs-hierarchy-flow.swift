@@ -5,8 +5,8 @@ import TestFlows
 extension AccountingTestFlowsSuite {
     /// The parent of every RGS node, found by code prefix one level up: same parents and problems as
     /// the original scan over the whole level, which made every command slow.
-    static var accountingRGSHierarchyFlow: TestFlow {
-        TestFlow("accounting-rgs-hierarchy", tags: ["accounting", "chart"]) {
+    static var accountingRGSHierarchyFlow: Test {
+        Test("accounting-rgs-hierarchy", tags: ["accounting", "chart"]) {
             Step("parents and problems equal the full scan, ties and gaps included") {
                 let shape: [(Int, String, UInt8)] = [
                     (1, "B", 1), (2, "W", 1),

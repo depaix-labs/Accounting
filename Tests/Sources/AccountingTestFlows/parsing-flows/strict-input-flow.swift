@@ -75,8 +75,8 @@ private enum StrictInput {
 
 extension AccountingTestFlowsSuite {
     /// Input that used to be misread or skipped without a word.
-    static var strictInputFlow: TestFlow {
-        TestFlow(
+    static var strictInputFlow: Test {
+        Test(
             "accounting-strict-input",
             tags: ["accounting", "parser", "integrity"]
         ) {

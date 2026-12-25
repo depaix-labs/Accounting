@@ -19,8 +19,8 @@ private func windowFixtureCalendar() -> Calendar {
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2MovementWindowsFlow: TestFlow {
-        TestFlow("accounting-v2-movement-windows", tags: ["accounting", "v2", "movements"]) {
+    static var accountingV2MovementWindowsFlow: Test {
+        Test("accounting-v2-movement-windows", tags: ["accounting", "v2", "movements"]) {
             Step("two calendar windows default to previous and current") {
                 let selection = try MovementSelection(
                     anchor: windowFixtureDate("2026-10-15"),

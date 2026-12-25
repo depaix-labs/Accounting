@@ -9,8 +9,8 @@ import Readers
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingInputIntegrityFlow: TestFlow {
-        TestFlow("accounting-input-integrity", tags: ["accounting", "lexing", "numeric"]) {
+    static var accountingInputIntegrityFlow: Test {
+        Test("accounting-input-integrity", tags: ["accounting", "lexing", "numeric"]) {
             Step("malformed numeric lexemes never produce zero-valued numbers") {
                 for raw in ["1.2.3", "12..4", "123.", String(repeating: "9", count: 39)] {
                     let result = ECTokenizer.tokenize(raw, flavor: .entries)

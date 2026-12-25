@@ -27,8 +27,8 @@ private func makeV2DatedEntry(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2PeriodFlow: TestFlow {
-        TestFlow("accounting-v2-period", tags: ["accounting", "v2", "period"]) {
+    static var accountingV2PeriodFlow: Test {
+        Test("accounting-v2-period", tags: ["accounting", "v2", "period"]) {
             Step("period construction enforces finite ordered boundaries") {
                 let fixture = try V2JournalFixture()
                 let journal = try Journal(.init(

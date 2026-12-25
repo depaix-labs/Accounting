@@ -5,8 +5,8 @@ import TestFlows
 
 extension AccountingTestFlowsSuite {
     /// The example has one asset: 1200 with 20% residual over four years, from 1 April 2026: 20 a month.
-    static var exampleDepreciationWriterFlow: TestFlow {
-        TestFlow("accounting-example-depreciation-writer", tags: ["accounting", "example", "depreciation", "writer"]) {
+    static var exampleDepreciationWriterFlow: Test {
+        Test("accounting-example-depreciation-writer", tags: ["accounting", "example", "depreciation", "writer"]) {
             let timeZone = TimeZone(identifier: "Europe/Amsterdam")!
 
             @Sendable func plan(

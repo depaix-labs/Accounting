@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var directAssemblerNetIncomeFlow: TestFlow {
-        TestFlow(
+    static var directAssemblerNetIncomeFlow: Test {
+        Test(
             "accounting-direct-assembler-net-income",
             tags: ["accounting", "assembler", "net-income", "regression"]
         ) {

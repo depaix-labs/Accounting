@@ -5,8 +5,8 @@ import TestFlows
 
 extension AccountingTestFlowsSuite {
     /// Expected values are calculated by hand in Fixtures/equity-rollforward/README.md.
-    static var equityRollforwardFlow: TestFlow {
-        TestFlow(
+    static var equityRollforwardFlow: Test {
+        Test(
             "accounting-equity-rollforward",
             tags: ["accounting", "equity", "period", "conservation"]
         ) {

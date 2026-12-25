@@ -4,8 +4,8 @@ import AccountingV2Fixtures
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2ClosingFlow: TestFlow {
-        TestFlow("accounting-v2-closing", tags: ["accounting", "v2", "closing"]) {
+    static var accountingV2ClosingFlow: Test {
+        Test("accounting-v2-closing", tags: ["accounting", "v2", "closing"]) {
             Step("assesses profit and dividends separately with balanced effects") {
                 let fixture = try V2ClosingFixture()
                 let earlier = try fixture.entry(

@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var vatQuarterOracleFlow: TestFlow {
-        TestFlow(
+    static var vatQuarterOracleFlow: Test {
+        Test(
             "accounting-vat-quarter-oracle",
             tags: ["accounting", "vat", "filing", "conservation"]
         ) {

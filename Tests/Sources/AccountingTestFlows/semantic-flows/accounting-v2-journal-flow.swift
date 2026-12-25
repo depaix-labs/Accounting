@@ -69,8 +69,8 @@ struct V2JournalFixture {
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2JournalFlow: TestFlow {
-        TestFlow("accounting-v2-journal", tags: ["accounting", "v2", "journal"]) {
+    static var accountingV2JournalFlow: Test {
+        Test("accounting-v2-journal", tags: ["accounting", "v2", "journal"]) {
             Step("line construction enforces account and entity membership") {
                 let fixture = try V2JournalFixture()
                 let debit = try fixture.line(

@@ -3,8 +3,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var argumentSurfaceFlow: TestFlow {
-        TestFlow(
+    static var argumentSurfaceFlow: Test {
+        Test(
             "argument-surface",
             tags: [
                 "arguments",

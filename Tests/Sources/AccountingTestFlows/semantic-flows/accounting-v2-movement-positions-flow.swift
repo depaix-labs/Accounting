@@ -74,8 +74,8 @@ private func fixtureLineages(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2MovementPositionsFlow: TestFlow {
-        TestFlow("accounting-v2-movement-positions", tags: ["accounting", "v2", "positions"]) {
+    static var accountingV2MovementPositionsFlow: Test {
+        Test("accounting-v2-movement-positions", tags: ["accounting", "v2", "positions"]) {
             Step("two windows advance accepted history without replay or closing") {
                 let fixture = try V2ClosingFixture()
                 let ledger = try fixture.sampleLedger()

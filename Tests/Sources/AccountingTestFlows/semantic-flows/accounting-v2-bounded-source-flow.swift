@@ -88,8 +88,8 @@ private func boundedLineages(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2BoundedSourceFlow: TestFlow {
-        TestFlow("accounting-v2-bounded-source", tags: ["accounting", "v2", "bounded"]) {
+    static var accountingV2BoundedSourceFlow: Test {
+        Test("accounting-v2-bounded-source", tags: ["accounting", "v2", "bounded"]) {
             Step("bounded two- and four-window projections match full history") {
                 let fixture = try V2ClosingFixture()
                 let fullLedger = try fixture.sampleLedger()

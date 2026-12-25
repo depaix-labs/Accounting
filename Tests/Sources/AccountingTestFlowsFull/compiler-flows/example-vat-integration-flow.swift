@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var exampleVATIntegrationFlow: TestFlow {
-        TestFlow("accounting-example-vat-integration", tags: ["accounting", "example", "vat"]) {
+    static var exampleVATIntegrationFlow: Test {
+        Test("accounting-example-vat-integration", tags: ["accounting", "example", "vat"]) {
             Step("file-backed quarterly VAT and targeted correction") {
                 let packageRoot = URL(fileURLWithPath: #filePath)
                     .deletingLastPathComponent().deletingLastPathComponent()

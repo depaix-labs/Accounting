@@ -120,8 +120,8 @@ private func correctionProfit(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2EquityClassificationFlow: TestFlow {
-        TestFlow("accounting-v2-equity-classification", tags: ["accounting", "v2", "equity"]) {
+    static var accountingV2EquityClassificationFlow: Test {
+        Test("accounting-v2-equity-classification", tags: ["accounting", "v2", "equity"]) {
             Step("parent selections include descendant capital and drawing postings") {
                 let fixture = try V2ClosingFixture()
                 let capital = try Account(.init(

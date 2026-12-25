@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var entryPlaceholderInspectionFlow: TestFlow {
-        TestFlow("entry-placeholder-inspection", tags: ["accounting", "inspection"]) {
+    static var entryPlaceholderInspectionFlow: Test {
+        Test("entry-placeholder-inspection", tags: ["accounting", "inspection"]) {
             Step("detect explicit and alias-only placeholders without resolution") {
                 let manager = FileManager.default
                 let root = manager.temporaryDirectory.appendingPathComponent(

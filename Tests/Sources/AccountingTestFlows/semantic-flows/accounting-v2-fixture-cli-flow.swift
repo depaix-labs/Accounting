@@ -4,8 +4,8 @@ import AccountingV2Fixtures
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2FixtureCLIFlow: TestFlow {
-        TestFlow("accounting-v2-fixture-cli", tags: ["accounting", "v2", "fixture", "cli"]) {
+    static var accountingV2FixtureCLIFlow: Test {
+        Test("accounting-v2-fixture-cli", tags: ["accounting", "v2", "fixture", "cli"]) {
             Step("shared CLI fixture compiles the selected year and excludes future sources") {
                 let fixture = try V2ClosingFixture()
                 let ledger = try fixture.sampleLedger()

@@ -23,8 +23,8 @@ private func continuityProvenance(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2ContinuityFlow: TestFlow {
-        TestFlow("accounting-v2-continuity", tags: ["accounting", "v2", "continuity"]) {
+    static var accountingV2ContinuityFlow: Test {
+        Test("accounting-v2-continuity", tags: ["accounting", "v2", "continuity"]) {
             Step("accepted 2025 closing is carried once into 2026") {
                 let fixture = try V2ClosingFixture()
                 let ledger = try fixture.sampleLedger()

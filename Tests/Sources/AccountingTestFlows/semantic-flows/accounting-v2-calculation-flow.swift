@@ -13,8 +13,8 @@ private struct RecordedCalculationResult: ProvenanceProviding {
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2CalculationFlow: TestFlow {
-        TestFlow("accounting-v2-calculation", tags: ["accounting", "v2", "calculation"]) {
+    static var accountingV2CalculationFlow: Test {
+        Test("accounting-v2-calculation", tags: ["accounting", "v2", "calculation"]) {
             Step("evaluates strongly typed calculations") {
                 let calculation = IncrementCalculation()
                 let result = try calculation.evaluate(41)

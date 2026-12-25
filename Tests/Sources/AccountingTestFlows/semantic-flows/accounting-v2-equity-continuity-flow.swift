@@ -154,8 +154,8 @@ private func reattributionFixture(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2EquityContinuityFlow: TestFlow {
-        TestFlow("accounting-v2-equity-continuity", tags: ["accounting", "v2", "equity"]) {
+    static var accountingV2EquityContinuityFlow: Test {
+        Test("accounting-v2-equity-continuity", tags: ["accounting", "v2", "equity"]) {
             Step("route switch reattributes existing capital without journal movement") {
                 let fixture = try reattributionFixture()
                 let result = fixture.projection

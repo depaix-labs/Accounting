@@ -85,8 +85,8 @@ private struct V2CompilationFixture {
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2CompilationFlow: TestFlow {
-        TestFlow("accounting-v2-compilation", tags: ["accounting", "v2", "compilation"]) {
+    static var accountingV2CompilationFlow: Test {
+        Test("accounting-v2-compilation", tags: ["accounting", "v2", "compilation"]) {
             Step("recorded opening equals existing composed position") {
                 let fixture = try V2ClosingFixture()
                 let earlier = try fixture.entry(

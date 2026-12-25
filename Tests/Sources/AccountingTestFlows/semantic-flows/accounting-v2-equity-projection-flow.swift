@@ -258,8 +258,8 @@ private func projectionAdvancementFixture(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2EquityProjectionFlow: TestFlow {
-        TestFlow("accounting-v2-equity-projection", tags: ["accounting", "v2", "equity"]) {
+    static var accountingV2EquityProjectionFlow: Test {
+        Test("accounting-v2-equity-projection", tags: ["accounting", "v2", "equity"]) {
             Step("temporal capital and already-effective profit remain distinct") {
                 let fixture = try V2ClosingFixture()
                 let original = try projectionRollforward(fixture, contributes: true)

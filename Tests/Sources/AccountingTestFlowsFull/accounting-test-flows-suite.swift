@@ -1,9 +1,7 @@
 import TestFlows
 
-enum AccountingTestFlowsSuite: TestFlowRegistry {
-    static let title = "Accounting long-running test flows"
-
-    static let flows: [TestFlow] = [
+enum AccountingTestFlowsSuite {
+    static let suite = TestSuite("accounting", title: "Accounting long-running test flows", tests: [
         periodConservationFlow,
         v2BooksFlow,
         v2EquityFlow,
@@ -19,5 +17,5 @@ enum AccountingTestFlowsSuite: TestFlowRegistry {
         recordsFlow,
         figuresFlow,
         nativeResolvedOutputIntegrationFlow,
-    ]
+    ])
 }

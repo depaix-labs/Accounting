@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var exampleAssetLifecycleFlow: TestFlow {
-        TestFlow("accounting-example-asset-lifecycle", tags: ["accounting", "example", "assets"]) {
+    static var exampleAssetLifecycleFlow: Test {
+        Test("accounting-example-asset-lifecycle", tags: ["accounting", "example", "assets"]) {
             Step("extended example compiles to independent asset and bank oracles") {
                 let packageRoot = URL(fileURLWithPath: #filePath)
                     .deletingLastPathComponent()

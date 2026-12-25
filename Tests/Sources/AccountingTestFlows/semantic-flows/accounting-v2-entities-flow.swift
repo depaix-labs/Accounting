@@ -2,8 +2,8 @@ import AccountingV2
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2EntitiesFlow: TestFlow {
-        TestFlow("accounting-v2-entities", tags: ["accounting", "v2", "entities"]) {
+    static var accountingV2EntitiesFlow: Test {
+        Test("accounting-v2-entities", tags: ["accounting", "v2", "entities"]) {
             Step("validates full entity identity and alias variants") {
                 try Expect.throwsError("empty alias") {
                     _ = try Entity.Alias(name: " ")

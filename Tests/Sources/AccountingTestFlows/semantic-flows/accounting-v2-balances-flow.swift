@@ -35,8 +35,8 @@ private func makeV2BalanceEntry(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2BalancesFlow: TestFlow {
-        TestFlow("accounting-v2-balances", tags: ["accounting", "v2", "balances"]) {
+    static var accountingV2BalancesFlow: Test {
+        Test("accounting-v2-balances", tags: ["accounting", "v2", "balances"]) {
             Step("distinguishes direct and hierarchical signed amounts") {
                 let fixture = try V2JournalFixture()
                 let first = try fixture.entry(id: 1, amount: 100)

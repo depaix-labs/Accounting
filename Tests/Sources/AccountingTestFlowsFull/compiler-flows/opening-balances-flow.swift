@@ -5,8 +5,8 @@ import TestFlows
 
 extension AccountingTestFlowsSuite {
     /// Expected values are calculated by hand in Fixtures/opening-balances/README.md.
-    static var openingBalancesFlow: TestFlow {
-        TestFlow(
+    static var openingBalancesFlow: Test {
+        Test(
             "accounting-opening-balances",
             tags: ["accounting", "period", "opening", "auto-close"]
         ) {

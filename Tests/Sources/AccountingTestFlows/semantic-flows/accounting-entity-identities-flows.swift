@@ -3,8 +3,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingEntityIdentitiesFlow: TestFlow {
-        TestFlow("accounting-entity-identities", tags: ["accounting", "invariance", "entities"]) {
+    static var accountingEntityIdentitiesFlow: Test {
+        Test("accounting-entity-identities", tags: ["accounting", "invariance", "entities"]) {
             Step("entity alias preserves spelling and variant hierarchy") {
                 let alias = try EntityAlias.parse("macbook#levi_air_m2#nl")
                 try Expect.equal(alias.name, "macbook", "alias name")

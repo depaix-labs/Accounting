@@ -6,8 +6,8 @@ import TestFlows
 
 extension AccountingTestFlowsSuite {
     /// `checks { … }` in the settings: lines of 0 are allowed, warned about or refused.
-    static var accountingChecksFlow: TestFlow {
-        TestFlow("accounting-checks", tags: ["accounting", "settings"]) {
+    static var accountingChecksFlow: Test {
+        Test("accounting-checks", tags: ["accounting", "settings"]) {
             Step("settings read checks; without them, everything is allowed") {
                 let plain = try ECModelFixtures.parseSettings()
                 try Expect.equal(plain.checks, CheckSettings(), "default")

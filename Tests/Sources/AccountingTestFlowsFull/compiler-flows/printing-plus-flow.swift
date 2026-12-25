@@ -5,8 +5,8 @@ import TestFlows
 
 extension AccountingTestFlowsSuite {
     /// Expected values are published by OpenStax; source and mapping in Fixtures/printing-plus/README.md.
-    static var printingPlusFlow: TestFlow {
-        TestFlow(
+    static var printingPlusFlow: Test {
+        Test(
             "accounting-printing-plus",
             tags: ["accounting", "period", "trial-balance", "published"]
         ) {

@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var kiaExclusionFlow: TestFlow {
-        TestFlow(
+    static var kiaExclusionFlow: Test {
+        Test(
             "accounting-kia-exclusion",
             tags: ["accounting", "kia", "parser"]
         ) {

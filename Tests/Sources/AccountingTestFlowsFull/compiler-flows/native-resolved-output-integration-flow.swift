@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var nativeResolvedOutputIntegrationFlow: TestFlow {
-        TestFlow(
+    static var nativeResolvedOutputIntegrationFlow: Test {
+        Test(
             "accounting-native-resolved-output-integration",
             tags: ["accounting", "native", "resolved", "integration"]
         ) {

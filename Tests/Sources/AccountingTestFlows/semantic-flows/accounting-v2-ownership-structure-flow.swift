@@ -115,8 +115,8 @@ private func ownershipStructureFixture(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2OwnershipStructureFlow: TestFlow {
-        TestFlow("accounting-v2-ownership-structure", tags: ["accounting", "v2", "ownership"]) {
+    static var accountingV2OwnershipStructureFlow: Test {
+        Test("accounting-v2-ownership-structure", tags: ["accounting", "v2", "ownership"]) {
             Step("strict transition totals and four-entity temporal snapshots") {
                 let fixture = try ownershipStructureFixture()
                 let structure = fixture.structure

@@ -14,8 +14,8 @@ private func ownershipDate(_ value: String) throws -> Date {
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2OwnershipHistoryFlow: TestFlow {
-        TestFlow("accounting-v2-ownership-history", tags: ["accounting", "v2", "ownership"]) {
+    static var accountingV2OwnershipHistoryFlow: Test {
+        Test("accounting-v2-ownership-history", tags: ["accounting", "v2", "ownership"]) {
             Step("explicit shares and V1 effective-date parity") {
                 let start = try ownershipDate("2025-01-01")
                 let before = try ownershipDate("2025-06-30")

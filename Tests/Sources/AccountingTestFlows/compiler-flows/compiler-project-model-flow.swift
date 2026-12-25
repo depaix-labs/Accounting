@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var compilerProjectModelFlow: TestFlow {
-        TestFlow(
+    static var compilerProjectModelFlow: Test {
+        Test(
             "compiler-project-model",
             tags: [
                 "compiler",

@@ -7,8 +7,8 @@ import TestFlows
 import Workspace
 
 extension AccountingTestFlowsSuite {
-    static var accountingPathWorkspaceFlow: TestFlow {
-        TestFlow("accounting-path-workspace", tags: ["accounting", "path", "workspace"]) {
+    static var accountingPathWorkspaceFlow: Test {
+        Test("accounting-path-workspace", tags: ["accounting", "path", "workspace"]) {
             Step("typed period layouts are reusable, validated and reversible") {
                 let period = try EntrySourcePeriod(year: 2026, quarter: 2, month: 4)
                 let live = try EntrySourcePath.render(period: period, filenameStem: "main")

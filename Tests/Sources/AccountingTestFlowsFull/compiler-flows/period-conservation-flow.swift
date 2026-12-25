@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var periodConservationFlow: TestFlow {
-        TestFlow(
+    static var periodConservationFlow: Test {
+        Test(
             "accounting-period-conservation",
             tags: ["accounting", "period", "conservation"]
         ) {

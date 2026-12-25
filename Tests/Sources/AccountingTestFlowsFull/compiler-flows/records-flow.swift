@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var recordsFlow: TestFlow {
-        TestFlow("accounting-records", tags: ["accounting", "changes", "issues"]) {
+    static var recordsFlow: Test {
+        Test("accounting-records", tags: ["accounting", "changes", "issues"]) {
             let issue = """
             issue {
                 id = 1

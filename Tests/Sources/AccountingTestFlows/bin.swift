@@ -12,8 +12,6 @@ enum AccountingTestFlowTestingMain {
             )
             return
         }
-        await TestFlowCLI.run(
-            suite: AccountingTestFlowsSuite.self
-        )
+        await TestFlowCLI.run(AccountingTestFlowsSuite.suite)
     }
 }

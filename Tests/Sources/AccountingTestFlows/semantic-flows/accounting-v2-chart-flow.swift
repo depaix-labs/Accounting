@@ -2,8 +2,8 @@ import AccountingV2
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2ChartFlow: TestFlow {
-        TestFlow("accounting-v2-chart", tags: ["accounting", "v2", "chart"]) {
+    static var accountingV2ChartFlow: Test {
+        Test("accounting-v2-chart", tags: ["accounting", "v2", "chart"]) {
             Step("rejects invalid account definitions") {
                 try Expect.throwsError("blank account code") {
                     _ = try Account(.init(code: " ", category: .assets, postable: true))

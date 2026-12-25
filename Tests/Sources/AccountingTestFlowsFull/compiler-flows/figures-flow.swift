@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var figuresFlow: TestFlow {
-        TestFlow("accounting-figures", tags: ["accounting", "figures", "issues"]) {
+    static var figuresFlow: Test {
+        Test("accounting-figures", tags: ["accounting", "figures", "issues"]) {
             let calendar = periodCalendar(timeZone: TimeZone(identifier: "Europe/Amsterdam")!)
 
             /// `fixture` with these records, compiled.

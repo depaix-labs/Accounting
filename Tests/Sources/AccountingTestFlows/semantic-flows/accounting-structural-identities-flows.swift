@@ -3,8 +3,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingStructuralIdentitiesFlow: TestFlow {
-        TestFlow("accounting-structural-identities", tags: ["accounting", "invariance"]) {
+    static var accountingStructuralIdentitiesFlow: Test {
+        Test("accounting-structural-identities", tags: ["accounting", "invariance"]) {
             Step("account key validates intrinsic nonempty code without canonicalization") {
                 let code = try AccountKey("00042")
                 try Expect.equal(code.code, "00042", "leading zeros preserved")

@@ -22,8 +22,8 @@ private func makeRollupParityNode(
 }
 
 extension AccountingTestFlowsSuite {
-    static var resolvedPostingRollupFlow: TestFlow {
-        TestFlow("accounting-resolved-posting-rollup", tags: ["accounting", "chart", "parity"]) {
+    static var resolvedPostingRollupFlow: Test {
+        Test("accounting-resolved-posting-rollup", tags: ["accounting", "chart", "parity"]) {
             Step("preserves resolved entries and matches legacy RGS totals") {
                 let source = try CompiledChart(
                     name: "resolved-rollup-parity",

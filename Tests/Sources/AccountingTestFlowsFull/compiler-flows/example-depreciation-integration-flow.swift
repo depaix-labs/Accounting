@@ -4,8 +4,8 @@ import Foundation
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var exampleDepreciationIntegrationFlow: TestFlow {
-        TestFlow("accounting-example-depreciation-integration", tags: ["accounting", "example", "depreciation"]) {
+    static var exampleDepreciationIntegrationFlow: Test {
+        Test("accounting-example-depreciation-integration", tags: ["accounting", "example", "depreciation"]) {
             Step("missing April depreciation is projected independently of writer") {
                 let packageRoot = URL(fileURLWithPath: #filePath)
                     .deletingLastPathComponent().deletingLastPathComponent()

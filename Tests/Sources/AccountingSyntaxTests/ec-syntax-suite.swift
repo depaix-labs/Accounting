@@ -3,7 +3,7 @@ import AccountingCompiler
 import Foundation
 import Syntax
 import SyntaxStyling
-import Testing
+import TestFlows
 
 private enum AccountingSyntaxFixtureError: Error {
     case missing_capture(String)

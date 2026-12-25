@@ -6,8 +6,8 @@ import Primitives
 import TestFlows
 
 extension AccountingTestFlowsSuite {
-    static var accountingInvarianceFlow: TestFlow {
-        TestFlow(
+    static var accountingInvarianceFlow: Test {
+        Test(
             "accounting-invariance",
             tags: ["accounting", "invariance"]
         ) {

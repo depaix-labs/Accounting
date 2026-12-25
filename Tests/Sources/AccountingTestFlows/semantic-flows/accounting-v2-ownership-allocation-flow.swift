@@ -165,8 +165,8 @@ private func allocationCollapsingOwnership(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountingV2OwnershipAllocationFlow: TestFlow {
-        TestFlow("accounting-v2-ownership-allocation", tags: ["accounting", "v2", "ownership"]) {
+    static var accountingV2OwnershipAllocationFlow: Test {
+        Test("accounting-v2-ownership-allocation", tags: ["accounting", "v2", "ownership"]) {
             Step("snapshot and timeline allocate using different ownership states") {
                 let fixture = try V2ClosingFixture()
                 let period = try allocationPeriod(fixture)

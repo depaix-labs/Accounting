@@ -56,8 +56,8 @@ private func makeRGSProviderFixtureNode(
 }
 
 extension AccountingTestFlowsSuite {
-    static var accountChartProviderFlow: TestFlow {
-        TestFlow("accounting-chart-provider", tags: ["accounting", "chart", "invariance"]) {
+    static var accountChartProviderFlow: Test {
+        Test("accounting-chart-provider", tags: ["accounting", "chart", "invariance"]) {
             Step("retains native source and derives chart structure") {
                 let root = try AccountKey("assets")
                 let cash = try AccountKey("00100")
